@@ -1,0 +1,12 @@
+{
+  "addons": {
+    "{0db10920-c0eb-4351-9011-72d858fb35c2}": {
+      "updates": [
+        {
+          "version": "2026.12.5",
+          "update_link": "https://github.com/noInk/YTVADFIX/releases/download/v2026.12.5/ytvadfix-2026.12.5.xpi"
+        }
+      ]
+    }
+  }
+}

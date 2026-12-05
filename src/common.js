@@ -1,0 +1,380 @@
+/* globals download, ffmpeg, locale */
+'use strict';
+
+// AAC post processing (Fix 2026): default re-encoding command, and lossless copy for audio that already is AAC
+const AAC_DEFAULT = '-loglevel error -i %input -map 0:a -c:a aac -b:a 215k %output';
+const AAC_COPY = '-loglevel error -i %input -map 0:a -c:a copy %output';
+
+/*
+ * InnerTube player requests (see data/inject/youtbe-dl/youtube.js) must look like they come
+ * from the emulated app client: its User-Agent, a youtube.com Origin and no browser cookies.
+ * The request is tagged with "X-Iaextractor-Ua"; untagged requests are left alone.
+ */
+chrome.webRequest.onBeforeSendHeaders.addListener(d => {
+  const marker = d.requestHeaders.find(h => h.name.toLowerCase() === 'x-iaextractor-ua');
+  if (!marker) {
+    return {};
+  }
+  const requestHeaders = d.requestHeaders.filter(h => [
+    'x-iaextractor-ua', 'user-agent', 'origin', 'referer', 'cookie'
+  ].includes(h.name.toLowerCase()) === false);
+  requestHeaders.push({
+    name: 'User-Agent',
+    value: marker.value
+  }, {
+    name: 'Origin',
+    value: 'https://www.youtube.com'
+  });
+  return {requestHeaders};
+}, {
+  urls: ['*://www.youtube.com/youtubei/v1/player*']
+}, ['blocking', 'requestHeaders']);
+
+function close(id, callback = () => {}) {
+  chrome.tabs.executeScript(id, {
+    'runAt': 'document_start',
+    'code': `
+      [...document.querySelectorAll('.iaextractor-webx-iframe')].forEach(p => p.parentNode.removeChild(p));
+    `
+  }, callback);
+}
+
+chrome.notifications.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+
+function notify(request) {
+  chrome.storage.local.get({
+    notification: true
+  }, prefs => {
+    if (prefs.notification) {
+      const message = locale.get(request.error || request.message || request);
+      const optns = Object.assign({
+        type: 'basic',
+        iconUrl: '/data/icons/48.png',
+        title: locale.get('title'),
+        message
+      }, {
+        // requireInteraction: request.requireInteraction,
+        isClickable: request.isClickable
+      });
+      chrome.notifications.create(optns);
+    }
+  });
+}
+
+// running downloads, keyed by "videoId:itag" (Fix 2026). Lives in the background so that the
+// popup (which closes) and the in-page panel both see the same state and cannot start duplicates.
+const jobs = new Map();
+// finished jobs are kept for a minute so a page that missed the "job-end" message still learns the result
+const ended = new Map();
+let jobSeq = 0;
+// AbortController of every running job (kept apart: "jobs" entries are sent to the pages)
+const controllers = new Map();
+const broadcast = msg => chrome.runtime.sendMessage(msg, () => chrome.runtime.lastError);
+
+chrome.runtime.onMessage.addListener((request, sender, response) => {
+  if (request.method === 'error' || request.method === 'message') {
+    notify(request);
+  }
+  else if (request.method === 'display-panel') {
+    const id = request.tabId || sender.tab.id;
+
+    chrome.tabs.executeScript(id, {
+      'runAt': 'document_start',
+      'code': `!!document.querySelector('.iaextractor-webx-iframe')`
+    }, rs => {
+      const error = chrome.runtime.lastError;
+      const r = rs && rs[0];
+      if (error) {
+        notify(error);
+      }
+      else if (r) {
+        close(id);
+      }
+      else {
+        chrome.tabs.executeScript(id, {
+          'runAt': 'document_start',
+          'file': '/data/inject/panel.js'
+        });
+      }
+    });
+  }
+  else if (request.method === 'notify') {
+    notify(request);
+  }
+  else if (request.method === 'download') {
+    const key = (request.videoId || '') + ':' + request.format.itag;
+    if (jobs.has(key)) {
+      response({busy: true, job: jobs.get(key)});
+      return;
+    }
+    ended.delete(key);
+    const jobId = jobSeq += 1;
+    const controller = new AbortController();
+    controllers.set(key, controller);
+    jobs.set(key, {
+      id: jobId,
+      videoId: request.videoId,
+      itag: request.format.itag,
+      dash: request.dash,
+      state: 'starting',
+      progress: null
+    });
+    chrome.storage.local.get({
+      pretendHD: true,
+      opusmixing: false,
+      doMerge: true,
+      toAudio: true,
+      toMP3: false,
+      toAAC: false,
+      aacReencode: false,
+      diskParts: false,
+      diskPartSize: 1024,
+      remove: true,
+      ffmpeg: '',
+      savein: '',
+      saveAs: false,
+      commands: {
+        toMP3: '-loglevel error -i %input -q:a 0 %output',
+        toAAC: AAC_DEFAULT,
+        toAudio: '-loglevel error -i %input -acodec copy -vn %output',
+        muxing: '-loglevel error -i %audio -i %video -acodec copy -vcodec copy %output'
+      }
+    }, prefs => {
+      // the panel keeps the clicked item busy until this reply (Fix 2026)
+      let finished = false;
+      const finish = (error, warning) => {
+        if (finished) {
+          return;
+        }
+        finished = true;
+        jobs.delete(key);
+        controllers.delete(key);
+        const cancelled = Boolean(error && error.cancelled);
+        if (cancelled) {
+          error = null;
+        }
+        ended.set(key, {
+          id: jobId,
+          videoId: request.videoId,
+          itag: request.format.itag,
+          error: error ? locale.get(error.message || String(error)) : '',
+          warning: warning || '',
+          cancelled,
+          at: Date.now()
+        });
+        const reply = error ? {error: locale.get(error.message || String(error)), jobId} :
+          (cancelled ? {cancelled: true, jobId} : {done: true, jobId, warning});
+        broadcast(Object.assign({
+          method: 'job-end',
+          jobId,
+          videoId: request.videoId,
+          itag: request.format.itag
+        }, reply));
+        try {
+          response(reply);
+        }
+        catch (e) {}
+      };
+      const failed = e => {
+        // a cancelled download is not an error worth a notification
+        if (!e || !e.cancelled) {
+          notify(e);
+        }
+        finish(e);
+      };
+
+      const progress = progress => {
+        const job = jobs.get(key);
+        if (job) {
+          job.progress = progress;
+          job.state = progress.current >= progress.total ? 'finishing' : 'downloading';
+        }
+        const msg = {
+          method: 'progress',
+          progress,
+          jobId,
+          videoId: request.videoId,
+          itag: request.format.itag
+        };
+        if (sender.tab) {
+          chrome.tabs.sendMessage(sender.tab.id, msg, () => chrome.runtime.lastError);
+        }
+        // extension pages (the in-page panel, the popup) also listen here; the panel only
+        // updates the item it marked as busy (Fix 2026)
+        chrome.runtime.sendMessage(msg, () => chrome.runtime.lastError);
+      };
+
+      download.get(request, prefs, progress, controller.signal).then(ds => {
+        // files are saved: from here on (FFmpeg) the job cannot be cancelled
+        if (jobs.has(key)) {
+          jobs.get(key).state = 'finishing';
+        }
+        const vd = ds.length === 1 ? ds[0] : (ds.filter(o => o.mime.startsWith('video')).shift() || ds[0]);
+        const root = prefs.savein || ffmpeg.parent(vd.filename);
+        let [leafname, extension] = ffmpeg.extract(vd.filename);
+        let ad;
+        // if audio leafname is smaller than video one, use it as the leafname
+        if (ds.length > 1) {
+          ad = ds.filter(d => d !== vd).shift();
+          const [name] = ffmpeg.extract(ad.filename);
+          if (name.length < leafname.length) {
+            leafname = name;
+          }
+        }
+        leafname = leafname.replace(' - DASH_V', '').replace(' - DASH_A', '');
+        const audioOnly = request.dash === 'a' || (request.format.mimeType || '').startsWith('audio/');
+
+        // audio and video muxing
+        if (ds.length === 2 && prefs.doMerge && !prefs.ffmpeg) {
+          notify({
+            message: 'message_2',
+            isClickable: true,
+            requireInteraction: true
+          });
+          window.setTimeout(() => chrome.runtime.openOptionsPage(), 2000);
+          finish();
+        }
+        else if (ds.length === 2 && prefs.doMerge) {
+          // we now allow OPUS for muxing; if vInfo === 'mp4', change container to MKV
+          if (prefs.opusmixing && request.format.container === 'mp4') {
+            extension = 'mkv';
+          }
+          ffmpeg.resolve(root, leafname, extension).then(output => {
+            return ffmpeg.convert(prefs.ffmpeg, prefs.commands.muxing, {
+              '%audio': ad.filename,
+              '%video': vd.filename,
+              '%output': output
+            });
+          }).then(() => {
+            if (prefs.remove) {
+              return ffmpeg.remove([vd.filename, ad.filename]);
+            }
+          }).then(() => finish(), failed);
+        }
+        // post processing (Fix 2026): only for "audio-only" downloads; videos (with or without
+        // audio) are never converted or deleted
+        else if (ds.length === 1 && audioOnly && (prefs.toAudio || prefs.toMP3 || prefs.toAAC)) {
+          if (!prefs.ffmpeg) {
+            notify({
+              message: 'message_4',
+              isClickable: true
+            });
+            finish(null, locale.get('message_4'));
+          }
+          else {
+            const codecs = ((request.format.codecs || '') + ' ' + (request.format.mimeType || '')).toLowerCase();
+            const isAAC = codecs.indexOf('mp4a') !== -1;
+            const isOpus = codecs.indexOf('opus') !== -1;
+            const isVorbis = codecs.indexOf('vorbis') !== -1;
+            let ext;
+            let command;
+            // Extract audio: lossless copy into the audio's own container (.m4a, .opus, .ogg)
+            if (prefs.toAudio) {
+              ext = isAAC ? 'm4a' : (isOpus ? 'opus' : (isVorbis ? 'ogg' : extension));
+              command = prefs.commands.toAudio;
+            }
+            // MP3: always re-encoded
+            else if (prefs.toMP3) {
+              ext = 'mp3';
+              command = prefs.commands.toMP3;
+            }
+            // AAC: copied when the audio already is AAC (unless "re-encode AAC too" is on, for devices
+            // that have problems with low bitrates), otherwise re-encoded with the AAC command
+            // (settings saved before this option existed have no "toAAC" command)
+            else {
+              ext = 'm4a';
+              command = isAAC && !prefs.aacReencode ? AAC_COPY : (prefs.commands.toAAC || AAC_DEFAULT);
+            }
+            ffmpeg.resolve(root, leafname, ext).then(output => {
+              return ffmpeg.convert(prefs.ffmpeg, command, {
+                '%input': vd.filename,
+                '%output': output
+              });
+            }).then(() => {
+              if (prefs.remove) {
+                return ffmpeg.remove([vd.filename]);
+              }
+            }).then(() => finish(), failed);
+          }
+        }
+        else {
+          finish();
+        }
+      }).catch(failed);
+    });
+    return true;
+  }
+  // cancel a running download (not possible any more once FFmpeg is merging/converting)
+  else if (request.method === 'cancel-job') {
+    const key = request.key || (request.videoId + ':' + request.itag);
+    const job = jobs.get(key);
+    const controller = controllers.get(key);
+    if (job && controller && job.state !== 'finishing') {
+      controller.abort();
+      response({ok: true});
+    }
+    else {
+      response({ok: false});
+    }
+  }
+  else if (request.method === 'job-status') {
+    for (const [k, e] of ended) {
+      if (Date.now() - e.at > 60000) {
+        ended.delete(k);
+      }
+    }
+    const mine = j => !request.videoId || j.videoId === request.videoId;
+    response({
+      jobs: [...jobs.values()].filter(mine),
+      ended: [...ended.values()].filter(mine)
+    });
+  }
+  else if (request.method === 'fetch') {
+    const req = new XMLHttpRequest();
+    req.open(request.type, request.url);
+    req.onload = () => response({
+      req
+    });
+    req.onerror = error => response({
+      error
+    });
+    req.send();
+    return true;
+  }
+  //
+  if (request.method === 'close-panel') {
+    const id = request.tabId || sender.tab.id;
+    close(id, response);
+    return true;
+  }
+});
+
+// FAQs
+{
+  const {onInstalled, getManifest} = chrome.runtime;
+  const {version} = getManifest();
+  const page = getManifest().homepage_url;
+  onInstalled.addListener(({reason, previousVersion}) => {
+    chrome.storage.local.get({
+      'faqs': true,
+      'last-update': 0
+    }, prefs => {
+      // Fix 2026: the install/update page is disabled until this build's own page
+      // (homepage_url, GitHub Pages) exists; set IS_FIX_BUILD to false to re-enable it.
+      const IS_FIX_BUILD = true;
+      if (IS_FIX_BUILD === false &&
+        (reason === 'install' || (prefs.faqs && reason === 'update'))) {
+        const doUpdate = (Date.now() - prefs['last-update']) / 1000 / 60 / 60 / 24 > 45;
+        if (doUpdate && previousVersion !== version) {
+          chrome.tabs.create({
+            url: page + '?version=' + version +
+              (previousVersion ? '&p=' + previousVersion : '') +
+              '&type=' + reason,
+            active: reason === 'install'
+          });
+          chrome.storage.local.set({'last-update': Date.now()});
+        }
+      }
+    });
+  });
+}

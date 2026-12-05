@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YouTube Video and Audio Downloader (Fix 2026)</title>
+  <meta name="description" content="Unofficial maintenance build of YouTube Video and Audio Downloader (Dev Edt.) for Firefox: restored YouTube downloads, audio/video merging with FFmpeg, MP3/AAC conversion.">
+  <link rel="icon" type="image/png" href="img/favicon-32.png">
+  <style>
+    :root {
+      --orange: #ff6c09;
+      --orange-2: #ffa05a;
+      --orange-soft: #fff3ea;
+      --ink: #26221f;
+      --muted: #6b625b;
+      --line: #eee3da;
+      --green: #2e7d32;
+      --radius: 10px;
+      --max: 980px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background: #fff;
+    }
+    a { color: #c24e00; }
+    a:hover { color: var(--orange); }
+    code, kbd {
+      font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #f6f1ec;
+      border-radius: 4px;
+      padding: 0.1em 0.35em;
+      word-break: break-word;
+    }
+    pre {
+      background: #2b2724;
+      color: #f6efe9;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 14px;
+    }
+    pre code { background: none; padding: 0; color: inherit; }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+
+    /* header */
+    header.top {
+      background: var(--orange);
+      color: #fff;
+    }
+    header.top .wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 60px;
+    }
+    header.top img { width: 32px; height: 32px; }
+    header.top .brand { font-weight: 700; letter-spacing: 0.2px; }
+    header.top nav { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+    header.top nav a {
+      color: #fff;
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+    header.top nav a:hover { background: rgba(255, 255, 255, 0.18); }
+
+    /* install / update banner, shown when opened by the extension (?type=install|update) */
+    #welcome {
+      display: none;
+      background: var(--green);
+      color: #fff;
+      text-align: center;
+      padding: 10px 20px;
+      font-weight: 600;
+    }
+    #welcome a { color: #fff; }
+
+    /* hero */
+    .hero {
+      background: linear-gradient(180deg, var(--orange-soft), #fff);
+      border-bottom: 1px solid var(--line);
+    }
+    .hero .wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      align-items: center;
+      padding-top: 44px;
+      padding-bottom: 44px;
+    }
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.15;
+      margin: 0 0 12px;
+    }
+    .hero h1 small {
+      display: inline-block;
+      font-size: 0.5em;
+      vertical-align: middle;
+      background: var(--green);
+      color: #fff;
+      border-radius: 999px;
+      padding: 2px 12px;
+      margin-left: 6px;
+    }
+    .hero p.lead { font-size: 18px; color: var(--muted); margin: 0 0 22px; }
+    .buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 11px 18px;
+      border-radius: 8px;
+      border: 2px solid var(--orange);
+      color: var(--orange);
+      background: #fff;
+    }
+    .btn.primary { background: var(--orange); color: #fff; }
+    .btn:hover { filter: brightness(0.95); color: inherit; }
+    .btn.primary:hover { color: #fff; }
+    .meta { margin-top: 14px; font-size: 14px; color: var(--muted); }
+    .shot {
+      display: block;
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(120, 50, 0, 0.18);
+      border: 1px solid var(--line);
+      background: var(--orange);
+    }
+    .shot img { display: block; width: 100%; height: auto; }
+
+    /* sections */
+    section { padding: 48px 0; border-bottom: 1px solid var(--line); }
+    section h2 { font-size: 28px; margin: 0 0 8px; }
+    section > .wrap > p.intro { color: var(--muted); margin-top: 0; }
+    .grid3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 22px;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      background: #fff;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 18px; }
+    .card p { margin: 0; color: var(--muted); font-size: 15px; }
+    .gallery {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 22px;
+    }
+    .gallery figure { margin: 0; }
+    .gallery figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+    ol.steps { padding-left: 22px; }
+    ol.steps li { margin-bottom: 10px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+      margin: 14px 0;
+    }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--orange-soft); }
+    details {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin: 10px 0;
+      background: #fff;
+    }
+    details[open] { background: #fffaf6; }
+    summary { cursor: pointer; font-weight: 600; }
+    details > *:not(summary) { margin-bottom: 0; }
+    .note {
+      border-left: 4px solid var(--orange);
+      background: var(--orange-soft);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 14px 0;
+    }
+    footer {
+      background: #2b2724;
+      color: #d9cfc7;
+      font-size: 14px;
+      padding: 28px 0;
+    }
+    footer a { color: #ffb27a; }
+
+    @media (max-width: 760px) {
+      .hero .wrap, .gallery, .grid3 { grid-template-columns: 1fr; }
+      header.top nav { display: none; }
+      section { padding: 36px 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <img src="img/icon-128.png" alt="">
+      <span class="brand">YouTube Video and Audio Downloader <span style="opacity:.85">(Fix 2026)</span></span>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="#ffmpeg">FFmpeg</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/noInk/YTVADFIX">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <div id="welcome"></div>
+
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <h1>YouTube Video and Audio Downloader <small>Fix 2026</small></h1>
+        <p class="lead">An unofficial maintenance build of <b>YouTube Video and Audio Downloader (Dev Edt.)</b> for Firefox.
+          It makes downloads from YouTube work again, merges video and audio with FFmpeg and converts audio to MP3 or AAC.</p>
+        <div class="buttons">
+          <a class="btn primary" href="https://github.com/noInk/YTVADFIX/releases/latest">Download for Firefox</a>
+          <a class="btn" href="https://github.com/noInk/YTVADFIX">Source on GitHub</a>
+          <a class="btn" href="https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md">What changed</a>
+        </div>
+        <p class="meta">Based on version 1.2.1 by Feller, who keeps all rights · Mozilla Public License 1.1 · not affiliated with YouTube or Google</p>
+      </div>
+      <a class="shot" href="img/panel.png"><img src="img/panel.png" alt="The download panel on a YouTube video, listing formats with codec badges and sizes"></a>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Features</h2>
+      <p class="intro">What this build does, and what it fixes compared with the original 1.2.1.</p>
+      <div class="grid3">
+        <div class="card">
+          <h3>Works with today's YouTube</h3>
+          <p>Stream links are read straight from YouTube's player API, so the old signature errors are gone. The download button sits in the current YouTube layout again.</p>
+        </div>
+        <div class="card">
+          <h3>Every format, clearly labelled</h3>
+          <p>Each format shows its codec (H.264, VP9, AV1), frame rate, HDR and size. Formats that look alike, such as two "MP4 1080p", are easy to tell apart.</p>
+        </div>
+        <div class="card">
+          <h3>Fast, reliable downloads</h3>
+          <p>Files are fetched in 10 MB ranges, three at a time, so YouTube doesn't throttle them. The audio no longer lags behind the video.</p>
+        </div>
+        <div class="card">
+          <h3>Video + audio merged</h3>
+          <p>High resolutions come as separate video and audio. With FFmpeg installed they are combined into one file automatically.</p>
+        </div>
+        <div class="card">
+          <h3>MP3 and AAC</h3>
+          <p>Audio-only downloads can be kept as they are (lossless), converted to MP3, or converted to AAC (.m4a). Videos are never converted or deleted.</p>
+        </div>
+        <div class="card">
+          <h3>Progress you can trust</h3>
+          <p>A format stays busy from the click until the merge is done, in the panel and in the popup. You can't start the same download twice by accident, and a "✕" cancels it.</p>
+        </div>
+        <div class="card">
+          <h3>One-click audio</h3>
+          <p>Quick Download can fetch just the audio (♪ M4A or ♪ Opus), and convert it to MP3 or AAC automatically if you set up post processing.</p>
+        </div>
+        <div class="card">
+          <h3>Big files, low memory</h3>
+          <p>An optional mode splits very large downloads (e.g. 4K) into parts of the size you choose (1 GB by default): only one part is kept in memory, then saved, and the native client joins them.</p>
+        </div>
+      </div>
+
+      <div class="gallery">
+        <figure>
+          <a class="shot" href="img/popup.png"><img src="img/popup.png" alt="The toolbar popup: Quick Download showing starting, progress, saving, done and error states"></a>
+          <figcaption>Quick Download in the toolbar popup, from start to finish.</figcaption>
+        </figure>
+        <figure>
+          <a class="shot" href="img/options.png"><img src="img/options.png" alt="The options page with the build notes and the FFmpeg settings"></a>
+          <figcaption>The options page, with this build's notes and the FFmpeg settings.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Install</h2>
+      <ol class="steps">
+        <li>Download the latest <b>signed</b> <code>ytvadfix-&lt;version&gt;.xpi</code> from the
+          <a href="https://github.com/noInk/YTVADFIX/releases/latest">Releases page</a>.</li>
+        <li>Open it with Firefox, or drag it onto a Firefox window, and confirm the installation.</li>
+        <li>Open a YouTube video and click the download button next to Like/Share, or the toolbar button.</li>
+      </ol>
+      <p>Updates are automatic: Firefox checks this project's <code>updates.json</code>.</p>
+      <div class="note">This build has its own add-on ID, so it can sit next to the original without conflicts. If you still have the original
+        or a test copy installed, remove it, otherwise you will see two download buttons on YouTube.</div>
+    </div>
+  </section>
+
+  <section id="ffmpeg">
+    <div class="wrap">
+      <h2>FFmpeg and the native client</h2>
+      <p class="intro">You only need these to merge video with audio and to convert audio. Plain downloads work without them.</p>
+      <ol class="steps">
+        <li><b>Native client.</b> In the options page, click <i>Install native client</i> and follow the steps. This small open-source
+          program (<a href="https://github.com/andy-portmen/native-client">andy-portmen/native-client</a>) lets the extension run FFmpeg.</li>
+        <li><b>Allow this build's ID.</b> The native client only talks to the extensions in its <code>allowed_extensions</code> list.
+          Add <code>{0db10920-c0eb-4351-9011-72d858fb35c2}</code> to the file for your system, save, and restart Firefox:
+          <table>
+            <tr><th>System</th><th>File</th></tr>
+            <tr><td>Windows</td><td><code>%LOCALAPPDATA%\com.add0n.node\manifest-firefox.json</code></td></tr>
+            <tr><td>macOS</td><td><code>~/Library/Application Support/Mozilla/NativeMessagingHosts/com.add0n.node.json</code></td></tr>
+            <tr><td>Linux</td><td><code>~/.mozilla/native-messaging-hosts/com.add0n.node.json</code> and, for Firefox 147+,
+              <code>~/.config/mozilla/native-messaging-hosts/com.add0n.node.json</code></td></tr>
+          </table>
+<pre><code>"allowed_extensions": [
+  ...,
+  "{f73df109-8fb4-453e-8373-f59e61ca4da3}",
+  "{0db10920-c0eb-4351-9011-72d858fb35c2}"
+]</code></pre>
+          Re-installing the native client rewrites this file, so add the ID again afterwards. Then click <i>Check Connection</i>.</li>
+        <li><b>FFmpeg.</b> Click <i>Install FFmpeg</i> in the options, or install it yourself from
+          <a href="https://ffmpeg.org/download.html">ffmpeg.org</a>. Then enter the full path to the <b>executable file</b>, not its folder,
+          e.g. <code>C:\ffmpeg\bin\ffmpeg.exe</code>, <code>/usr/bin/ffmpeg</code> or <code>/opt/homebrew/bin/ffmpeg</code>.</li>
+      </ol>
+      <h3>Post processing of audio-only downloads</h3>
+      <table>
+        <tr><th>Option</th><th>AAC audio (M4A)</th><th>Opus audio (WEBM)</th></tr>
+        <tr><td>Extract audio</td><td><code>.m4a</code>, copied without loss</td><td><code>.opus</code>, copied without loss</td></tr>
+        <tr><td>Convert to MP3</td><td><code>.mp3</code>, re-encoded</td><td><code>.mp3</code>, re-encoded</td></tr>
+        <tr><td>Convert to AAC</td><td><code>.m4a</code>, copied without loss (or re-encoded if "re-encode AAC audio too" is on)</td><td><code>.m4a</code>, re-encoded (215 kbps by default)</td></tr>
+      </table>
+      <p>Videos, with or without audio, are never post-processed. The converted file goes into the same folder as the download,
+        or into "Save merged files in" if you set it. The FFmpeg commands can be edited in the options.</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2>FAQ</h2>
+      <details>
+        <summary>Why are there two "MP4 1080p" (or similar) in the list?</summary>
+        <p>They are the same video in different codecs. <b>H.264</b> plays everywhere but makes bigger files.
+          <b>AV1</b> makes the smallest files but needs a recent device or player. <b>VP9</b> (WEBM) sits in between.
+          Hover a format to see the details.</p>
+      </details>
+      <details>
+        <summary>What does "video-only" mean?</summary>
+        <p>From 720p upwards YouTube stores video and audio separately. Choosing a video-only format also downloads the matching audio.
+          With FFmpeg configured and "Combine video-only and audio-only files" on, the two are merged into one file and the parts are removed.</p>
+      </details>
+      <details>
+        <summary>I selected MP3 or AAC but I can't find the converted file.</summary>
+        <p>Conversion applies only to <b>audio-only</b> formats: the panel items with an audio codec badge such as "AAC 129k" or "Opus 140k",
+          or Quick Download with the format set to "♪ M4A" or "♪ Opus". Videos are never converted. If FFmpeg is not set, the item shows
+          "⚠ Not converted" and a notification explains why.</p>
+      </details>
+      <details>
+        <summary>Merging or conversion fails with a native client error.</summary>
+        <p>Check that the native client is installed and that this build's ID is in its <code>allowed_extensions</code> list
+          (see <a href="#ffmpeg">FFmpeg and the native client</a>), then restart Firefox. The <i>Check Connection</i> button on the setup page shows Firefox's exact error.</p>
+      </details>
+      <details>
+        <summary>How do I cancel a download?</summary>
+        <p>Click the "✕" on the busy item in the panel, or "✕ Cancel" on the Quick Download tile. Everything saved so far is deleted.
+          Once a download shows "Merging…" or "Saving…", FFmpeg is already working and it can no longer be cancelled.</p>
+      </details>
+      <details>
+        <summary>What does "Large files: save on disk in parts" do?</summary>
+        <p>Normally a whole download is collected in memory before being saved, which is fine for most videos.
+          With this option on, files larger than the part size you choose (1024 MB by default, 100 to 2048 MB) are collected one part at a time:
+          each part is saved to disk (<code>name.chunk001</code>, <code>name.chunk002</code>…) and its memory released before the next,
+          then the native client joins the parts into the final file and deletes them. A 4 GB video uses about 1 GB of memory and makes 4 temporary files.
+          Files up to the part size are saved in one piece. It needs native-client 1.x with this build's ID allowed; otherwise the download simply uses memory as usual.</p>
+      </details>
+      <details>
+        <summary>A download is stuck on "Starting…" for a few seconds.</summary>
+        <p>For some videos YouTube only releases the links after the time a pre-roll ad would take. The extension waits for that time and then starts automatically.</p>
+      </details>
+      <details>
+        <summary>Can I change how often the panel and popup refresh the progress?</summary>
+        <p>Yes: Options → Misc → "Refresh download progress … every" (1 to 10 seconds, 3 by default). The bar also moves on its own about every 0.3 seconds while data arrives.
+          This setting only matters when you reopen the panel or popup during a download.</p>
+      </details>
+      <details>
+        <summary>It stopped working after a YouTube change.</summary>
+        <p>YouTube changes often. Please <a href="https://github.com/noInk/YTVADFIX/issues">open an issue</a> with the video link and the error shown in the panel.</p>
+      </details>
+      <details>
+        <summary>Does the extension collect data?</summary>
+        <p>No. It talks only to YouTube to read and download the video, and to your local native client for FFmpeg. Nothing is sent anywhere else.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="credits">
+    <div class="wrap">
+      <h2>Credits and license</h2>
+      <p>This is an unofficial build. The original extension, <b>YouTube Video and Audio Downloader (Dev Edt.)</b>, is by
+        <b>Feller</b>, who keeps all rights to it (<a href="https://technologyto.com/extractor.html">original page</a>). It is distributed under the
+        <a href="https://github.com/noInk/YTVADFIX/blob/main/LICENSE">Mozilla Public License 1.1</a>. Every change is listed in
+        <a href="https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md">CHANGES.md</a>.</p>
+      <p>Stream client details follow <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>. FFmpeg integration relies on
+        <a href="https://github.com/andy-portmen/native-client">native-client</a> and <a href="https://ffmpeg.org">FFmpeg</a>.
+        Please report problems with this build on <a href="https://github.com/noInk/YTVADFIX/issues">GitHub</a>, not to the original developer.</p>
+      <p style="color:var(--muted);font-size:14px">Download only content you have the right to download. YouTube is a trademark of Google LLC; this project is not affiliated with or endorsed by YouTube or Google.</p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      YouTube Video and Audio Downloader (Fix 2026) ·
+      <a href="https://github.com/noInk/YTVADFIX">GitHub</a> ·
+      <a href="https://github.com/noInk/YTVADFIX/releases">Releases</a> ·
+      <a href="https://github.com/noInk/YTVADFIX/issues">Issues</a> ·
+      <a href="https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md">Changes</a>
+    </div>
+  </footer>
+
+  <script>
+    // the extension can open this page as extractor.html?version=X&type=install|update
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var type = q.get('type');
+      var version = (q.get('version') || '').replace(/[^\w.\-]/g, '');
+      if (type === 'install' || type === 'update') {
+        var el = document.getElementById('welcome');
+        el.textContent = type === 'install' ?
+          'Thanks for installing version ' + version + '! Set up FFmpeg below to merge and convert.' :
+          'Updated to version ' + version + '. ';
+        if (type === 'update') {
+          var a = document.createElement('a');
+          a.href = 'https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md';
+          a.textContent = 'See what changed';
+          el.appendChild(a);
+        }
+        el.style.display = 'block';
+      }
+    })();
+  </script>
+</body>
+</html>

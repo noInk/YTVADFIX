@@ -1,0 +1,78 @@
+{
+  "name": "YouTube Video and Audio Downloader (Fix 2026)",
+  "description": "Unofficial Fix 2026, based on version 1.2.1 of \"YouTube Video and Audio Downloader (Dev Edt.)\" by Feller, who keeps all rights. Restores YouTube downloads and audio/video merging.",
+  "author": "Feller + Fix 2026",
+  "version": "2026.12.5",
+  "manifest_version": 2,
+  "default_locale": "en",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "nativeMessaging",
+    "downloads",
+    "notifications",
+    "webRequest",
+    "webRequestBlocking",
+    "*://www.youtube.com/*",
+    "*://m.youtube.com/*",
+    "*://*.googlevideo.com/*"
+  ],
+  "background": {
+    "persistent": true,
+    "scripts": [
+      "/data/locale.js",
+      "download.js",
+      "native.js",
+      "ffmpeg.js",
+      "common.js"
+    ]
+  },
+  "browser_action": {
+    "default_popup": "/data/popup/index.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://www.youtube.com/*",
+        "*://m.youtube.com/*"
+      ],
+      "js": [
+        "data/inject/button.js"
+      ],
+      "css": [
+        "data/inject/styles.css"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "homepage_url": "https://noink.github.io/YTVADFIX/extractor.html",
+  "icons": {
+    "16": "/data/icons/16.png",
+    "32": "/data/icons/32.png",
+    "48": "/data/icons/48.png",
+    "64": "/data/icons/64.png",
+    "128": "/data/icons/128.png",
+    "256": "/data/icons/256.png",
+    "512": "/data/icons/512.png"
+  },
+  "web_accessible_resources": [
+    "/data/inject/download.svg",
+    "/data/inject/panel/index.html"
+  ],
+  "options_ui": {
+    "page": "data/options/index.html",
+    "chrome_style": true
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{0db10920-c0eb-4351-9011-72d858fb35c2}",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      },
+      "update_url": "https://raw.githubusercontent.com/noInk/YTVADFIX/main/updates.json"
+    }
+  }
+}

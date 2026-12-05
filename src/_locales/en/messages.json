@@ -1,0 +1,236 @@
+{
+  "appDesc": {
+    "message": "Download YouTube videos in all available formats and extract the original audio files"
+  },
+  "title": {
+    "message": "YouTube Video and Audio Downloader"
+  },
+  "opt_legend_1": {
+    "message": "FFmpeg Integration (Desktop Only)"
+  },
+  "opt_legend_2": {
+    "message": "Download Options"
+  },
+  "opt_legend_3": {
+    "message": "Saving Options"
+  },
+  "opt_legend_4": {
+    "message": "FFmpeg Commands"
+  },
+  "opt_legend_5": {
+    "message": "Misc"
+  },
+  "opt_011": {
+    "message": "(if FFmpeg is installed)"
+  },
+  "opt_012": {
+    "message": "Save"
+  },
+  "opt_013": {
+    "message": "Options saved."
+  },
+  "opt_014": {
+    "message": "Installed"
+  },
+  "opt_017": {
+    "message": "Install"
+  },
+  "opt_018": {
+    "message": "Wait..."
+  },
+  "opt_015": {
+    "message": "Required"
+  },
+  "opt_016": {
+    "message": "Error"
+  },
+  "opt_l11": {
+    "message": "Install native client (1/2)"
+  },
+  "opt_l12": {
+    "message": "Install FFmpeg (2/2)"
+  },
+  "opt_l13": {
+    "message": "FFmpeg path"
+  },
+  "opt_211": {
+    "message": "Combine video-only and audio-only files"
+  },
+  "opt_212": {
+    "message": "Always download HD quality audio for video-only files"
+  },
+  "opt_213": {
+    "message": "Remove downloaded file(s) after successful conversion"
+  },
+  "opt_214": {
+    "message": "Always ask for download location"
+  },
+  "opt_215": {
+    "message": "Post processing of audio-only downloads"
+  },
+  "opt_2151": {
+    "message": "Do nothing"
+  },
+  "opt_2152": {
+    "message": "Extract audio (lossless: .m4a / .opus)"
+  },
+  "opt_2153": {
+    "message": "Convert to MP3 (re-encode)"
+  },
+  "opt_2154": {
+    "message": "Convert to AAC .m4a (unless set below)"
+  },
+  "opt_216": {
+    "message": "Consider \"OPUS\" audio-only streams when muxing with WebM video-only stream"
+  },
+  "opt_217": {
+    "message": "AAC: re-encode AAC audio too (devices that need a higher bitrate)"
+  },
+  "opt_218": {
+    "message": "Large files: download in parts kept in memory, save each part to disk and join them with the native client (needs native client 1.x)"
+  },
+  "opt_219": {
+    "message": "… part size, i.e. memory used (files up to this size are saved in one piece)"
+  },
+  "opt_311": {
+    "message": "File-name pattern"
+  },
+  "opt_312": {
+    "message": "Save merged files in"
+  },
+  "opt_411": {
+    "message": "Audio Extraction"
+  },
+  "opt_412": {
+    "message": "Audio and Video combining"
+  },
+  "opt_413": {
+    "message": "MP3 Conversion"
+  },
+  "opt_414": {
+    "message": "AAC Conversion"
+  },
+  "opt_511": {
+    "message": "Allow extension to issue desktop notifications"
+  },
+  "opt_512": {
+    "message": "Open FAQs page on updates"
+  },
+  "opt_ffmpeg": {
+    "message": "It is recommended to manually install the latest version of FFmpeg from https://www.ffmpeg.org/download.html and insert the executable path here"
+  },
+  "error_1": {
+    "message": "Your OS is not yet supported"
+  },
+  "error_2": {
+    "message": "Cannot connect to api.github.com server"
+  },
+  "error_3": {
+    "message": "Cannot find the native client. Follow the 4 steps to install the native client (including adding this extension's ID)"
+  },
+  "error_4": {
+    "message": "No DASH audio is detected"
+  },
+  "error_5": {
+    "message": "Cannot find the downloaded file!"
+  },
+  "error_6": {
+    "message": "Batch downloading is interrupted"
+  },
+  "error_7": {
+    "message": "Cannot find any streams in this format. Select another format"
+  },
+  "error_8": {
+    "message": "Cannot detect video ID. Refresh the tab might help!"
+  },
+  "error_9": {
+    "message": "Cannot detect the parent player or the parent player is too small"
+  },
+  "error_10": {
+    "message": "something went wrong/2; Are you sure the native client is installed? If not visit options page to install it."
+  },
+  "error_11": {
+    "message": "something went wrong/3; Are you sure the native client is installed? If not visit options page to install it."
+  },
+  "error_12": {
+    "message": "something went wrong/1; Are you sure the native client is installed? If not visit options page to install it."
+  },
+  "message_1": {
+    "message": "FFmpeg is installed successfully"
+  },
+  "message_2": {
+    "message": "For merging audio- and video-only files FFmpeg is required"
+  },
+  "pp_1": {
+    "message": "Quick Download"
+  },
+  "pp_2": {
+    "message": "Open YouTube"
+  },
+  "pp_3": {
+    "message": "Download Panel"
+  },
+  "pp_5": {
+    "message": "Settings"
+  },
+  "pp_6": {
+    "message": "Format:"
+  },
+  "pp_7": {
+    "message": "Please wait"
+  },
+  "pp_8": {
+    "message": "Quality:"
+  },
+  "pp_81": {
+    "message": "Highest"
+  },
+  "pp_82": {
+    "message": "HD1080p"
+  },
+  "pp_83": {
+    "message": "HD720p"
+  },
+  "pp_84": {
+    "message": "High"
+  },
+  "pp_85": {
+    "message": "Medium"
+  },
+  "pp_86": {
+    "message": "Small"
+  },
+  "opt_native_id": {
+    "message": "This build uses its own extension ID. The native client only answers IDs listed in its \"allowed_extensions\"; add this one:"
+  },
+  "opt_native_how": {
+    "message": "Where is that list?"
+  },
+  "opt_native_how_2": {
+    "message": "Add the ID above to \"allowed_extensions\" in that file, save, then restart Firefox. Re-installing the native client overwrites the file, so repeat this step afterwards."
+  },
+  "error_13": {
+    "message": "Cannot talk to the native client. Install it from the options page; this build (Fix 2026) also needs its extension ID added to the native client's \"allowed_extensions\" list (see options page)."
+  },
+  "opt_l13_placeholder": {
+    "message": "C:\\ffmpeg\\bin\\ffmpeg.exe"
+  },
+  "opt_l13_hint": {
+    "message": "Full path to the FFmpeg executable file, not to its folder. Example: C:\\ffmpeg\\bin\\ffmpeg.exe (Windows), /usr/bin/ffmpeg (Linux), /opt/homebrew/bin/ffmpeg (macOS)."
+  },
+  "opt_513": {
+    "message": "Refresh download progress in the panel and popup every (1-10 seconds; lower = faster updates, more messages)"
+  },
+  "message_4": {
+    "message": "Not converted: post processing needs FFmpeg. Set the FFmpeg path in the options (click here)."
+  },
+  "pp_61": {
+    "message": "♪ M4A"
+  },
+  "pp_62": {
+    "message": "♪ Opus"
+  },
+  "pp_9": {
+    "message": "✕ Cancel"
+  }
+}

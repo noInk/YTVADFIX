@@ -1,0 +1,88 @@
+'use strict';
+
+/* close panel on reload */
+{
+  const close = () => chrome.runtime.sendMessage({
+    method: 'close-panel'
+  });
+  document.addEventListener('spfrequest', close);
+  window.addEventListener('yt-navigate-start', close);
+}
+
+/* appeding button */
+function prepare(button, ...cnames) {
+  button.title = 'Detect all possible download links';
+  button.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    chrome.runtime.sendMessage({
+      method: 'display-panel'
+    });
+  });
+  button.classList.add(...cnames);
+  button.classList.remove('yt-uix-clickcard-target', 'pause-resume-autoplay');
+}
+
+// desktop UI (2022+ layout: ytd-watch-metadata; older layout kept as fallback)
+{
+  const SELECTORS = [
+    'ytd-watch-metadata #actions #top-level-buttons-computed',
+    'ytd-watch-metadata #top-level-buttons-computed',
+    'ytd-watch-metadata #actions-inner #menu',
+    'ytd-video-primary-info-renderer #top-level-buttons-computed',
+    'ytd-video-primary-info-renderer #top-level-buttons'
+  ];
+  const insert = () => {
+    if (location.pathname !== '/watch') {
+      return true;
+    }
+    for (const selector of SELECTORS) {
+      const parent = document.querySelector(selector);
+      // YouTube keeps hidden copies of some containers around; only use a visible one
+      if (parent && parent.getClientRects().length) {
+        if (parent.querySelector('.iaextractor-new-button') === null) {
+          try {
+            const button = document.createElement('div');
+            button.setAttribute('role', 'button');
+            prepare(button, 'iaextractor-new-button');
+            parent.appendChild(button);
+          }
+          catch (e) {
+            console.error('error while inserting the button', e);
+          }
+        }
+        return true;
+      }
+    }
+    return false;
+  };
+  // YouTube re-renders the action bar while navigating, so keep checking for a short while
+  let timer;
+  const observe = () => {
+    clearInterval(timer);
+    let n = 0;
+    timer = setInterval(() => {
+      n += 1;
+      if ((insert() && n > 10) || n > 40) {
+        clearInterval(timer);
+      }
+    }, 500);
+  };
+  window.addEventListener('yt-navigate-finish', observe);
+  window.addEventListener('yt-page-data-updated', observe);
+  document.addEventListener('DOMContentLoaded', observe);
+}
+// mobile
+{
+  const observe = () => {
+    const top = document.querySelector('.slim-video-action-bar-actions') ||
+      document.querySelector('.slim-video-metadata-actions');
+    if (top && top.querySelector('.iaextractor-new-button') === null) {
+      const button = document.createElement('div');
+      button.setAttribute('role', 'button');
+      prepare(button, 'iaextractor-new-button', 'iaextractor-mobile');
+      top.appendChild(button);
+    }
+  };
+  window.addEventListener('state-navigateend', () => setTimeout(observe, 500));
+}

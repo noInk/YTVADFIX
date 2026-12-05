@@ -1,0 +1,5 @@
+Originally based on https://github.com/fent/node-ytdl-core/releases/tag/v4.8.3
+
+December 2026: ytdl-core was replaced by youtube.js, which calls the InnerTube player API
+with the "visionos" / "ios_producer" clients (no signature deciphering, no PO token),
+mirroring yt-dlp's client definitions. require.js is kept only as a harmless shim.

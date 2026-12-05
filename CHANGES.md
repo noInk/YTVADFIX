@@ -1,0 +1,120 @@
+# YouTube Video and Audio Downloader (Fix 2026)
+
+Unofficial maintenance build of **YouTube Video and Audio Downloader (Dev Edt.)**,
+version 1.2.1, by **Feller** (add-on ID `{f73df109-8fb4-453e-8373-f59e61ca4da3}`).
+All rights to the original work belong to its developer. The original code is covered by
+the Mozilla Public License 1.1 (`LICENSE`); this file is the "Description of Modifications"
+that the license asks for (MPL 1.1, section 3.3).
+
+This build is for personal use and is not distributed publicly. It uses its own add-on ID
+`{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
+
+## 2026.12.5 — based on 1.2.1, December 2026
+
+**YouTube compatibility**
+- `data/inject/youtbe-dl/youtube.js`: replaced the bundled ytdl-core 4.8.3 (removed
+  `data/inject/youtbe-dl/vendor/`) with direct calls to YouTube's InnerTube `player` API,
+  using the `visionos` client and `ios_producer` as fallback (client data from yt-dlp).
+  Formats come with plain URLs: no signature deciphering, no PO token.
+- `common.js`: `webRequest` listener that gives those API calls the client's User-Agent,
+  a youtube.com Origin and no cookies (new permissions `webRequest`, `webRequestBlocking`).
+- `download.js`: waits for the pre-roll ad period if YouTube requires it; every googlevideo
+  file of known size (also small ones, e.g. the audio track of a merged download) is fetched
+  with `range` requests of up to 10 MB, 3 ranges in parallel, reassembled in order, 3 retries
+  per range; download errors are reported and stop the other ranges. Requests without `range`
+  are throttled by YouTube to about playback speed, which made the audio track very slow and
+  delayed the merge.
+- `data/inject/button.js`, `data/inject/styles.css`: download button for the current
+  YouTube layout (`ytd-watch-metadata`).
+- Download panel (`data/inject/panel/`, `common.js`): the clicked format turns busy at once
+  (striped bar, "Starting…"), fills up with the percentage, shows "Merging…"/"Saving…" while
+  FFmpeg works and cannot be clicked again until the background reports the end of the whole
+  job; then "✓ Done" (green) or "Error" (red, reason in the tooltip). This prevents starting
+  the same download several times on slow connections.
+- "Quick Download" (popup, format/quality from its menu) behaves the same way and no longer
+  closes before the job is over (it closes 1.5 s after "✓ Done"). Running jobs are kept in the
+  background (`common.js`, keyed by video ID + format), so reopening the popup or the panel
+  shows the current progress, and a second identical request is refused instead of starting
+  a duplicate. The popup also no longer hangs on "Please wait" when the video cannot be read.
+- Progress: the percentage now moves while each 10 MB chunk arrives (bytes are counted,
+  update every ~0.3 s) instead of only at the end of each chunk. The panel also follows jobs
+  it did not start (e.g. "Quick Download" from the popup), and panel and popup ask the
+  background for the job status periodically while open (every 3 s by default; option
+  "Refresh download progress … every", 1-10 s, applied immediately), so they stay in sync even
+  if a message is lost. Every job has an ID, so late updates of a finished job are ignored.
+
+**Audio/video merging (FFmpeg)**
+- `native.js` (new): native-client 1.x no longer supports the `dir`, `copy` and `remove`
+  commands; they are now run as sandboxed scripts, with automatic fallback to the legacy
+  commands for native-client 0.9.x.
+- `ffmpeg.js`, `data/options/ffmpeg.js`: use `native.js`; clearer error when the native
+  client is missing or does not allow this build's ID (`error_13`); fixed the FFmpeg
+  download button hanging on errors and the Linux 32/64-bit detection.
+- Options page: shows this build's ID and where to add it in the native client's
+  `allowed_extensions` list; the "FFmpeg path" field explains that it needs the path to the
+  executable (e.g. `C:\ffmpeg\bin\ffmpeg.exe`), not to its folder.
+- Native client setup page (`data/helper/`): new step 4, to do before "Check Connection":
+  add this build's ID (shown, with a Copy button) to `allowed_extensions`, with the file path
+  for the current OS and an example; the connection error now names this cause and shows
+  Firefox's own error.
+
+**Cancel, audio-only Quick Download, large files**
+- Cancel: a "✕" button on the busy item of the panel and "✕ Cancel" on the popup's Quick Download
+  tile, shown while the files are downloading (not while FFmpeg is merging/converting, which cannot
+  be interrupted). Cancelling stops every range in flight, deletes the files and parts already
+  saved and removes them from Firefox's downloads list; the item shows "Cancelled" (grey) and no
+  error notification is shown. `download.js` was restructured so that every file of a job is a
+  promise that can be cancelled.
+- Quick Download: two new formats, "♪ M4A" (AAC) and "♪ Opus", that download the audio only
+  ("Small" quality = lowest bitrate, anything else = highest); being audio-only, the file then goes
+  through "Post processing" (e.g. MP3/AAC). FLV and 3GP, no longer offered by YouTube, were
+  removed (a stored FLV/3GP choice falls back to MP4).
+- Large files (option, off by default): files bigger than the part size (default 1024 MB,
+  100-2048 MB) are downloaded with `range` requests (10 MB, 3 at a time) into memory up to one
+  part, each part is saved by Firefox's download manager as `<name>.chunk001`, `.chunk002`... and
+  its memory released before the next one, then native-client 1.x copies the parts into the final
+  file (16 MB at a time) and deletes them. Memory use stays around one part and a 4 GB file makes
+  4 files on disk, not hundreds. Files up to the part size are saved in one piece as usual;
+  without a native client 1.x the download falls back to memory mode.
+
+**Download panel: clearer list**
+- Formats with the same container and resolution (e.g. two "MP4 1080p") are different codecs;
+  each item now shows badges: video codec (H.264, VP9, AV1, HEVC), frame rate when the label
+  does not include it, HDR, "+ AAC 96k" for video with audio, "video-only" for streams merged
+  with the audio, real codec/bitrate for audio-only ("AAC 129k", "Opus 140k"); audio in MP4 is
+  shown as M4A. A tooltip gives codec string, compatibility note, size/fps/bitrate, audio
+  details and itag (kept after a download ends).
+
+**Conversion: FFmpeg only**
+- Removed the two external converters, which duplicated FFmpeg: the panel's "MP3 Converter"
+  button (opened webbrowsertools.com/convert-to-mp3) and the popup's "Conversion Tool" tile
+  (opened the "Media Conversion Tool" add-on page). MP3/audio conversion stays available
+  locally through FFmpeg (Options → Post processing). Removed the related code, strings
+  (`message_3`, `pp_4`) and `data/popup/convert.svg`; "Settings" now fills the popup's second row.
+- Post processing ("Post processing of audio-only downloads") redefined:
+  - it runs only on **audio-only** downloads; videos (with or without audio) are never
+    converted or deleted (before, the 360p MP4 was turned into audio and the video removed);
+  - "Extract audio (lossless)": copies the audio into its own container, AAC → `.m4a`,
+    Opus → `.opus` (before, Opus produced a useless `Song-1.webm` copy);
+  - "Convert to MP3": re-encodes any audio (unchanged);
+  - "Convert to AAC .m4a" (new): lossless copy when the audio already is AAC, otherwise
+    re-encoded with its own editable command ("AAC Conversion", default
+    `-loglevel error -i %input -map 0:a -c:a aac -b:a 215k %output`, reset button; settings saved
+    before this option existed use the default); the option "AAC: re-encode AAC audio too"
+    (off by default) re-encodes AAC sources as well, for devices that need a higher bitrate;
+  - all three remove the downloaded file afterwards when "Remove downloaded file(s) after
+    successful conversion" is on (MP3 used to keep it always);
+  - with an empty FFmpeg path a notification says the file was not converted (click opens the
+    options) and the panel item shows "⚠ Not converted" instead of doing nothing silently.
+
+**Identity**
+- New name, date-based version `2026.12.5` (YEAR.MONTH.DAY of the fix, so it is never
+  confused with the original's 1.2.x numbers), author "Feller + Fix 2026", own add-on ID,
+  `data_collection_permissions: none`, self-hosted updates through
+  `https://raw.githubusercontent.com/noInk/YTVADFIX/main/updates.json`.
+- Icons: green "FIX" badge added on every size.
+- `homepage_url` points to this build's page, `https://noink.github.io/YTVADFIX/extractor.html`;
+  the original developer's page is no longer opened on install/update (the automatic
+  opening stays off until this build's page exists).
+- Removed Mozilla's original signature (`META-INF/`) and `mozilla-recommendation.json`,
+  which belong to the original release.

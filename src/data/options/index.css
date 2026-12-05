@@ -1,0 +1,63 @@
+body {
+  padding: 10px;
+  font-family: "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 13px;
+  min-width: 500px;
+}
+table {
+  width: 100%;
+}
+td:not(:first-child) {
+  text-align: right;
+}
+input[type=text] {
+  width: 100%;
+  box-sizing: border-box;
+}
+fieldset {
+  margin-bottom: 10px;
+}
+select {
+  margin-left: 10px;
+}
+.commands td:last-child {
+  width: 10px;
+  white-space: nowrap;
+}
+fieldset {
+  border: solid 1px #e8e8e8;
+}
+
+.native-id {
+  padding-top: 8px;
+}
+.native-id code {
+  user-select: all;
+  word-break: break-all;
+}
+.native-id details {
+  margin-top: 4px;
+}
+
+.build-note p,
+.build-note ul {
+  margin: 4px 0;
+}
+
+td.hint {
+  text-align: left;
+  font-size: 90%;
+  opacity: 0.75;
+  padding-bottom: 4px;
+}
+
+#statusInterval {
+  width: 60px;
+}
+td.nowrap {
+  white-space: nowrap;
+}
+
+#diskPartSize {
+  width: 80px;
+}

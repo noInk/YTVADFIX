@@ -1,0 +1,239 @@
+:root {
+  --bg1: #FF6C09;
+  --bg2: #FFA05A;
+  --color: #FFF;
+  --spacing: 20px;
+}
+html,body {
+  height: 100%;
+}
+body {
+  font-family: sans-serif,Roboto,arial;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  margin: 0;
+  color: var(--color);
+  background-color: var(--bg1);
+  overflow: hidden;
+  user-select: none;
+  width: 300px;
+  height: 200px;
+}
+body>div:first-child {
+  margin-bottom: calc(-1 * var(--spacing));
+}
+body>div>div {
+  background-color: var(--bg2);
+  box-sizing: border-box;
+  margin: var(--spacing);
+  cursor: pointer;
+}
+body>div>div:first-child {
+  margin-right: 0;
+}
+body>div>div:only-child {
+  margin-right: var(--spacing);
+}
+span {
+  height: 20px;
+}
+ul {
+  list-style: none;
+  padding: 0 0 0 10px;
+  margin: 0;
+}
+li {
+  text-align: left;
+  margin-bottom: 3px;
+}
+
+input[type=radio] {
+  display: none;
+}
+label {
+  background: url('unchecked.svg') left center no-repeat;
+  background-size: 16px;
+  padding-left: 20px;
+  cursor: pointer;
+}
+input:checked ~ label {
+  background-image: url('checked.svg');
+}
+img {
+  max-width: 32px;
+  max-height: 32px;
+}
+
+[data-cmd="quick-download"] {
+  position: relative;
+}
+#more {
+  position: absolute;
+  top: 7px;
+  right: 10px;
+  opacity: 0.5;
+  cursor: pointer;
+}
+#more:hover {
+  opacity: 1;
+}
+#settings {
+  background-color: var(--bg1);
+  border-top: 1px solid #fff;
+  position: absolute;
+  bottom: -70vh;
+  right: 0;
+  left: 0;
+  height: 70vh;
+  box-sizing: border-box;
+  transition: transform 200ms, opacity 200ms;
+  opacity: 0;
+}
+body[data-settings=true] #settings{
+  transform: translate(0, -70vh);
+  opacity: 1;
+}
+#settings>div {
+  background-color: transparent;
+}
+body[data-youtube=true] [youtube=false] {
+  display: none;
+}
+body[data-youtube=false] [youtube=true] {
+  display: none;
+}
+body[data-youtube=false] [data-cmd=display-panel] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+[hbox] {
+  display: flex;
+  flex-direction: row;
+}
+[vbox] {
+  display: flex;
+  flex-direction: column;
+}
+[flex="1"] {
+  flex: 1;
+}
+[pack=center] {
+  justify-content: center;
+}
+[pack=end] {
+  justify-content: flex-end;
+}
+[align=center] {
+  align-items: center;
+}
+[data-cmd]:active {
+  opacity: 0.7;
+}
+
+[data-cmd="quick-download"],
+[data-cmd="display-panel"],
+[data-cmd="open-options"],
+[data-cmd="open-youtube"] {
+  background-position: top 10px center;
+  background-repeat: no-repeat;
+}
+[data-cmd="quick-download"],
+[data-cmd="open-youtube"] {
+  background-size: 32px;
+  background-image: url('download.svg');
+}
+[data-cmd="open-options"] {
+  background-size: 32px;
+  background-image: url('settings.svg');
+}
+[data-cmd="display-panel"] {
+  background-size: 32px;
+  background-image: url('list.svg');
+}
+
+/* Fix 2026: "Quick Download" stays visibly busy until the background finishes the job */
+[data-cmd="quick-download"] > * {
+  position: relative;
+  z-index: 1;
+}
+[data-cmd="quick-download"][data-busy=true] {
+  pointer-events: none;
+  cursor: progress;
+}
+[data-cmd="quick-download"][data-busy=true]::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.35) var(--progress, 0%), transparent var(--progress, 0%)),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.15) 0 10px, transparent 10px 20px);
+  background-size: 100% 100%, 28px 28px;
+  animation: iax-busy 1s linear infinite;
+}
+[data-cmd="quick-download"][data-busy=true] > span {
+  font-weight: bold;
+}
+[data-cmd="quick-download"][data-state=finishing]::after {
+  animation-duration: 0.5s;
+}
+[data-cmd="quick-download"][data-state=done] {
+  background-color: #2e7d32;
+}
+[data-cmd="quick-download"][data-state=error] {
+  background-color: #b71c1c;
+  pointer-events: auto;
+}
+[data-cmd="quick-download"][data-state=done]::after,
+[data-cmd="quick-download"][data-state=error]::after {
+  display: none;
+}
+@keyframes iax-busy {
+  from {
+    background-position: 0 0, 0 0;
+  }
+  to {
+    background-position: 0 0, 28px 0;
+  }
+}
+
+/* Fix 2026: cancel button on "Quick Download", only while downloading */
+[data-cmd="quick-download"] > .cancel,
+[data-cmd="open-youtube"] > .cancel {
+  display: none;
+}
+[data-cmd="quick-download"][data-busy=true][data-state=starting] > .cancel,
+[data-cmd="quick-download"][data-busy=true][data-state=downloading] > .cancel {
+  display: block;
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  height: auto;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  background-color: rgba(0, 0, 0, 0.3);
+  pointer-events: auto;
+  cursor: pointer;
+}
+[data-cmd="quick-download"] > .cancel:hover {
+  background-color: #b71c1c;
+}
+[data-cmd="quick-download"] > .cancel[data-pending=true] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+[data-cmd="quick-download"][data-state=cancelled] {
+  background-color: #6d6d6d;
+}
+[data-cmd="quick-download"][data-state=cancelled]::after {
+  display: none;
+}
+#settings label {
+  white-space: nowrap;
+}
