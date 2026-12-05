@@ -4,8 +4,8 @@ Unofficial maintenance build of **YouTube Video and Audio Downloader (Dev Edt.)*
 by **Feller**, who keeps all rights to the original work. Distributed under the
 [Mozilla Public License 1.1](LICENSE); every change is listed in [CHANGES.md](CHANGES.md).
 
-> *Build non ufficiale di manutenzione: ripristina i download da YouTube, l'unione video/audio con
-> FFmpeg e la conversione MP3/AAC. Tutti i diritti dell'estensione originale restano a Feller.*
+> *Unofficial maintenance build: restores YouTube downloads, video/audio merging with FFmpeg and
+> MP3/AAC conversion. All rights to the original extension remain with Feller.*
 
 Project page: <https://noink.github.io/YTVADFIX/extractor.html>
 
