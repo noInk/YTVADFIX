@@ -65,7 +65,8 @@ img {
   max-height: 32px;
 }
 
-[data-cmd="quick-download"] {
+[data-cmd="quick-download"],
+[data-cmd="no-video"] {
   position: relative;
 }
 #more {
@@ -107,6 +108,27 @@ body[data-youtube=false] [data-cmd=display-panel] {
   opacity: 0.4;
   pointer-events: none;
 }
+/* Fix 2026: on YouTube pages without a video (home, search, channels) */
+[novideo=true] {
+  display: none;
+}
+body[data-youtube=true][data-video=false] [novideo=true] {
+  display: inline;
+}
+body[data-youtube=true][data-video=false] [youtube=true]:not(#more) {
+  display: none;
+}
+body[data-youtube=true][data-video=false] [data-cmd=display-panel],
+body[data-youtube=true][data-video=false] [data-cmd=no-video] {
+  opacity: 0.45;
+  pointer-events: none;
+  cursor: default;
+}
+/* the Quick Download settings stay available */
+body[data-youtube=true][data-video=false] [data-cmd=no-video] #more {
+  pointer-events: auto;
+  opacity: 1;
+}
 
 [hbox] {
   display: flex;
@@ -135,11 +157,13 @@ body[data-youtube=false] [data-cmd=display-panel] {
 [data-cmd="quick-download"],
 [data-cmd="display-panel"],
 [data-cmd="open-options"],
+[data-cmd="no-video"],
 [data-cmd="open-youtube"] {
   background-position: top 10px center;
   background-repeat: no-repeat;
 }
 [data-cmd="quick-download"],
+[data-cmd="no-video"],
 [data-cmd="open-youtube"] {
   background-size: 32px;
   background-image: url('download.svg');
@@ -202,8 +226,8 @@ body[data-youtube=false] [data-cmd=display-panel] {
 }
 
 /* Fix 2026: cancel button on "Quick Download", only while downloading */
-[data-cmd="quick-download"] > .cancel,
-[data-cmd="open-youtube"] > .cancel {
+/* hidden whatever the tile's current command is (open-youtube, no-video, quick-download) */
+.cancel {
   display: none;
 }
 [data-cmd="quick-download"][data-busy=true][data-state=starting] > .cancel,

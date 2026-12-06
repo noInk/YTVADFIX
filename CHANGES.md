@@ -9,6 +9,15 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.6.1 — December 2026
+
+- Popup and download panel only work on video pages (`/watch`, `/shorts/`, `/live/`, `/embed/`).
+  On YouTube pages without a video (home, search results, channels, subscriptions, playlists)
+  the Quick Download tile shows "Open a video" and, like "Download Panel", cannot be clicked
+  (its ⋯ settings stay available); before, both were active there and the panel could attach
+  to a hover preview. The background refuses to open the panel on such pages too, with a
+  notification ("Open a YouTube video first").
+
 ## 2026.12.6 — December 2026
 
 - Download panel: the "X" could stop closing the panel after the page had been left idle for a

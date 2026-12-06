@@ -121,13 +121,17 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => {
   const cmd = e.target.dataset.cmd || e.target.closest('div').dataset.cmd;
   if (cmd === 'display-panel') {
+    if (document.body.dataset.video !== 'true') {
+      return;
+    }
     chrome.tabs.query({
       active: true,
       currentWindow: true
     }, ([tab]) => {
       chrome.runtime.sendMessage({
         method: 'display-panel',
-        tabId: tab.id
+        tabId: tab.id,
+        tabUrl: tab.url
       }, () => window.close());
     });
   }
@@ -317,10 +321,19 @@ chrome.tabs.query({
 }, ([t]) => {
   tab = t;
   const isYouTube = tab.url && tab.url.indexOf('youtube.com/') !== -1;
+  // Fix 2026: Quick Download and the panel only make sense on a video page (not on the home page,
+  // search results, channels...)
+  const videoId = isYouTube ? videoIdOf(tab.url) : '';
   document.body.dataset.youtube = !!isYouTube;
-  if (isYouTube) {
+  document.body.dataset.video = Boolean(videoId);
+  if (isYouTube && !videoId) {
+    const tile = document.querySelector('[data-cmd="open-youtube"]');
+    tile.dataset.cmd = 'no-video';
+    tile.title = locale.get('pp_11');
+    document.querySelector('[data-cmd="display-panel"]').title = locale.get('pp_11');
+  }
+  if (isYouTube && videoId) {
     document.querySelector('[data-cmd="open-youtube"]').dataset.cmd = 'quick-download';
-    const videoId = videoIdOf(tab.url);
     if (videoId) {
       // status "tick": ask the background periodically while the popup is open
       const tick = () => chrome.runtime.sendMessage({

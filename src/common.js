@@ -77,6 +77,14 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
   }
   else if (request.method === 'display-panel') {
     const id = request.tabId || sender.tab.id;
+    // Fix 2026: only on video pages (watch, shorts, live, embed); not on the home page, searches...
+    const isVideoPage = url => /^https?:\/\/(www\.|m\.)?youtube\.com\/(watch\?(.*&)?v=|shorts\/|live\/|embed\/)[\w-]{11}/
+      .test(url || '');
+    const tabUrl = (sender.tab && sender.tab.id === id && sender.tab.url) || request.tabUrl;
+    if (tabUrl && !isVideoPage(tabUrl)) {
+      notify({message: 'message_5'});
+      return;
+    }
 
     chrome.tabs.executeScript(id, {
       'runAt': 'document_start',

@@ -232,5 +232,14 @@
   },
   "pp_9": {
     "message": "✕ Cancel"
+  },
+  "pp_10": {
+    "message": "Open a video"
+  },
+  "pp_11": {
+    "message": "Open a YouTube video to use Quick Download and the Download Panel"
+  },
+  "message_5": {
+    "message": "Open a YouTube video first: the download panel works on video pages only."
   }
 }
