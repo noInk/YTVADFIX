@@ -6,17 +6,18 @@ window.download = download;
 // select a proper audio track
 // the audio merged with a video-only format: always the best one available (Fix 2026: the old
 // "Always download HD quality audio" option is gone; it only saved a few MB on videos up to 480p).
-// Same container as the video (AAC for MP4, Opus for WebM); any container with "opusmixing" on an
-// MP4 video. The formats are sorted by bitrate, best first. Returns undefined when YouTube offers
-// no separate audio at all.
+// Same container as the video (AAC for MP4, Opus for WebM). With "opusmixing", MP4 videos (H.264,
+// AV1) take the best Opus instead (the merged file is then saved as .mkv), or AAC if there is no
+// Opus. The formats are sorted by bitrate, best first. Returns undefined when YouTube offers no
+// separate audio at all.
 download.guessAudio = (request, opusmixing = false) => {
   const v = request.format;
   const audios = request.formats.filter(a => a.mimeType.startsWith('audio/'));
-  let as;
+  let as = [];
   if (v.container === 'mp4' && opusmixing) {
-    as = audios;
+    as = audios.filter(o => /opus/i.test(o.mimeType));
   }
-  else {
+  if (as.length === 0) {
     as = audios.filter(o => o.mimeType.indexOf(v.container) !== -1);
     if (as.length === 0) {
       console.warn('Cannot detect proper audio stream');

@@ -32,6 +32,7 @@ function save() {
   const diskPartSize = Math.min(2048, Math.max(100, Number(document.getElementById('diskPartSize').value) || 1024));
   document.getElementById('diskPartSize').value = diskPartSize;
   const opusmixing = document.getElementById('opusmixing').checked;
+  const mergeMkv = document.getElementById('mergeMkv').checked;
   const pattern = document.getElementById('pattern').value;
   const savein = document.getElementById('savein').value;
   const saveAs = document.getElementById('saveAs').checked;
@@ -59,6 +60,7 @@ function save() {
     diskParts,
     diskPartSize,
     opusmixing,
+    mergeMkv,
     pattern,
     savein,
     saveAs,
@@ -94,6 +96,7 @@ function restore() {
     diskPartSize: 1024,
     remove: true,
     opusmixing: false,
+    mergeMkv: false,
     pattern: '[file_name].[extension]',
     savein: '',
     saveAs: false,
@@ -113,6 +116,7 @@ function restore() {
     document.getElementById('post-process').value = prefs.toAudio ? 'audio' :
       (prefs.toMP3 ? 'mp3' : (prefs.toAAC ? 'aac' : 'nothing'));
     document.getElementById('opusmixing').checked = prefs.opusmixing;
+    document.getElementById('mergeMkv').checked = prefs.mergeMkv;
     document.getElementById('aacReencode').checked = prefs.aacReencode;
     document.getElementById('theme').value = prefs.theme;
     document.getElementById('notifyDone').checked = prefs.notifyDone;

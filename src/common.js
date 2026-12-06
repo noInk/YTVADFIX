@@ -169,6 +169,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
     });
     chrome.storage.local.get({
       opusmixing: false,
+      mergeMkv: false,
       doMerge: true,
       toAudio: true,
       toMP3: false,
@@ -288,8 +289,11 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
           finish(null, locale.get('message_2'));
         }
         else if (ds.length === 2 && prefs.doMerge) {
-          // we now allow OPUS for muxing; if vInfo === 'mp4', change container to MKV
-          if (prefs.opusmixing && request.format.container === 'mp4') {
+          // video and audio in different containers: MP4 video with Opus audio ("opusmixing", or no
+          // AAC on YouTube), or WebM video with AAC audio (no Opus on YouTube; WebM cannot hold AAC,
+          // FFmpeg refuses it). Saved as MKV, which holds both; otherwise the video's container, unless
+          // "Always save merged files as .mkv" is on, e.g. for H.264/AV1 + AAC in MKV (Fix 2026)
+          if (prefs.mergeMkv || (ad.mime || '').split('/')[1] !== request.format.container) {
             extension = 'mkv';
           }
           ffmpeg.resolve(root, leafname, extension).then(output => {

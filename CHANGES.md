@@ -9,6 +9,36 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.6.10 — December 2026
+
+- New option "Always save merged files as .mkv" (2 · Download Options, off by default): merged
+  downloads are saved as .mkv whatever their codecs, e.g. H.264 or AV1 video with AAC audio, handy
+  for converting or editing later. The streams are copied as they are, nothing is re-encoded. It has
+  no effect on single-file downloads and on audio-only post processing. The download panel's tooltip
+  and the options' "Which audio is used?" mention it.
+
+## 2026.12.6.9 — December 2026
+
+- Options: "Remove downloaded file(s) after successful conversion" renamed to "Remove the downloaded
+  files after merging or conversion (the video and audio parts, or the original audio)": it has
+  always applied after merging too (the "- DASH_V" and "- DASH_A" parts), not only after converting
+  an audio-only download. Nothing is removed if merging or conversion fails.
+
+## 2026.12.6.8 — December 2026
+
+- Option "Consider OPUS audio-only streams when muxing with WebM video-only stream" renamed to
+  "MP4 videos (H.264, AV1): merge with Opus audio instead of AAC (saved as .mkv)" and moved under
+  "Combine video-only and audio-only files": it never changed WebM videos (they always get Opus),
+  only MP4 ones. When on, MP4 videos now always get the best Opus; before, the audio with the higher
+  rounded bitrate won, so with an Opus below 128k (speech, simple music) the AAC was merged and the
+  file was still saved as .mkv. Without any Opus, the AAC is used and the file stays .mp4.
+- Merged file container: .mkv whenever video and audio come in different containers, otherwise the
+  video's own. Besides MP4 + Opus, this fixes WebM video + AAC audio (a video with no Opus on
+  YouTube), which FFmpeg refused to write into .webm ("Only VP8 or VP9 or AV1 video and Vorbis or
+  Opus audio ... are supported for WebM").
+- Download panel: the tooltip of a video-only format follows the option (e.g. "Opus 135 kbps
+  (itag 251), saved as .mkv"); the options' "Which audio is used?" explains it.
+
 ## 2026.12.6.7 — December 2026
 
 - Options: the note under "FFmpeg path" (full path to the executable, not its folder, with examples

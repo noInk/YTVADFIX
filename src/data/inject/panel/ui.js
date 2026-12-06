@@ -101,10 +101,20 @@ const codecOf = c => {
   return m ? {name: m[1], note: m[2]} : {name: v.split('.')[0].toUpperCase() || '?', note: ''};
 };
 const kbps = f => Math.round((f.averageBitrate || f.bitrate || 0) / 1000);
-// the audio merged with a video-only format (same rule as download.guessAudio, without "opusmixing")
+// the audio merged with a video-only format (same rule as download.guessAudio)
+let opusmixing = false;
+let mergeMkv = false;
+chrome.storage.local.get({
+  opusmixing: false,
+  mergeMkv: false
+}, prefs => {
+  opusmixing = prefs.opusmixing;
+  mergeMkv = prefs.mergeMkv;
+});
 const bestAudio = (format, formats) => {
   const audios = (formats || []).filter(f => f.mimeType.startsWith('audio/'));
-  return audios.find(f => f.container === format.container) || audios[0];
+  const opus = format.container === 'mp4' && opusmixing ? audios.find(f => /opus/i.test(f.mimeType)) : undefined;
+  return opus || audios.find(f => f.container === format.container) || audios[0];
 };
 const describe = (format, formats) => {
   const codecs = (format.codecs || '').split(',').map(c => c.trim()).filter(Boolean);
@@ -137,8 +147,9 @@ const describe = (format, formats) => {
       const best = bestAudio(format, formats);
       if (best) {
         const au = codecOf((best.codecs || '').split(',')[0]);
+        const mkv = mergeMkv || best.container !== format.container;
         tips.push('Video only: merged with the best audio available, ' + au.name + ' ' + (kbps(best) || best.audioBitrate) +
-          ' kbps (itag ' + best.itag + '), if "Combine" is on');
+          ' kbps (itag ' + best.itag + ')' + (mkv ? ', saved as .mkv' : '') + ', if "Combine" is on');
       }
       else {
         tips.push('Video only: YouTube offers no separate audio for this video, so it is saved without sound');

@@ -66,10 +66,10 @@
     "message": "Which audio is used?"
   },
   "opt_211_hint": {
-    "message": "Video-only formats are merged with the best audio YouTube offers: AAC 128k for MP4 videos, Opus (about 160k) for WebM. If a video has no separate audio, it is saved alone, with a warning. The same applies to Quick Download."
+    "message": "Video-only formats are merged with the best audio YouTube offers: AAC 128k for MP4 videos, Opus (about 160k) for WebM. With the first option below, MP4 videos get the best Opus instead and are saved as .mkv (AAC and .mp4 if a video has no Opus). The merged file keeps the video's container (.mp4 or .webm), or is .mkv when video and audio need it or with the second option below; nothing is re-encoded. If a video has no separate audio, it is saved alone, with a warning. The same applies to Quick Download."
   },
   "opt_213": {
-    "message": "Remove downloaded file(s) after successful conversion"
+    "message": "Remove the downloaded files after merging or conversion (the video and audio parts, or the original audio)"
   },
   "opt_214": {
     "message": "Always ask for download location (once per download; merged or converted files go to the chosen folder)"
@@ -96,7 +96,10 @@
     "message": "Convert to AAC .m4a (unless set below)"
   },
   "opt_216": {
-    "message": "Consider \"OPUS\" audio-only streams when muxing with WebM video-only stream"
+    "message": "MP4 videos (H.264, AV1): merge with Opus audio instead of AAC (saved as .mkv)"
+  },
+  "opt_220": {
+    "message": "Always save merged files as .mkv (e.g. H.264 or AV1 with AAC; handy for converting or editing later)"
   },
   "opt_217": {
     "message": "AAC: re-encode AAC audio too (devices that need a higher bitrate)"

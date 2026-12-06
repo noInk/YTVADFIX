@@ -258,7 +258,7 @@
         </div>
         <div class="card">
           <h3>Video + audio merged</h3>
-          <p>High resolutions come as separate video and audio. With FFmpeg installed they are combined into one file automatically.</p>
+          <p>High resolutions come as separate video and audio. With FFmpeg installed they are combined into one file automatically, always with the best audio YouTube offers, as .mp4, .webm or, if you like, .mkv. Nothing is re-encoded.</p>
         </div>
         <div class="card">
           <h3>MP3 and AAC in one click</h3>
@@ -355,6 +355,21 @@
         <tr><td><span class="warn">⚠ Does not run as FFmpeg</span></td><td>The file exists but is not FFmpeg (or does not start): point to <code>ffmpeg.exe</code> / <code>ffmpeg</code>.</td></tr>
         <tr><td><span class="warn">⚠ Not checked: the native client is not available</span></td><td>Set up the native client first (steps 1–2); the path is checked again on the next Save.</td></tr>
       </table>
+      <h3>Merging video-only formats</h3>
+      <p>A video-only format is merged with the best audio available, whatever the video's resolution. Video and audio are copied as they are (no re-encoding);
+        the options in <i>2 · Download Options</i>, under "Combine video-only and audio-only files", decide the audio and the container.</p>
+      <table>
+        <tr><th>Video</th><th>Options</th><th>Audio merged</th><th>File</th></tr>
+        <tr><td>MP4 (H.264, AV1)</td><td>none</td><td>AAC 128k</td><td><code>.mp4</code></td></tr>
+        <tr><td>MP4 (H.264, AV1)</td><td>"Always save merged files as .mkv"</td><td>AAC 128k</td><td><code>.mkv</code></td></tr>
+        <tr><td>MP4 (H.264, AV1)</td><td>"Merge with Opus audio instead of AAC"</td><td>Opus (about 160k)</td><td><code>.mkv</code></td></tr>
+        <tr><td>WebM (VP9)</td><td>none</td><td>Opus (about 160k)</td><td><code>.webm</code></td></tr>
+        <tr><td>WebM (VP9)</td><td>"Always save merged files as .mkv"</td><td>Opus (about 160k)</td><td><code>.mkv</code></td></tr>
+      </table>
+      <p>If YouTube does not offer the usual audio for a video (no Opus for a WebM video, say), the other one is used and the file becomes <code>.mkv</code>,
+        which holds any pair. If there is no separate audio at all, the video is saved alone, with a warning.
+        With "Remove the downloaded files after merging or conversion" on (default), the two downloaded parts are deleted once the merged file is ready.
+        MKV plays in VLC, mpv and the Windows players; some editing apps and Apple devices prefer MP4.</p>
       <h3>Post processing of audio-only downloads</h3>
       <table>
         <tr><th>Option</th><th>AAC audio (M4A)</th><th>Opus audio (WEBM)</th></tr>
@@ -363,7 +378,8 @@
         <tr><td>Convert to AAC</td><td><code>.m4a</code>, copied without loss (or re-encoded if "re-encode AAC audio too" is on)</td><td><code>.m4a</code>, re-encoded (215 kbps by default)</td></tr>
       </table>
       <p>Videos, with or without audio, are never post-processed. The converted file goes into the same folder as the download,
-        or into "Save merged files in" if you set it. The FFmpeg commands can be edited in the options.</p>
+        or into "Save merged files in" if you set it; with "Remove the downloaded files after merging or conversion" on, the original audio is then deleted.
+        The FFmpeg commands can be edited in the options.</p>
     </div>
   </section>
 
@@ -381,6 +397,9 @@
         <p>From 720p upwards YouTube stores video and audio separately. Choosing a video-only format also downloads the best audio available:
           AAC 128k for MP4 videos, Opus (about 160k) for WebM, whatever the video's resolution (hover over the format in the panel to see which one).
           With FFmpeg configured and "Combine video-only and audio-only files" on, the two are merged into one file and the parts are removed.
+          With "MP4 videos (H.264, AV1): merge with Opus audio instead of AAC" on, MP4 videos get the best Opus instead and the merged file is saved as <code>.mkv</code>
+          (a good pair for AV1 videos; MKV plays in VLC, mpv and the Windows players, less so in some editing apps and on Apple devices).
+          "Always save merged files as .mkv" saves every merged file as <code>.mkv</code> instead, e.g. H.264 or AV1 with AAC, handy for converting or editing later; nothing is re-encoded.
           The same goes for Quick Download when it picks a video-only format.
           If YouTube offers no separate audio for a video, the video is saved alone and you get a warning ("⚠ Saved" in the panel or on the Quick Download tile, and "Saved without sound").</p>
       </details>
@@ -388,7 +407,7 @@
         <summary>I selected MP3 or AAC but I can't find the converted file.</summary>
         <p>Conversion applies only to <b>audio-only</b> formats: the panel items with an audio codec badge such as "AAC 129k" or "Opus 140k",
           or Quick Download with the format set to "♪ M4A" or "♪ Opus". Videos are never converted. If FFmpeg is not set, the item shows
-          "⚠ Not converted" and a notification explains why.</p>
+          "⚠ Saved" (the file is there, not converted) and a notification explains why.</p>
       </details>
       <details>
         <summary>Merging or conversion fails with a native client error.</summary>
@@ -437,6 +456,7 @@
       <details>
         <summary>How do I know when a download is ready?</summary>
         <p>The item in the panel or the popup turns green with "✓ Done", and a desktop notification tells you the file name and whether it was merged or converted.
+          A brown "⚠ Saved" means the file is there but something was left out (not merged or converted without FFmpeg, or no audio on YouTube): hover over it to see why.
           Click the notification to show the file in its folder. You can turn it off in Options → 5 · Misc.</p>
       </details>
       <details>
