@@ -9,6 +9,11 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.6.7 — December 2026
+
+- Options: the note under "FFmpeg path" (full path to the executable, not its folder, with examples
+  for Windows, Linux and macOS) is now in a dropdown, "Which path to enter?", like the other notes.
+
 ## 2026.12.6.6 — December 2026
 
 - Options: the note on which audio is merged is now in a dropdown, "Which audio is used?", under

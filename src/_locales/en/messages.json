@@ -56,6 +56,9 @@
   "opt_l13": {
     "message": "FFmpeg path"
   },
+  "opt_l13_how": {
+    "message": "Which path to enter?"
+  },
   "opt_211": {
     "message": "Combine video-only and audio-only files"
   },
