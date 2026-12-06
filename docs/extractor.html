@@ -179,6 +179,9 @@
     }
     details[open] { background: #fffaf6; }
     summary { cursor: pointer; font-weight: 600; }
+    .ok { color: #058b00; }
+    .warn { color: #8a5a00; }
+    li .ok { white-space: nowrap; }
     details > *:not(summary) { margin-bottom: 0; }
     .note {
       border-left: 4px solid var(--orange);
@@ -267,7 +270,7 @@
         </div>
         <div class="card">
           <h3>Settings, step by step</h3>
-          <p>The options open in their own tab, in numbered steps from FFmpeg setup to the last details, with a Save button always in view. Light, dark or automatic theme, following Firefox.</p>
+          <p>The options open in their own tab, in numbered steps from FFmpeg setup to the last details, with a Save button always in view. The native client and the FFmpeg path are checked for you, with a clear message if something is missing. Light, dark or automatic theme, following Firefox.</p>
         </div>
         <div class="card">
           <h3>Only where it makes sense</h3>
@@ -285,7 +288,7 @@
           <figcaption>Quick Download in the toolbar popup, from start to finish.</figcaption>
         </figure>
         <figure>
-          <a class="shot" href="img/options.png"><img src="img/options.png" alt="The options page in its own tab: numbered steps on the left, FFmpeg settings on the right, Save button at the top"></a>
+          <a class="shot" href="img/options.png"><img src="img/options.png" alt="The options page in its own tab: numbered steps on the left; FFmpeg settings on the right, with the native client and FFmpeg found; Save button at the top"></a>
           <figcaption>The options in their own tab, in numbered steps.</figcaption>
         </figure>
       </div>
@@ -314,7 +317,8 @@
       <ol class="steps">
         <li><b>Native client.</b> Open the options (toolbar button → <i>Settings</i>, or Firefox's add-ons manager → <i>Options</i>):
           they open in a tab, at step <i>1 · FFmpeg Integration</i>. Click <i>Install native client</i> and follow the steps. This small open-source
-          program (<a href="https://github.com/andy-portmen/native-client">andy-portmen/native-client</a>) lets the extension run FFmpeg.</li>
+          program (<a href="https://github.com/andy-portmen/native-client">andy-portmen/native-client</a>) lets the extension run FFmpeg.
+          Next to the button the options show whether it answers, e.g. <span class="ok">✓ Native client 1.1.9 found</span>.</li>
         <li><b>Allow this build's ID.</b> The native client only talks to the extensions in its <code>allowed_extensions</code> list.
           Add <code>{0db10920-c0eb-4351-9011-72d858fb35c2}</code> to the file for your system, save, and restart Firefox:
           <table>
@@ -329,12 +333,28 @@
   "{f73df109-8fb4-453e-8373-f59e61ca4da3}",
   "{0db10920-c0eb-4351-9011-72d858fb35c2}"
 ]</code></pre>
-          Re-installing the native client rewrites this file, so add the ID again afterwards. Then click <i>Check Connection</i>.</li>
+          Re-installing the native client rewrites this file, so add the ID again afterwards. Then click <i>Check Connection</i> on the setup page;
+          when you go back to the options tab, the line next to <i>Install native client</i> updates by itself.</li>
         <li><b>FFmpeg.</b> Click <i>Install FFmpeg</i> in the same step, or install it yourself from
           <a href="https://ffmpeg.org/download.html">ffmpeg.org</a>. Then enter the full path to the <b>executable file</b>, not its folder,
           e.g. <code>C:\ffmpeg\bin\ffmpeg.exe</code>, <code>/usr/bin/ffmpeg</code> or <code>/opt/homebrew/bin/ffmpeg</code>,
-          and click <i>Save</i>.</li>
+          and click <i>Save</i> (a path copied with Windows' "Copy as path", quotes included, is fine).
+          The extension then runs <code>ffmpeg -version</code> through the native client: <i>Install FFmpeg</i> turns into
+          <i>Installed</i> and the line next to it shows the version, e.g. <span class="ok">✓ FFmpeg 7.1.1 found</span>
+          (or the build date, e.g. <span class="ok">✓ FFmpeg 2026-12-03 found</span>, for the git builds from gyan.dev).</li>
       </ol>
+      <h3>What the lines next to the buttons mean</h3>
+      <table>
+        <tr><th>Message</th><th>What to do</th></tr>
+        <tr><td><span class="ok">✓ Native client 1.1.9 found</span></td><td>Nothing: merging, conversion, "Large files" and the early "Save as" dialog all work.</td></tr>
+        <tr><td><span class="warn">⚠ Native client 0.9.7 found: update to 1.x…</span></td><td>Merging and conversion work. Re-install the native client (and add the ID again) to get "Large files" and the early "Save as" dialog.</td></tr>
+        <tr><td><span class="warn">⚠ Not found: install it, then add this extension's ID…</span></td><td>The native client is not installed, or this build's ID is missing from its list (step 2). Restart Firefox after changing the list.</td></tr>
+        <tr><td><span class="ok">✓ FFmpeg … found</span></td><td>Nothing: the path is right.</td></tr>
+        <tr><td><span class="warn">⚠ File not found</span></td><td>Check the path for typos.</td></tr>
+        <tr><td><span class="warn">⚠ This is a folder</span></td><td>Add the executable at the end: <code>…\bin\ffmpeg.exe</code>, not <code>…\bin</code>.</td></tr>
+        <tr><td><span class="warn">⚠ Does not run as FFmpeg</span></td><td>The file exists but is not FFmpeg (or does not start): point to <code>ffmpeg.exe</code> / <code>ffmpeg</code>.</td></tr>
+        <tr><td><span class="warn">⚠ Not checked: the native client is not available</span></td><td>Set up the native client first (steps 1–2); the path is checked again on the next Save.</td></tr>
+      </table>
       <h3>Post processing of audio-only downloads</h3>
       <table>
         <tr><th>Option</th><th>AAC audio (M4A)</th><th>Opus audio (WEBM)</th></tr>
@@ -369,8 +389,9 @@
       </details>
       <details>
         <summary>Merging or conversion fails with a native client error.</summary>
-        <p>Check that the native client is installed and that this build's ID is in its <code>allowed_extensions</code> list
-          (see <a href="#ffmpeg">FFmpeg and the native client</a>), then restart Firefox. The <i>Check Connection</i> button on the setup page shows Firefox's exact error.</p>
+        <p>Open the options and look at the lines next to <i>Install native client</i> and <i>Install FFmpeg</i>: both should start with ✓
+          (see <a href="#ffmpeg">what the messages mean</a>). Usually the native client is missing, or this build's ID is not in its <code>allowed_extensions</code> list:
+          add it and restart Firefox. The <i>Check Connection</i> button on the setup page shows Firefox's exact error.</p>
       </details>
       <details>
         <summary>How do I cancel a download?</summary>
