@@ -38,11 +38,12 @@ updates.json      Firefox update manifest (update_url of the extension)
 CHANGES.md        description of modifications (MPL 1.1, section 3.3); also packed into the XPI
 LICENSE           Mozilla Public License 1.1 (from the original extension)
 scripts/build.sh  builds dist/ytvadfix-<version>-unsigned.xpi
+scripts/add-update.js  adds a signed release (with SHA-256) to updates.json
 ```
 
 ## Build and release
 
-Requirements: `node` (to read the version) and `zip`.
+Requirements: `node`, `zip` and `unzip`.
 
 1. Set the new version in `src/manifest.json`, date-based: `YYYY.M.D` (e.g. `2026.12.18`),
    add a fourth number for a second release on the same day (`2026.12.18.1`).
@@ -53,16 +54,18 @@ Requirements: `node` (to read the version) and `zip`.
    npx addons-linter dist/ytvadfix-<version>-unsigned.xpi --self-hosted
    ```
 3. Sign it on [addons.mozilla.org](https://addons.mozilla.org/developers/) → *Submit a New Version* →
-   **On your own** (unlisted). Download the signed file.
-4. Create a GitHub Release with tag `v<version>` and attach the signed file as
-   `ytvadfix-<version>.xpi`.
-5. Add the version to `updates.json` and push:
-   ```json
-   {
-     "version": "<version>",
-     "update_link": "https://github.com/noInk/YTVADFIX/releases/download/v<version>/ytvadfix-<version>.xpi"
-   }
+   **On your own** (unlisted). When the version is approved, download the signed file
+   (AMO may name it `<slug>-<version>.zip`; it is the XPI).
+4. Prepare the Release asset and `updates.json` from the signed file:
+   ```sh
+   node scripts/add-update.js path/to/signed-file.zip
    ```
+   It refuses unsigned files and wrong add-on IDs, copies the file to
+   `dist/ytvadfix-<version>.xpi` and adds the version to `updates.json` with its
+   `update_link` and SHA-256 `update_hash` (Firefox rejects a download whose hash differs).
+5. Create a GitHub Release with tag `v<version>` and attach `dist/ytvadfix-<version>.xpi`
+   **exactly as produced** (any change to the file changes its hash).
+6. Only after the Release is published, commit and push `updates.json`.
    Firefox installs only versions that are in `updates.json` **and** signed by Mozilla.
 
 The repository must be **public** for `updates.json` (raw.githubusercontent.com) and GitHub Pages to work.

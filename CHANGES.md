@@ -9,6 +9,16 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.6 — December 2026
+
+- Download panel: the "X" could stop closing the panel after the page had been left idle for a
+  long time (it only closed by choosing "Download Panel" again). Two causes, both fixed:
+  YouTube's own player layers (end screen, suggestions, prompts) could cover the panel and take
+  the click, so the panel now sits above them (`z-index`); and closing depended on a round trip
+  through the background, so the "X" now asks the page's content script directly
+  (`postMessage`, accepted only from this extension's own pages), with the background as a
+  fallback. Navigating to another video removes the panel the same way.
+
 ## 2026.12.5 — based on 1.2.1, December 2026
 
 **YouTube compatibility**
