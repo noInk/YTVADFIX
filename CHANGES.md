@@ -9,6 +9,31 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.6.6 — December 2026
+
+- Options: the note on which audio is merged is now in a dropdown, "Which audio is used?", under
+  "Combine video-only and audio-only files" (like "When does the dialog open?"); it also says that
+  the same applies to Quick Download.
+- Quick Download: a download that ends with a warning shows "⚠ Saved" on a brown tile, with the
+  reason as tooltip (no audio on YouTube, or not merged/converted because FFmpeg is missing), and
+  the popup stays open; before, it showed "✓ Done" and closed.
+
+## 2026.12.6.5 — December 2026
+
+- Removed the option "Always download HD quality audio for video-only files": a video-only format is
+  now always merged with the best audio available (AAC 128k for MP4 videos, Opus about 160k for
+  WebM, or the best of all with "Opus mixing"). Turning the option off only changed the audio of
+  video-only formats up to 240p (MP4) or 480p (WebM), for a few MB less (e.g. 6 MB in 10 minutes),
+  and "HD" was misleading: YouTube offers no higher audio than these. The options page says which
+  audio is used, under "Combine video-only and audio-only files", and so does the tooltip of each
+  video-only format in the download panel (e.g. "AAC 129 kbps (itag 140)").
+- Video-only formats of a video that has no separate audio: the download stopped with a technical
+  error ("Cannot read properties of undefined"). Now the video is saved alone, the panel shows
+  "⚠ Saved" and a notification says "Saved without sound: YouTube offers no separate audio for this
+  video". The panel's tooltip already says so before downloading.
+- Download panel: a download that ends with a warning (not merged or not converted because FFmpeg is
+  missing, or no audio) shows "⚠ Saved" instead of "⚠ Not converted"; the tooltip says why.
+
 ## 2026.12.6.4 — December 2026
 
 - Options, native client: like the FFmpeg path, the "Install native client" button has a status

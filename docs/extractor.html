@@ -378,8 +378,11 @@
       </details>
       <details>
         <summary>What does "video-only" mean?</summary>
-        <p>From 720p upwards YouTube stores video and audio separately. Choosing a video-only format also downloads the matching audio.
-          With FFmpeg configured and "Combine video-only and audio-only files" on, the two are merged into one file and the parts are removed.</p>
+        <p>From 720p upwards YouTube stores video and audio separately. Choosing a video-only format also downloads the best audio available:
+          AAC 128k for MP4 videos, Opus (about 160k) for WebM, whatever the video's resolution (hover over the format in the panel to see which one).
+          With FFmpeg configured and "Combine video-only and audio-only files" on, the two are merged into one file and the parts are removed.
+          The same goes for Quick Download when it picks a video-only format.
+          If YouTube offers no separate audio for a video, the video is saved alone and you get a warning ("⚠ Saved" in the panel or on the Quick Download tile, and "Saved without sound").</p>
       </details>
       <details>
         <summary>I selected MP3 or AAC but I can't find the converted file.</summary>

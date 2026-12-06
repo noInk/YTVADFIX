@@ -212,7 +212,12 @@ body[data-youtube=true][data-video=false] [data-cmd=no-video] #more {
   background-color: #b71c1c;
   pointer-events: auto;
 }
+[data-cmd="quick-download"][data-state=warning] {
+  background-color: #8d5a00;
+  pointer-events: auto;
+}
 [data-cmd="quick-download"][data-state=done]::after,
+[data-cmd="quick-download"][data-state=warning]::after,
 [data-cmd="quick-download"][data-state=error]::after {
   display: none;
 }

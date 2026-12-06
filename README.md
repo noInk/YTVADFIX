@@ -15,7 +15,8 @@ Project page: <https://noink.github.io/YTVADFIX/extractor.html>
   no signature deciphering, no PO token.
 - Download button in the current YouTube layout; formats labelled with codec, fps, HDR and size.
 - Fast downloads: 10 MB `range` requests, 3 in parallel (requests without `range` are throttled).
-- Audio/video merging with native-client 1.x and 0.9.x; MP3 and AAC conversion of audio-only downloads.
+- Audio/video merging with native-client 1.x and 0.9.x, always with the best audio available (AAC 128k for MP4,
+  Opus for WebM); MP3 and AAC conversion of audio-only downloads.
 - Busy/progress state synced between the in-page panel and the toolbar popup; no duplicate downloads;
   cancel button.
 - Quick Download of the audio only (M4A or Opus).

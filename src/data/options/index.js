@@ -21,7 +21,6 @@ function save() {
   const ffmpeg = document.getElementById('ffmpeg').value.trim().replace(/^"(.*)"$/, '$1').trim();
   document.getElementById('ffmpeg').value = ffmpeg;
   const doMerge = document.getElementById('doMerge').checked;
-  const pretendHD = document.getElementById('pretendHD').checked;
   const remove = document.getElementById('remove').checked;
   const toAudio = document.getElementById('post-process').value === 'audio';
   const toMP3 = document.getElementById('post-process').value === 'mp3';
@@ -50,7 +49,6 @@ function save() {
   chrome.storage.local.set({
     ffmpeg,
     doMerge,
-    pretendHD,
     remove,
     toAudio,
     toMP3,
@@ -94,7 +92,6 @@ function restore() {
     notifyDone: true,
     diskParts: false,
     diskPartSize: 1024,
-    pretendHD: true,
     remove: true,
     opusmixing: false,
     pattern: '[file_name].[extension]',
@@ -112,7 +109,6 @@ function restore() {
   }, prefs => {
     document.getElementById('ffmpeg').value = prefs.ffmpeg;
     document.getElementById('doMerge').checked = prefs.doMerge;
-    document.getElementById('pretendHD').checked = prefs.pretendHD;
     document.getElementById('remove').checked = prefs.remove;
     document.getElementById('post-process').value = prefs.toAudio ? 'audio' :
       (prefs.toMP3 ? 'mp3' : (prefs.toAAC ? 'aac' : 'nothing'));

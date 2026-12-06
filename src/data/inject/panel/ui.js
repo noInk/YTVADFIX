@@ -101,7 +101,12 @@ const codecOf = c => {
   return m ? {name: m[1], note: m[2]} : {name: v.split('.')[0].toUpperCase() || '?', note: ''};
 };
 const kbps = f => Math.round((f.averageBitrate || f.bitrate || 0) / 1000);
-const describe = format => {
+// the audio merged with a video-only format (same rule as download.guessAudio, without "opusmixing")
+const bestAudio = (format, formats) => {
+  const audios = (formats || []).filter(f => f.mimeType.startsWith('audio/'));
+  return audios.find(f => f.container === format.container) || audios[0];
+};
+const describe = (format, formats) => {
   const codecs = (format.codecs || '').split(',').map(c => c.trim()).filter(Boolean);
   const isVideo = format.mimeType.startsWith('video/');
   const hasAudio = !isVideo || Boolean(format.audioBitrate);
@@ -129,7 +134,15 @@ const describe = format => {
     }
     else {
       tags.push({text: 'video-only', kind: 'dim'});
-      tips.push('Video only: the audio is downloaded too and merged with FFmpeg, if "Combine" is on');
+      const best = bestAudio(format, formats);
+      if (best) {
+        const au = codecOf((best.codecs || '').split(',')[0]);
+        tips.push('Video only: merged with the best audio available, ' + au.name + ' ' + (kbps(best) || best.audioBitrate) +
+          ' kbps (itag ' + best.itag + '), if "Combine" is on');
+      }
+      else {
+        tips.push('Video only: YouTube offers no separate audio for this video, so it is saved without sound');
+      }
     }
   }
   else {
@@ -160,7 +173,7 @@ function build(o) {
     let item = document.importNode(tItem.content, true);
 
     // label: container + resolution, then badges for codec, fps, HDR, audio (Fix 2026)
-    const info = describe(format);
+    const info = describe(format, o.formats);
     const label = item.querySelector('a > span:nth-child(2)');
     label.textContent = info.title;
     for (const t of info.tags) {
@@ -291,10 +304,10 @@ const busy = {
       return;
     }
     const span = busy.label(a);
-    // warning: the file is saved but could not be post-processed (e.g. no FFmpeg)
+    // warning: the file is saved, but not merged/converted (no FFmpeg) or without audio (none on YouTube)
     a.dataset.state = error ? 'error' : (cancelled ? 'cancelled' : (warning ? 'warning' : 'done'));
     a.title = error || warning || a.dataset.info || '';
-    span.textContent = error ? 'Error' : (cancelled ? 'Cancelled' : (warning ? '⚠ Not converted' : '✓ Done'));
+    span.textContent = error ? 'Error' : (cancelled ? 'Cancelled' : (warning ? '⚠ Saved' : '✓ Done'));
     clearTimeout(a.busyTimer);
     a.busyTimer = setTimeout(() => {
       delete a.dataset.busy;

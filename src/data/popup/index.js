@@ -172,7 +172,7 @@ document.addEventListener('click', e => {
           if (r.jobId) {
             qbusy.jobId = r.jobId;
           }
-          qbusy.end(r.error, r.cancelled);
+          qbusy.end(r.error, r.cancelled, r.warning);
         }
       },
       error => {
@@ -217,7 +217,7 @@ const qbusy = {
   jobId: 0,
   sync(job) {
     const div = qbusy.div();
-    const over = ['done', 'error', 'cancelled'].includes(div.dataset.state);
+    const over = ['done', 'error', 'warning', 'cancelled'].includes(div.dataset.state);
     if (over && job.id === qbusy.jobId) {
       return;
     }
@@ -237,21 +237,23 @@ const qbusy = {
       qbusy.progress(job.progress.current, job.progress.total);
     }
   },
-  end(error, cancelled) {
+  // warning: the file is saved, but not merged/converted (no FFmpeg) or without sound (no audio on YouTube)
+  end(error, cancelled, warning) {
     const div = qbusy.div();
-    if (['done', 'error', 'cancelled'].includes(div.dataset.state)) {
+    if (['done', 'error', 'warning', 'cancelled'].includes(div.dataset.state)) {
       return;
     }
-    qbusy.set(error ? 'error' : (cancelled ? 'cancelled' : 'done'), error ? 'Error' : (cancelled ? 'Cancelled' : '✓ Done'));
-    div.title = error || '';
-    if (error || cancelled) {
+    qbusy.set(error ? 'error' : (cancelled ? 'cancelled' : (warning ? 'warning' : 'done')),
+      error ? 'Error' : (cancelled ? 'Cancelled' : (warning ? '⚠ Saved' : '✓ Done')));
+    div.title = error || warning || '';
+    if (error || cancelled || warning) {
       setTimeout(() => {
         delete div.dataset.busy;
         delete div.dataset.state;
         div.style.removeProperty('--progress');
         div.title = '';
         div.querySelector('span').textContent = locale.get('pp_1');
-      }, error ? 6000 : 3000);
+      }, error || warning ? 6000 : 3000);
     }
     else {
       setTimeout(() => window.close(), 1500);
@@ -301,7 +303,7 @@ chrome.runtime.onMessage.addListener(request => {
   else if (request.method === 'job-end' && qbusy.div().dataset.busy === 'true' &&
     (!qbusy.jobId || qbusy.jobId === request.jobId)) {
     qbusy.jobId = request.jobId;
-    qbusy.end(request.error, request.cancelled);
+    qbusy.end(request.error, request.cancelled, request.warning);
   }
 });
 
@@ -348,10 +350,10 @@ chrome.tabs.query({
         if (job) {
           qbusy.sync(job);
         }
-        else if (div.dataset.busy === 'true' && qbusy.jobId && !['done', 'error', 'cancelled'].includes(div.dataset.state)) {
+        else if (div.dataset.busy === 'true' && qbusy.jobId && !['done', 'error', 'warning', 'cancelled'].includes(div.dataset.state)) {
           const e = (r.ended || []).find(e => e.id === qbusy.jobId);
           if (e) {
-            qbusy.end(e.error, e.cancelled);
+            qbusy.end(e.error, e.cancelled, e.warning);
           }
         }
       });

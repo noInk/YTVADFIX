@@ -59,8 +59,11 @@
   "opt_211": {
     "message": "Combine video-only and audio-only files"
   },
-  "opt_212": {
-    "message": "Always download HD quality audio for video-only files"
+  "opt_211_how": {
+    "message": "Which audio is used?"
+  },
+  "opt_211_hint": {
+    "message": "Video-only formats are merged with the best audio YouTube offers: AAC 128k for MP4 videos, Opus (about 160k) for WebM. If a video has no separate audio, it is saved alone, with a warning. The same applies to Quick Download."
   },
   "opt_213": {
     "message": "Remove downloaded file(s) after successful conversion"
@@ -337,5 +340,8 @@
   },
   "message_10": {
     "message": "Click to show it in its folder."
+  },
+  "message_11": {
+    "message": "Saved without sound: YouTube offers no separate audio for this video, so there was nothing to merge."
   }
 }

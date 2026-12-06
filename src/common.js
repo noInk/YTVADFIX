@@ -168,7 +168,6 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
       progress: null
     });
     chrome.storage.local.get({
-      pretendHD: true,
       opusmixing: false,
       doMerge: true,
       toAudio: true,
@@ -358,6 +357,18 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
               }
             }).then(() => finish(), failed);
           }
+        }
+        // "Combine" is on but YouTube offers no separate audio: the video is saved without sound
+        else if (ds.noAudio) {
+          result = {
+            file: vd.filename,
+            downloadId: vd.id,
+            detail: locale.get('message_9')
+          };
+          notify({
+            message: 'message_11'
+          });
+          finish(null, locale.get('message_11'));
         }
         else {
           result = {

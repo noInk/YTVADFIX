@@ -4,7 +4,12 @@ const download = {};
 window.download = download;
 
 // select a proper audio track
-download.guessAudio = (request, opusmixing = false, pretendHD = false) => {
+// the audio merged with a video-only format: always the best one available (Fix 2026: the old
+// "Always download HD quality audio" option is gone; it only saved a few MB on videos up to 480p).
+// Same container as the video (AAC for MP4, Opus for WebM); any container with "opusmixing" on an
+// MP4 video. The formats are sorted by bitrate, best first. Returns undefined when YouTube offers
+// no separate audio at all.
+download.guessAudio = (request, opusmixing = false) => {
   const v = request.format;
   const audios = request.formats.filter(a => a.mimeType.startsWith('audio/'));
   let as;
@@ -18,21 +23,7 @@ download.guessAudio = (request, opusmixing = false, pretendHD = false) => {
       as = audios;
     }
   }
-  if (pretendHD === false) {
-    // return lowest quality
-    if (['tiny', 'small'].indexOf(v.quality) !== -1) {
-      return as.pop();
-    }
-    // returns lowest quality that is greater than 48K
-    else if (['medium', 'large'].indexOf(v.quality) !== -1) {
-      const a = as.filter(a => a.audioBitrate > 48).pop();
-      if (a) {
-        return a;
-      }
-    }
-  }
-  // return the highest quality
-  return as.shift();
+  return as[0];
 };
 
 /*
@@ -147,7 +138,7 @@ download.discard = ids => Promise.all(ids.map(id => new Promise(resolve => {
 })));
 
 download.get = (request, prefs, progress = () => {}, signal) => {
-  const {doMerge, pretendHD, opusmixing, saveAs} = prefs;
+  const {doMerge, opusmixing, saveAs} = prefs;
   // "Always ask for download location" (Fix 2026): one dialog per job, for the main file only (the video,
   // or the audio of an audio-only download). Its folder is where the merged/converted file goes;
   // the audio part of a merge and the parts of a large file are saved without asking.
@@ -383,14 +374,22 @@ download.get = (request, prefs, progress = () => {}, signal) => {
     .replace('[audio_bitrate]', request.format.audioBitrate) +
     (request.dash === 'v' ? ' - DASH_V' : '') +
     (request.format.container ? '.' + request.format.container : ''), saveAs));
-  if (doMerge && request.dash === 'v') {
-    const aInfo = download.guessAudio(request, opusmixing, pretendHD);
+  // no separate audio for this video: save the video alone, the caller warns (Fix 2026)
+  let noAudio = false;
+  const aInfo = doMerge && request.dash === 'v' ? download.guessAudio(request, opusmixing) : undefined;
+  if (doMerge && request.dash === 'v' && !aInfo) {
+    noAudio = true;
+  }
+  if (aInfo) {
     jobs.push(file(aInfo, request.filename
       .replace('[video_resolution]', aInfo.qualityLabel)
       .replace('[audio_bitrate]', aInfo.audioBitrate) + ' - DASH_A.' + aInfo.container, false));
   }
 
-  return Promise.all(jobs).catch(async e => {
+  return Promise.all(jobs).then(ds => {
+    ds.noAudio = noAudio;
+    return ds;
+  }, async e => {
     // stop the other file, then remove whatever this job already saved
     ctl.abort();
     await Promise.allSettled(jobs);
