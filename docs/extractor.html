@@ -258,16 +258,20 @@
           <p>High resolutions come as separate video and audio. With FFmpeg installed they are combined into one file automatically.</p>
         </div>
         <div class="card">
-          <h3>MP3 and AAC</h3>
-          <p>Audio-only downloads can be kept as they are (lossless), converted to MP3, or converted to AAC (.m4a). Videos are never converted or deleted.</p>
+          <h3>MP3 and AAC in one click</h3>
+          <p>Audio-only downloads are kept as they are (lossless) or converted to MP3 or AAC (.m4a). Quick Download can fetch just the audio (♪ M4A or ♪ Opus). Videos are never converted or deleted.</p>
         </div>
         <div class="card">
           <h3>Progress you can trust</h3>
           <p>A format stays busy from the click until the merge is done, in the panel and in the popup. You can't start the same download twice by accident, and a "✕" cancels it.</p>
         </div>
         <div class="card">
-          <h3>One-click audio</h3>
-          <p>Quick Download can fetch just the audio (♪ M4A or ♪ Opus), and convert it to MP3 or AAC automatically if you set up post processing.</p>
+          <h3>Settings, step by step</h3>
+          <p>The options open in their own tab, in numbered steps from FFmpeg setup to the last details, with a Save button always in view. Light, dark or automatic theme, following Firefox.</p>
+        </div>
+        <div class="card">
+          <h3>Only where it makes sense</h3>
+          <p>Quick Download and the download panel work on video pages. On the YouTube home page, searches or channels they are greyed out instead of grabbing a random preview.</p>
         </div>
         <div class="card">
           <h3>Big files, low memory</h3>
@@ -281,8 +285,8 @@
           <figcaption>Quick Download in the toolbar popup, from start to finish.</figcaption>
         </figure>
         <figure>
-          <a class="shot" href="img/options.png"><img src="img/options.png" alt="The options page with the build notes and the FFmpeg settings"></a>
-          <figcaption>The options page, with this build's notes and the FFmpeg settings.</figcaption>
+          <a class="shot" href="img/options.png"><img src="img/options.png" alt="The options page in its own tab: numbered steps on the left, FFmpeg settings on the right, Save button at the top"></a>
+          <figcaption>The options in their own tab, in numbered steps.</figcaption>
         </figure>
       </div>
     </div>
@@ -308,7 +312,8 @@
       <h2>FFmpeg and the native client</h2>
       <p class="intro">You only need these to merge video with audio and to convert audio. Plain downloads work without them.</p>
       <ol class="steps">
-        <li><b>Native client.</b> In the options page, click <i>Install native client</i> and follow the steps. This small open-source
+        <li><b>Native client.</b> Open the options (toolbar button → <i>Settings</i>, or Firefox's add-ons manager → <i>Options</i>):
+          they open in a tab, at step <i>1 · FFmpeg Integration</i>. Click <i>Install native client</i> and follow the steps. This small open-source
           program (<a href="https://github.com/andy-portmen/native-client">andy-portmen/native-client</a>) lets the extension run FFmpeg.</li>
         <li><b>Allow this build's ID.</b> The native client only talks to the extensions in its <code>allowed_extensions</code> list.
           Add <code>{0db10920-c0eb-4351-9011-72d858fb35c2}</code> to the file for your system, save, and restart Firefox:
@@ -325,9 +330,10 @@
   "{0db10920-c0eb-4351-9011-72d858fb35c2}"
 ]</code></pre>
           Re-installing the native client rewrites this file, so add the ID again afterwards. Then click <i>Check Connection</i>.</li>
-        <li><b>FFmpeg.</b> Click <i>Install FFmpeg</i> in the options, or install it yourself from
+        <li><b>FFmpeg.</b> Click <i>Install FFmpeg</i> in the same step, or install it yourself from
           <a href="https://ffmpeg.org/download.html">ffmpeg.org</a>. Then enter the full path to the <b>executable file</b>, not its folder,
-          e.g. <code>C:\ffmpeg\bin\ffmpeg.exe</code>, <code>/usr/bin/ffmpeg</code> or <code>/opt/homebrew/bin/ffmpeg</code>.</li>
+          e.g. <code>C:\ffmpeg\bin\ffmpeg.exe</code>, <code>/usr/bin/ffmpeg</code> or <code>/opt/homebrew/bin/ffmpeg</code>,
+          and click <i>Save</i>.</li>
       </ol>
       <h3>Post processing of audio-only downloads</h3>
       <table>
@@ -385,8 +391,18 @@
       </details>
       <details>
         <summary>Can I change how often the panel and popup refresh the progress?</summary>
-        <p>Yes: Options → Misc → "Refresh download progress … every" (1 to 10 seconds, 3 by default). The bar also moves on its own about every 0.3 seconds while data arrives.
+        <p>Yes: Options → 5 · Misc → "Refresh download progress … every" (1 to 10 seconds, 3 by default). The bar also moves on its own about every 0.3 seconds while data arrives.
           This setting only matters when you reopen the panel or popup during a download.</p>
+      </details>
+      <details>
+        <summary>Quick Download and "Download Panel" are greyed out.</summary>
+        <p>They work on video pages only (<code>/watch</code>, <code>/shorts/</code>, <code>/live/</code>). On the YouTube home page, search results,
+          channels or playlists, open a video first. The ⋯ icon on the Quick Download tile still opens its format and quality settings.</p>
+      </details>
+      <details>
+        <summary>The options page doesn't follow my dark theme, or looks wrong after moving the window to another monitor.</summary>
+        <p>The options open in their own tab and follow Firefox's appearance by default. You can force a theme in Options → 5 · Misc → <i>Theme</i>
+          (Auto, Light or Dark). The page redraws itself when the window changes monitor or size; if it ever looks stuck, reloading the tab fixes it.</p>
       </details>
       <details>
         <summary>It stopped working after a YouTube change.</summary>

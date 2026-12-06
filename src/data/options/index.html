@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>YouTube Video and Audio Downloader :: Options</title>
+  <title>YouTube Video and Audio Downloader (Fix 2026) :: Options</title>
    <link rel="stylesheet" href="/data/theme.css">
    <link rel="stylesheet" href="index.css">
    <script src="/data/theme.js"></script>
@@ -10,18 +10,18 @@
 </head>
 
 <body>
-  <fieldset class="build-note">
-    <legend>Fix 2026 — <span id="build-version"></span> (based on 1.2.1)</legend>
-    <p>Unofficial maintenance build of <b>YouTube Video and Audio Downloader (Dev Edt.)</b>.
-      All rights belong to the original developer (Feller); the original code is distributed under the
-      Mozilla Public License 1.1 (see <code>LICENSE</code>) and the changes are listed in <code>CHANGES.md</code>.</p>
-    <ul>
-      <li>Restored YouTube stream extraction (InnerTube "visionos" / "ios_producer" clients).</li>
-      <li>Download button adapted to the current YouTube layout; 10&nbsp;MB chunked downloads.</li>
-      <li>Audio/video merging works again with native-client 1.x (and still with 0.9.x).</li>
-      <li>Own extension ID, date-based version and "FIX" icon badge, so it is never mistaken for the original.</li>
-    </ul>
-  </fieldset>
+  <header id="top">
+    <img src="/data/icons/48.png" alt="" width="32" height="32">
+    <h1>YouTube Video and Audio Downloader <small>Fix 2026</small></h1>
+    <div id="savebar">
+      <span id="status"></span>
+      <button id="save" data-i18n="opt_012"></button>
+    </div>
+  </header>
+  <div id="layout">
+    <nav id="steps"></nav>
+    <main>
+
 
   <fieldset>
     <legend data-i18n="opt_legend_1"></legend>
@@ -238,15 +238,26 @@
     </table>
   </fieldset>
 
-  <br>
-  <div>
-    <button id="save" data-i18n="opt_012"></button>
-    <span id="status"></span>
+  <fieldset class="build-note">
+    <legend data-i18n="opt_legend_6"></legend>
+    <p class="version">Fix 2026 — <span id="build-version"></span> (based on 1.2.1)</p>
+    <p>Unofficial maintenance build of <b>YouTube Video and Audio Downloader (Dev Edt.)</b>.
+      All rights belong to the original developer (Feller); the original code is distributed under the
+      Mozilla Public License 1.1 (see <code>LICENSE</code>) and the changes are listed in <code>CHANGES.md</code>.</p>
+    <ul>
+      <li>Restored YouTube stream extraction (InnerTube "visionos" / "ios_producer" clients).</li>
+      <li>Download button adapted to the current YouTube layout; 10&nbsp;MB chunked downloads.</li>
+      <li>Audio/video merging works again with native-client 1.x (and still with 0.9.x).</li>
+      <li>Own extension ID, date-based version and "FIX" icon badge, so it is never mistaken for the original.</li>
+    </ul>
+  </fieldset>
+    </main>
   </div>
 
   <script src="/native.js"></script>
   <script src="/download.js"></script>
   <script src="index.js"></script>
   <script src="ffmpeg.js"></script>
+  <script src="layout.js"></script>
 </body>
 </html>

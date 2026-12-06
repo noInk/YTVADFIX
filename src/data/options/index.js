@@ -67,7 +67,7 @@ function save() {
   }, () => {
     const status = document.getElementById('status');
     status.textContent = locale.get('opt_013');
-    setTimeout(() => status.textContent = '', 750);
+    setTimeout(() => status.textContent = '', 2000);
   });
 }
 

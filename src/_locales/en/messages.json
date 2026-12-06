@@ -20,6 +20,9 @@
   "opt_legend_5": {
     "message": "Misc"
   },
+  "opt_legend_6": {
+    "message": "About this build"
+  },
   "opt_011": {
     "message": "(if FFmpeg is installed)"
   },
@@ -253,5 +256,11 @@
   },
   "message_5": {
     "message": "Open a YouTube video first: the download panel works on video pages only."
+  },
+  "opt_next": {
+    "message": "Next:"
+  },
+  "opt_unsaved": {
+    "message": "Unsaved changes"
   }
 }

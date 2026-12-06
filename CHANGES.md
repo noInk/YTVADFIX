@@ -23,6 +23,13 @@ This build is for personal use and is not distributed publicly. It uses its own 
   that match their icons in both themes; fixed an invalid color inherited from the original
   (`color: 006f00#`). The "Copy" button for the extension ID falls back to selecting and copying
   the ID when the clipboard API is not available.
+- Options page opens in its own tab (`options_ui.open_in_tab`) instead of inside the add-ons
+  manager, where it could stay black after moving the window to another monitor. New layout:
+  header with a Save button that is always visible and an "Unsaved changes" warning, numbered
+  side menu (1 FFmpeg Integration → 2 Download → 3 Saving → 4 FFmpeg Commands → 5 Misc → 6 About
+  this build) that follows the section in view, a "Next" link at the end of each section, and
+  a single-column layout for narrow windows (`data/options/layout.js`). The options and native
+  client pages also force a repaint when the screen scale changes or the window is resized.
 
 ## 2026.12.6 — December 2026
 
