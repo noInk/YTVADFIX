@@ -39,7 +39,47 @@ function close(id, callback = () => {}) {
   }, callback);
 }
 
-chrome.notifications.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+// Fix 2026: "download complete" notifications show the file (or the downloads folder); the others
+// (FFmpeg missing, not converted...) open the options
+const doneNotifications = new Map(); // notification id -> Firefox download id (or 0 for FFmpeg files)
+chrome.notifications.onClicked.addListener(id => {
+  if (doneNotifications.has(id)) {
+    const downloadId = doneNotifications.get(id);
+    if (downloadId) {
+      chrome.downloads.show(downloadId);
+    }
+    else {
+      chrome.downloads.showDefaultFolder();
+    }
+    chrome.notifications.clear(id);
+    doneNotifications.delete(id);
+  }
+  else {
+    chrome.runtime.openOptionsPage();
+  }
+});
+chrome.notifications.onClosed.addListener(id => doneNotifications.delete(id));
+
+function notifyDone(jobId, result) {
+  chrome.storage.local.get({
+    notification: true,
+    notifyDone: true
+  }, prefs => {
+    if (!prefs.notification || !prefs.notifyDone || !result) {
+      return;
+    }
+    const name = result.file.split(/[\\/]/).pop();
+    const id = 'done-' + jobId;
+    doneNotifications.set(id, result.downloadId || 0);
+    chrome.notifications.create(id, {
+      type: 'basic',
+      iconUrl: '/data/icons/48.png',
+      title: locale.get('message_6'),
+      message: name + '\n' + result.detail + ' ' + locale.get('message_10'),
+      isClickable: true
+    });
+  });
+}
 
 function notify(request) {
   chrome.storage.local.get({
@@ -137,6 +177,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
       aacReencode: false,
       diskParts: false,
       diskPartSize: 1024,
+      notifyDone: true,
       remove: true,
       ffmpeg: '',
       savein: '',
@@ -150,6 +191,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
     }, prefs => {
       // the panel keeps the clicked item busy until this reply (Fix 2026)
       let finished = false;
+      let result = null; // final file, for the "download complete" notification
       const finish = (error, warning) => {
         if (finished) {
           return;
@@ -182,6 +224,10 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
           response(reply);
         }
         catch (e) {}
+        // nothing to add after an error, a cancellation or a warning (already notified)
+        if (!error && !cancelled && !warning) {
+          notifyDone(jobId, result);
+        }
       };
       const failed = e => {
         // a cancelled download is not an error worth a notification
@@ -240,7 +286,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
             requireInteraction: true
           });
           window.setTimeout(() => chrome.runtime.openOptionsPage(), 2000);
-          finish();
+          finish(null, locale.get('message_2'));
         }
         else if (ds.length === 2 && prefs.doMerge) {
           // we now allow OPUS for muxing; if vInfo === 'mp4', change container to MKV
@@ -248,6 +294,10 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
             extension = 'mkv';
           }
           ffmpeg.resolve(root, leafname, extension).then(output => {
+            result = {
+              file: output,
+              detail: locale.get('message_7')
+            };
             return ffmpeg.convert(prefs.ffmpeg, prefs.commands.muxing, {
               '%audio': ad.filename,
               '%video': vd.filename,
@@ -294,6 +344,10 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
               command = isAAC && !prefs.aacReencode ? AAC_COPY : (prefs.commands.toAAC || AAC_DEFAULT);
             }
             ffmpeg.resolve(root, leafname, ext).then(output => {
+              result = {
+                file: output,
+                detail: locale.get('message_8') + ' ' + ext.toUpperCase() + '.'
+              };
               return ffmpeg.convert(prefs.ffmpeg, command, {
                 '%input': vd.filename,
                 '%output': output
@@ -306,6 +360,11 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
           }
         }
         else {
+          result = {
+            file: vd.filename,
+            downloadId: vd.id,
+            detail: locale.get('message_9')
+          };
           finish();
         }
       }).catch(failed);

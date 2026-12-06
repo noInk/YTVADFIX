@@ -262,5 +262,23 @@
   },
   "opt_unsaved": {
     "message": "Unsaved changes"
+  },
+  "opt_515": {
+    "message": "Notify when a download is complete (needs the option above; click the notification to show the file)"
+  },
+  "message_6": {
+    "message": "Download complete"
+  },
+  "message_7": {
+    "message": "Video and audio merged into one file."
+  },
+  "message_8": {
+    "message": "Converted to"
+  },
+  "message_9": {
+    "message": "Saved."
+  },
+  "message_10": {
+    "message": "Click to show it in its folder."
   }
 }

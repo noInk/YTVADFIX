@@ -21,6 +21,8 @@ Project page: <https://noink.github.io/YTVADFIX/extractor.html>
 - Quick Download of the audio only (M4A or Opus).
 - Optional mode for very large files: parts of up to 1-2 GB kept in memory, saved to disk one at a time
   and joined by the native client.
+- Options in their own tab, in numbered steps, with a light/dark/automatic theme; Quick Download and the
+  download panel only on video pages.
 
 ## Install
 

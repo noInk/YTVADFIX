@@ -30,6 +30,12 @@ This build is for personal use and is not distributed publicly. It uses its own 
   this build) that follows the section in view, a "Next" link at the end of each section, and
   a single-column layout for narrow windows (`data/options/layout.js`). The options and native
   client pages also force a repaint when the screen scale changes or the window is resized.
+- "Download complete" notification at the end of the whole job (download plus merge or
+  conversion), with the final file name and what was done ("Video and audio merged", "Converted
+  to MP3", "Saved"); clicking it shows the file in its folder (Firefox downloads) or opens the
+  downloads folder (files written by FFmpeg). Not shown after errors, cancellations or warnings
+  that are already notified. New option "Notify when a download is complete" (5 · Misc, on by
+  default; needs desktop notifications to be allowed). Before, only errors were notified.
 
 ## 2026.12.6 — December 2026
 
