@@ -69,22 +69,12 @@
     `
   };
 
-  // disk mode (Fix 2026): copy the downloaded parts into the target, 16 MB at a time, then delete
-  // them; an existing target gets a "-1", "-2"... suffix. Needs native-client 1.x (sandboxed scripts).
+  // disk mode (Fix 2026): append the downloaded parts to the target (the first part, already on
+  // disk), 16 MB at a time, then delete them. Needs native-client 1.x (sandboxed scripts).
   const JOIN = `
     const fs = require('fs');
     try {
-      let target = args.target;
-      if (fs.existsSync(target)) {
-        const m = /^(.*?)(\\.[^.\\/\\\\]*)?$/.exec(target);
-        let i = 1;
-        while (fs.existsSync(m[1] + '-' + i + (m[2] || ''))) {
-          i += 1;
-        }
-        target = m[1] + '-' + i + (m[2] || '');
-      }
-      // streamed copy, 16 MB at a time, so large parts do not have to fit in memory
-      const out = fs.openSync(target, 'w');
+      const out = fs.openSync(args.target, 'a');
       const buffer = new Uint8Array(16 * 1024 * 1024);
       try {
         for (const part of args.parts) {
@@ -109,10 +99,23 @@
         }
         catch (e) {}
       }
-      push({code: 0, target});
+      push({code: 0, target: args.target});
     }
     catch (e) {
       push({code: 1, error: e.message});
+    }
+    close();
+  `;
+
+  // options page (Fix 2026): what is at a path, to check the FFmpeg path before running it
+  const STAT = `
+    const fs = require('fs');
+    try {
+      const s = fs.statSync(args.path);
+      push({code: 0, exists: true, file: s.isFile(), dir: s.isDirectory()});
+    }
+    catch (e) {
+      push({code: 0, exists: false, error2: e.code || e.message});
     }
     close();
   `;
@@ -152,6 +155,12 @@
       args: {},
       script: 'push({code: 0}); close();'
     }).then(r => failed(r) === false, () => false),
+    // {code, exists, file, dir}; native-client 1.x only (fails on older clients)
+    stat: path => send({
+      permissions: ['fs'],
+      args: {path},
+      script: STAT
+    }),
     // {code, target}
     join: (parts, target) => send({
       permissions: ['fs'],

@@ -43,8 +43,8 @@ download.guessAudio = (request, opusmixing = false, pretendHD = false) => {
  * then either
  *  - joined in memory and saved as one file (default), or
  *  - for files larger than the part size (option "Large files", e.g. 1024 MB): collected in memory
- *    up to one part, saved as "Title.mp4.chunk001", "...chunk002"... and joined by the native
- *    client at the end, so that memory never holds more than about one part and a 4 GB file
+ *    up to one part, the first saved as "Title.mp4", the others as "Title.mp4.chunk002"... and
+ *    appended to the first one by the native client at the end, so that memory never holds more than about one part and a 4 GB file
  *    makes 4 files on disk instead of hundreds.
  */
 download.CHUNK = 10 << 20;
@@ -57,10 +57,15 @@ const cancelledError = () => {
 };
 const lastError = () => chrome.runtime.lastError;
 
-// start a download; same file-name fallbacks as the original extension
+// start a download; same file-name fallbacks as the original extension, except when the user
+// closed the "Save as" dialog: that cancels the job (Fix 2026; it used to reopen the dialog twice)
 download.save = options => new Promise((resolve, reject) => {
   chrome.downloads.download(options, id => {
-    if (lastError() || !id) {
+    const error = lastError();
+    if (options.saveAs && error && /cancel/i.test(error.message || '')) {
+      return reject(cancelledError());
+    }
+    if (error || !id) {
       options.filename = options.filename.replace(/\s/g, '-');
       chrome.downloads.download(options, id => {
         if (lastError() || !id) {
@@ -143,6 +148,9 @@ download.discard = ids => Promise.all(ids.map(id => new Promise(resolve => {
 
 download.get = (request, prefs, progress = () => {}, signal) => {
   const {doMerge, pretendHD, opusmixing, saveAs} = prefs;
+  // "Always ask for download location" (Fix 2026): one dialog per job, for the main file only (the video,
+  // or the audio of an audio-only download). Its folder is where the merged/converted file goes;
+  // the audio part of a merge and the parts of a large file are saved without asking.
   const ctl = new AbortController(); // stops every file of this job
   if (signal) {
     if (signal.aborted) {
@@ -151,7 +159,6 @@ download.get = (request, prefs, progress = () => {}, signal) => {
     signal.addEventListener('abort', () => ctl.abort(), {once: true});
   }
   const created = []; // downloads started by this job (removed again on cancel/failure)
-  const joined = []; // files written by the native client (disk mode)
   const stat = {
     total: 0,
     current: 0,
@@ -269,45 +276,63 @@ download.get = (request, prefs, progress = () => {}, signal) => {
   };
 
   // fetch the ranges in memory and save them as one file
-  const memory = async (urls, format, filename) => saveBlob(await fetchRanges(urls, format), {
+  const memory = async (urls, format, filename, ask) => saveBlob(await fetchRanges(urls, format), {
     filename,
-    saveAs
+    saveAs: ask
   });
 
   // large files: collect the ranges in memory up to one part, save each part to disk, free the
-  // memory, go on with the next part; at the end the native client joins the parts
-  const disk = async (urls, format, filename, perPart) => {
+  // memory, go on with the next part. The first part is saved under the final name (where the only
+  // "Save as" dialog appears, if enabled); the others as "<name>.chunk002"... and the native client
+  // appends them to the first one at the end, so the first part is never copied again.
+  // With "Always ask", the first part is a single 10 MB range, so that the dialog opens right away
+  // instead of after the first (large) part.
+  const disk = async (urls, format, filename, perPart, ask) => {
     const items = [];
-    for (let start = 0, n = 1; start < urls.length; start += perPart, n += 1) {
-      const blob = await fetchRanges(urls.slice(start, start + perPart), format);
+    const bounds = [];
+    for (let start = ask ? 1 : 0; start < urls.length; start += perPart) {
+      bounds.push(start);
+    }
+    if (ask) {
+      bounds.unshift(0);
+    }
+    for (let k = 0, n = 1; k < bounds.length; k += 1, n += 1) {
+      const blob = await fetchRanges(urls.slice(bounds[k], bounds[k + 1] === undefined ? urls.length : bounds[k + 1]), format);
       check();
-      items.push(await saveBlob(blob, {
+      items.push(await saveBlob(blob, n === 1 ? {
+        filename,
+        saveAs: ask,
+        conflictAction: 'uniquify'
+      } : {
         filename: filename + '.chunk' + String(n).padStart(3, '0'),
         saveAs: false,
         conflictAction: 'uniquify'
       }));
     }
     check();
-    const target = items[0].filename.replace(/\.chunk0*1$/, '');
-    const r = await window.nativeFS.join(items.map(d => d.filename), target);
-    if (window.nativeFS.failed(r)) {
-      throw Error('Cannot join the downloaded parts (' + (r.error || 'native client') + ')');
+    const [first, ...rest] = items;
+    if (rest.length) {
+      const r = await window.nativeFS.join(rest.map(d => d.filename), first.filename);
+      if (window.nativeFS.failed(r)) {
+        throw Error('Cannot join the downloaded parts (' + (r.error || 'native client') + ')');
+      }
+      // the appended parts are deleted by the native client; drop them from the downloads list
+      const ids = rest.map(d => d.id);
+      await Promise.all(ids.map(id => new Promise(resolve => chrome.downloads.erase({id}, () => {
+        lastError();
+        resolve();
+      }))));
+      ids.forEach(id => created.includes(id) && created.splice(created.indexOf(id), 1));
     }
-    joined.push(r.target);
-    // the parts are deleted by the native client; drop them from the downloads list
-    const ids = items.map(d => d.id);
-    await Promise.all(ids.map(id => new Promise(resolve => chrome.downloads.erase({id}, () => {
-      lastError();
-      resolve();
-    }))));
-    ids.forEach(id => created.includes(id) && created.splice(created.indexOf(id), 1));
+    // the first part, now the whole file, keeps its entry in Firefox's downloads list
     return {
-      filename: r.target,
+      id: first.id,
+      filename: first.filename,
       mime: format.mimeType.split(';')[0]
     };
   };
 
-  const file = async (format, name) => {
+  const file = async (format, name, ask) => {
     const filename = name
       .replace(/[`~!@#$%^&*()|+=?;:'",<>{}[\]\\/]/gi, '_')
       .replace(/[\\/:*?"<>|]/g, '_')
@@ -334,17 +359,21 @@ download.get = (request, prefs, progress = () => {}, signal) => {
     check();
     // unknown size or not on googlevideo: let the download manager fetch it directly
     if (!Array.isArray(urls)) {
-      const id = await download.save({url: urls, filename, saveAs});
+      const id = await download.save({url: urls, filename, saveAs: ask});
       created.push(id);
       return download.wait(id, ctl.signal);
     }
-    // "Large files": files bigger than one part are saved in parts and joined (needs native client 1.x)
+    // "Large files": files bigger than one part are saved in parts and joined (needs native client 1.x).
+    // "Always ask": the first 10 MB are saved first, so the dialog opens right away; the rest follows
+    // in one part (or in parts of the chosen size for large files) and is appended by the native client.
     const partMB = Math.min(2048, Math.max(100, Number(prefs.diskPartSize) || 1024));
     const perPart = Math.max(1, Math.floor(partMB * 1024 * 1024 / download.CHUNK));
-    if (prefs.diskParts && urls.length > perPart && window.nativeFS && await window.nativeFS.ping()) {
-      return disk(urls, format, filename, perPart);
+    const big = prefs.diskParts && urls.length > perPart;
+    const early = ask && urls.length > 1;
+    if ((big || early) && window.nativeFS && await window.nativeFS.ping()) {
+      return disk(urls, format, filename, big ? perPart : urls.length, ask);
     }
-    return memory(urls, format, filename);
+    return memory(urls, format, filename, ask);
   };
 
   const jobs = [];
@@ -353,12 +382,12 @@ download.get = (request, prefs, progress = () => {}, signal) => {
     .replace('[video_resolution]', request.format.qualityLabel)
     .replace('[audio_bitrate]', request.format.audioBitrate) +
     (request.dash === 'v' ? ' - DASH_V' : '') +
-    (request.format.container ? '.' + request.format.container : '')));
+    (request.format.container ? '.' + request.format.container : ''), saveAs));
   if (doMerge && request.dash === 'v') {
     const aInfo = download.guessAudio(request, opusmixing, pretendHD);
     jobs.push(file(aInfo, request.filename
       .replace('[video_resolution]', aInfo.qualityLabel)
-      .replace('[audio_bitrate]', aInfo.audioBitrate) + ' - DASH_A.' + aInfo.container));
+      .replace('[audio_bitrate]', aInfo.audioBitrate) + ' - DASH_A.' + aInfo.container, false));
   }
 
   return Promise.all(jobs).catch(async e => {
@@ -366,9 +395,6 @@ download.get = (request, prefs, progress = () => {}, signal) => {
     ctl.abort();
     await Promise.allSettled(jobs);
     await download.discard(created.splice(0));
-    if (joined.length && window.nativeFS) {
-      await window.nativeFS.remove(joined.splice(0));
-    }
     throw signal && signal.aborted ? cancelledError() : e;
   });
 };

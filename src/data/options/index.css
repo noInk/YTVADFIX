@@ -210,3 +210,54 @@ td.nowrap {
 #diskPartSize {
   width: 80px;
 }
+
+/* FFmpeg path check (Fix 2026) */
+:root {
+  --ff-ok: #058b00;
+  --ff-warn: #8a5a00;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --ff-ok: #54ffbd;
+    --ff-warn: #ffd567;
+  }
+}
+:root[data-theme=dark] {
+  --ff-ok: #54ffbd;
+  --ff-warn: #ffd567;
+}
+.check {
+  margin-left: 10px;
+  font-size: 90%;
+}
+.check[data-state=busy] {
+  opacity: 0.7;
+}
+.check[data-state=ok] {
+  color: var(--ff-ok);
+}
+.check[data-state=ok]::before {
+  content: '✓ ';
+}
+.check[data-state=warn] {
+  color: var(--ff-warn);
+}
+.check[data-state=error] {
+  color: var(--alert);
+}
+.check[data-state=warn]::before,
+.check[data-state=error]::before {
+  content: '⚠ ';
+}
+
+/* notes in a dropdown, like "Where is that list?" */
+td.more {
+  text-align: left;
+  padding-top: 0;
+}
+td.more details > span {
+  display: block;
+  margin: 4px 0 4px 16px;
+  font-size: 90%;
+  opacity: 0.8;
+}

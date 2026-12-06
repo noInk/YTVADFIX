@@ -9,6 +9,36 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.6.4 — December 2026
+
+- Options, native client: like the FFmpeg path, the "Install native client" button has a status
+  line: "✓ Native client 1.1.9 found"; a warning for clients older than 1.x (they work, but
+  without "Large files" and the early "Save as" dialog); or "Not found: install it, then add this
+  extension's ID to its list". Before, the button only switched to "Installed". Both checks run
+  when the page opens, on Save and when you come back to the options tab (for example after
+  installing the native client from the setup page in another tab).
+- FFmpeg git builds with a date version ("2026-11-30-git-…", e.g. gyan.dev on Windows) are shown
+  as "FFmpeg 2026-11-30 found" instead of "FFmpeg 2026 found".
+
+## 2026.12.6.3 — December 2026
+
+- Options, FFmpeg path check: the status line said "FFmpeg null found" in Firefox. The version is
+  now passed to the translation as a proper substitution (Firefox fills in "$1" by itself, with
+  "null" when no value is given); when the native client does not return FFmpeg's output the line
+  says just "FFmpeg found".
+
+## 2026.12.6.2 — December 2026
+
+- Options, FFmpeg path: the path is checked when the page opens and every time the options are
+  saved, through the native client (is there a file at that path, and does `ffmpeg -version` run).
+  The "Install" button of "Install FFmpeg" turns into "Installed" only when it works, and a line
+  next to it says what was found ("✓ FFmpeg 7.1.1 found") or what is wrong: file not found, a
+  folder instead of the executable, a file that does not run as FFmpeg, or native client not
+  available. Before, the button said "Installed" for any non-empty path. Spaces and the quotes
+  that Windows adds with "Copy as path" are removed from the path when saving.
+- The note under "Always ask for download location" is now in a dropdown, "When does the dialog
+  open?", like "Where is that list?" in the FFmpeg section.
+
 ## 2026.12.6.1 — December 2026
 
 - Popup and download panel only work on video pages (`/watch`, `/shorts/`, `/live/`, `/embed/`).
@@ -36,6 +66,22 @@ This build is for personal use and is not distributed publicly. It uses its own 
   downloads folder (files written by FFmpeg). Not shown after errors, cancellations or warnings
   that are already notified. New option "Notify when a download is complete" (5 · Misc, on by
   default; needs desktop notifications to be allowed). Before, only errors were notified.
+- "Always ask for download location": the "Save as" dialog now opens at most once per download,
+  for the main file (the video, or the audio of an audio-only download); its folder is where the
+  merged or converted file goes. Before, a merged download asked twice (video part and audio part),
+  in "Large files" mode the big file went to the downloads folder without asking while the small
+  audio asked, and closing the dialog reopened it twice before failing with an error. Now the
+  audio part of a merge and the extra parts of a large file are saved without asking, and closing
+  the dialog cancels the download ("Cancelled", no error).
+- "Always ask for download location": with native client 1.x the dialog now opens right after the
+  first 10 MB instead of when the whole file has been downloaded (for long videos, or in "Large
+  files" mode after the first 1 GB part, that could take minutes). The first 10 MB are saved under
+  the name and in the folder you choose, the rest is downloaded in one piece (or in parts of the
+  chosen size in "Large files" mode) and appended to that file by the native client. Without the
+  native client the dialog still opens at the end; the options page explains this under the option.
+- "Large files": the first part is saved directly under the final name (in the chosen folder) and
+  the native client appends the other parts to it, instead of copying every part into a new file:
+  fewer files and less writing to disk.
 
 ## 2026.12.6 — December 2026
 

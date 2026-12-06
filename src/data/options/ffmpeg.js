@@ -113,8 +113,9 @@ document.addEventListener('click', e => {
           doMerge: true
         }, () => {
           notify('message_1');
-          button.value = locale.get('opt_014');
           button.disabled = false;
+          document.getElementById('ffmpeg').value = target;
+          check(target);
         });
       },
       e => {
@@ -129,17 +130,127 @@ document.addEventListener('click', e => {
 // init
 document.getElementById('extension-id').textContent = chrome.runtime.id;
 document.getElementById('build-version').textContent = chrome.runtime.getManifest().version;
-chrome.runtime.sendNativeMessage('com.add0n.node', {
-  cmd: 'version'
-}, response => {
-  if (response) {
-    document.querySelector('[data-cmd=install-native]').value = locale.get('opt_014');
+
+// Fix 2026: same for the native client: "Installed" plus its version, a warning for clients older
+// than 1.x (no sandboxed scripts: no "Large files", no early "Save as" dialog),
+// or why it does not answer. Checked when the page opens, on Save and when you come back to this tab
+// (e.g. after following the setup page in another tab).
+let checkingNative = 0;
+async function checkNative() {
+  const button = document.querySelector('[data-cmd=install-native]');
+  const status = document.getElementById('native-status');
+  const id = checkingNative += 1;
+  const show = (state, text, installed) => {
+    if (id !== checkingNative) {
+      return;
+    }
+    status.dataset.state = state;
+    status.textContent = text;
+    status.title = text;
+    button.value = locale.get(installed ? 'opt_014' : 'opt_017');
+  };
+  show('busy', locale.get('opt_ff_checking'), button.value === locale.get('opt_014'));
+  const r = await new Promise(resolve => chrome.runtime.sendNativeMessage('com.add0n.node', {
+    cmd: 'version'
+  }, response => {
+    const lastError = chrome.runtime.lastError;
+    resolve(response || {missing: true, error: lastError ? lastError.message : ''});
+  }));
+  if (r.missing) {
+    return show('warn', locale.get('opt_nc_missing'), false);
   }
+  const version = r.version ? String(r.version) : '';
+  if (await window.nativeFS.ping()) {
+    return show('ok', version ? chrome.i18n.getMessage('opt_nc_ok', [version]) || 'Native client ' + version + ' found' :
+      locale.get('opt_nc_ok_plain'), true);
+  }
+  show('warn', chrome.i18n.getMessage('opt_nc_old', [version || '?']) || 'Native client ' + version + ': 1.x needed', true);
+}
+
+// Fix 2026: check the FFmpeg path when the page opens and every time the options are saved:
+// the "Install" button above the path turns into "Installed" only if the file is there and
+// runs as FFmpeg ("ffmpeg -version" through the native client); the line next to it says why not.
+let checking = 0;
+async function check(path) {
+  const button = document.querySelector('[data-cmd=download-ffmpeg]');
+  const status = document.getElementById('ffmpeg-status');
+  const id = checking += 1;
+  const show = (state, text, installed) => {
+    if (id !== checking) {
+      return;
+    }
+    status.dataset.state = state;
+    status.textContent = text;
+    status.title = text;
+    button.value = locale.get(installed ? 'opt_014' : 'opt_017');
+  };
+  path = (path || '').trim();
+  if (!path) {
+    return show('', '', false);
+  }
+  show('busy', locale.get('opt_ff_checking'), false);
+  // 1. is the native client there?
+  const spec = await window.nativeFS.spec();
+  if (spec.missing) {
+    return show('warn', locale.get('opt_ff_nonative'), false);
+  }
+  // 2. is there a file at that path? (native-client 1.x; older clients go straight to step 3)
+  const st = await window.nativeFS.stat(path);
+  if (!window.nativeFS.failed(st)) {
+    if (!st.exists) {
+      return show('error', locale.get('opt_ff_missing'), false);
+    }
+    if (st.dir) {
+      return show('error', locale.get('opt_ff_folder'), false);
+    }
+  }
+  // 3. does it run as FFmpeg?
+  const r = await new Promise(resolve => {
+    const timer = setTimeout(() => resolve({timeout: true}), 15000);
+    chrome.runtime.sendNativeMessage('com.add0n.node', {
+      cmd: 'exec',
+      kill: true,
+      command: path,
+      arguments: ['-version']
+    }, response => {
+      const lastError = chrome.runtime.lastError;
+      clearTimeout(timer);
+      resolve(response || {error: lastError ? lastError.message : 'no response'});
+    });
+  });
+  const output = String(r.stdout || '') + '\n' + String(r.stderr || '');
+  const version = /ffmpeg version (\S+)/i.exec(output);
+  if (version) {
+    // "7.1.1-full_build-www.gyan.dev" -> "7.1.1"; "2026-11-30-git-…" (git builds) -> "2026-11-30";
+    // other git builds ("N-1234-g…") are shown as they are
+    const date = /^\d{4}-\d{2}-\d{2}/.exec(version[1]);
+    const v = date ? date[0] : /^\d/.test(version[1]) ? version[1].split('-')[0] : version[1].slice(0, 24);
+    // the version goes in through i18n substitutions: Firefox already replaces "$1" itself
+    // (with "null" when no value is given), so it cannot be replaced afterwards
+    return show('ok', chrome.i18n.getMessage('opt_ff_ok', [v]) || 'FFmpeg ' + v + ' found', true);
+  }
+  if (r.code === 0 && !r.error) {
+    // the native client ran it but did not return its output: no version to show
+    return show('ok', locale.get('opt_ff_ok_plain'), true);
+  }
+  show('error', locale.get('opt_ff_norun'), false);
+}
+document.addEventListener('options-saved', e => {
+  checkNative();
+  check(e.detail.ffmpeg);
 });
-chrome.storage.local.get({
-  ffmpeg: ''
-}, prefs => {
-  if (prefs.ffmpeg) {
-    document.querySelector('[data-cmd=download-ffmpeg]').value = locale.get('opt_014');
+const checkAll = () => {
+  checkNative();
+  chrome.storage.local.get({
+    ffmpeg: ''
+  }, prefs => check(prefs.ffmpeg));
+};
+checkAll();
+// back to this tab (at most every 5 seconds): the native client or FFmpeg may have been installed meanwhile
+let lastCheck = Date.now();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Date.now() - lastCheck > 5000) {
+    lastCheck = Date.now();
+    checkAll();
   }
 });

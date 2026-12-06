@@ -381,9 +381,15 @@
         <summary>What does "Large files: save on disk in parts" do?</summary>
         <p>Normally a whole download is collected in memory before being saved, which is fine for most videos.
           With this option on, files larger than the part size you choose (1024 MB by default, 100 to 2048 MB) are collected one part at a time:
-          each part is saved to disk (<code>name.chunk001</code>, <code>name.chunk002</code>…) and its memory released before the next,
-          then the native client joins the parts into the final file and deletes them. A 4 GB video uses about 1 GB of memory and makes 4 temporary files.
+          the first part is saved under the final name, the next ones as <code>name.chunk002</code>, <code>name.chunk003</code>…, each one's memory released before the next,
+          then the native client appends them to the first part and deletes them. A 4 GB video uses about 1 GB of memory.
           Files up to the part size are saved in one piece. It needs native-client 1.x with this build's ID allowed; otherwise the download simply uses memory as usual.</p>
+      </details>
+      <details>
+        <summary>When does the "Save as" dialog appear?</summary>
+        <p>With "Always ask for download location" on, it opens once per download, for the video (or the audio of an audio-only download); the merged or converted file goes to the folder you choose.
+          With native-client 1.x it opens right after the first 10 MB, and the rest is appended to the file you chose.
+          Without the native client it opens only when the whole file has been downloaded, which for long videos can take a while. Closing the dialog cancels the download.</p>
       </details>
       <details>
         <summary>A download is stuck on "Starting…" for a few seconds.</summary>

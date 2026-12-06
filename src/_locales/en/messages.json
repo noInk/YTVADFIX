@@ -66,7 +66,13 @@
     "message": "Remove downloaded file(s) after successful conversion"
   },
   "opt_214": {
-    "message": "Always ask for download location"
+    "message": "Always ask for download location (once per download; merged or converted files go to the chosen folder)"
+  },
+  "opt_214_how": {
+    "message": "When does the dialog open?"
+  },
+  "opt_214_hint": {
+    "message": "With native client 1.x the dialog opens right after the first 10 MB, and the rest is added to the file you chose. Without it, the dialog opens only when the whole file has been downloaded (for long videos this can take a while)."
   },
   "opt_215": {
     "message": "Post processing of audio-only downloads"
@@ -220,6 +226,57 @@
   },
   "opt_l13_hint": {
     "message": "Full path to the FFmpeg executable file, not to its folder. Example: C:\\ffmpeg\\bin\\ffmpeg.exe (Windows), /usr/bin/ffmpeg (Linux), /opt/homebrew/bin/ffmpeg (macOS)."
+  },
+  "opt_ff_checking": {
+    "message": "Checking…"
+  },
+  "opt_ff_ok": {
+    "message": "FFmpeg $VERSION$ found",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "7.1.1"
+      }
+    }
+  },
+  "opt_ff_ok_plain": {
+    "message": "FFmpeg found"
+  },
+  "opt_ff_nonative": {
+    "message": "Not checked: the native client is not available"
+  },
+  "opt_ff_missing": {
+    "message": "File not found: check the path"
+  },
+  "opt_ff_folder": {
+    "message": "This is a folder: add the executable at the end (ffmpeg.exe on Windows)"
+  },
+  "opt_ff_norun": {
+    "message": "Does not run as FFmpeg: check the path"
+  },
+  "opt_nc_ok": {
+    "message": "Native client $VERSION$ found",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "1.1.9"
+      }
+    }
+  },
+  "opt_nc_ok_plain": {
+    "message": "Native client found"
+  },
+  "opt_nc_old": {
+    "message": "Native client $VERSION$ found: update to 1.x for Large files and the early Save dialog",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "0.9.7"
+      }
+    }
+  },
+  "opt_nc_missing": {
+    "message": "Not found: install it, then add this extension's ID to its list (below)"
   },
   "opt_513": {
     "message": "Refresh download progress in the panel and popup every (1-10 seconds; lower = faster updates, more messages)"

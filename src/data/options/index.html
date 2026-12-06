@@ -32,11 +32,11 @@
       </colgroup>
       <tr>
         <td data-i18n="opt_l11"></td>
-        <td><input type="button" data-mtd="value" data-i18n="opt_017" data-cmd="install-native"> </td>
+        <td><input type="button" data-mtd="value" data-i18n="opt_017" data-cmd="install-native"> <span id="native-status" class="check" aria-live="polite"></span></td>
       </tr>
       <tr>
         <td data-i18n="opt_l12"></td>
-        <td><input type="button" data-mtd="value" data-i18n="opt_017" data-cmd="download-ffmpeg"> </td>
+        <td><input type="button" data-mtd="value" data-i18n="opt_017" data-cmd="download-ffmpeg"> <span id="ffmpeg-status" class="check" aria-live="polite"></span></td>
       </tr>
       <tr>
         <td data-i18n="opt_l13"></td>
@@ -97,6 +97,14 @@
           <label data-i18n="opt_214" for="saveAs"></label>
         </td>
         <td><input type="checkbox" id="saveAs"></td>
+      </tr>
+      <tr>
+        <td colspan="2" class="more">
+          <details>
+            <summary data-i18n="opt_214_how"></summary>
+            <span data-i18n="opt_214_hint"></span>
+          </details>
+        </td>
       </tr>
       <tr>
         <td>

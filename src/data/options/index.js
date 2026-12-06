@@ -17,7 +17,9 @@ document.addEventListener('change', e => {
 });
 
 function save() {
-  const ffmpeg = document.getElementById('ffmpeg').value;
+  // trim spaces and the quotes Windows adds with "Copy as path"
+  const ffmpeg = document.getElementById('ffmpeg').value.trim().replace(/^"(.*)"$/, '$1').trim();
+  document.getElementById('ffmpeg').value = ffmpeg;
   const doMerge = document.getElementById('doMerge').checked;
   const pretendHD = document.getElementById('pretendHD').checked;
   const remove = document.getElementById('remove').checked;
@@ -70,6 +72,10 @@ function save() {
     const status = document.getElementById('status');
     status.textContent = locale.get('opt_013');
     setTimeout(() => status.textContent = '', 2000);
+    // check the FFmpeg path again (data/options/ffmpeg.js)
+    document.dispatchEvent(new CustomEvent('options-saved', {
+      detail: {ffmpeg}
+    }));
   });
 }
 
