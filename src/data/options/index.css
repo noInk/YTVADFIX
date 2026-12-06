@@ -25,7 +25,10 @@ select {
   white-space: nowrap;
 }
 fieldset {
-  border: solid 1px #e8e8e8;
+  border: solid 1px var(--border);
+}
+legend {
+  color: var(--muted);
 }
 
 .native-id {

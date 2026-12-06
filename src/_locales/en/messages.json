@@ -221,6 +221,18 @@
   "opt_513": {
     "message": "Refresh download progress in the panel and popup every (1-10 seconds; lower = faster updates, more messages)"
   },
+  "opt_514": {
+    "message": "Theme of the options and native client pages"
+  },
+  "opt_5141": {
+    "message": "Auto (follow Firefox)"
+  },
+  "opt_5142": {
+    "message": "Light"
+  },
+  "opt_5143": {
+    "message": "Dark"
+  },
   "message_4": {
     "message": "Not converted: post processing needs FFmpeg. Set the FFmpeg path in the options (click here)."
   },

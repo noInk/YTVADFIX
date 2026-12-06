@@ -17,6 +17,12 @@ This build is for personal use and is not distributed publicly. It uses its own 
   (its ⋯ settings stay available); before, both were active there and the panel could attach
   to a hover preview. The background refuses to open the panel on such pages too, with a
   notification ("Open a YouTube video first").
+- Light/dark theme for the options page and the native client setup page (`data/theme.css`,
+  `data/theme.js`): new option "Theme" — Auto (follows Firefox's appearance, default), Light or
+  Dark — applied immediately to open pages. Notifications on the setup page keep bright colors
+  that match their icons in both themes; fixed an invalid color inherited from the original
+  (`color: 006f00#`). The "Copy" button for the extension ID falls back to selecting and copying
+  the ID when the clipboard API is not available.
 
 ## 2026.12.6 — December 2026
 

@@ -25,6 +25,7 @@ function save() {
   const toMP3 = document.getElementById('post-process').value === 'mp3';
   const toAAC = document.getElementById('post-process').value === 'aac';
   const aacReencode = document.getElementById('aacReencode').checked;
+  const theme = document.getElementById('theme').value;
   const diskParts = document.getElementById('diskParts').checked;
   const diskPartSize = Math.min(2048, Math.max(100, Number(document.getElementById('diskPartSize').value) || 1024));
   document.getElementById('diskPartSize').value = diskPartSize;
@@ -52,6 +53,7 @@ function save() {
     toMP3,
     toAAC,
     aacReencode,
+    theme,
     diskParts,
     diskPartSize,
     opusmixing,
@@ -80,6 +82,7 @@ function restore() {
     toMP3: false,
     toAAC: false,
     aacReencode: false,
+    theme: 'auto',
     diskParts: false,
     diskPartSize: 1024,
     pretendHD: true,
@@ -106,6 +109,7 @@ function restore() {
       (prefs.toMP3 ? 'mp3' : (prefs.toAAC ? 'aac' : 'nothing'));
     document.getElementById('opusmixing').checked = prefs.opusmixing;
     document.getElementById('aacReencode').checked = prefs.aacReencode;
+    document.getElementById('theme').value = prefs.theme;
     document.getElementById('diskParts').checked = prefs.diskParts;
     document.getElementById('diskPartSize').value = prefs.diskPartSize;
     document.getElementById('pattern').value = prefs.pattern;
@@ -123,3 +127,6 @@ function restore() {
 }
 document.addEventListener('DOMContentLoaded', restore);
 document.getElementById('save').addEventListener('click', save);
+
+// preview the theme as soon as it is chosen (saved with the other options)
+document.getElementById('theme').addEventListener('change', e => window.applyTheme(e.target.value));

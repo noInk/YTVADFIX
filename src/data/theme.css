@@ -1,0 +1,77 @@
+/*
+ * Fix 2026: light/dark theme for the options and native-client pages.
+ * "Auto" (default) follows Firefox's appearance (prefers-color-scheme); data/theme.js sets
+ * <html data-theme="light|dark"> when the user forces a theme in the options.
+ * Colors follow Firefox's own light and dark palettes.
+ */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #15141a;
+  --muted: #5b5b66;
+  --soft: #f0f0f4;
+  --border: #d7d7db;
+  --link: #0061e0;
+  --code: #f0f0f4;
+  --highlight: #fff3cd;
+  --highlight-fg: #3e2d00;
+  /* notifications: same bright colors in both themes, matching their icons */
+  --ok-bg: #abf8b6;
+  --ok-fg: #003d0b;
+  --ok-border: #30d053;
+  --error-bg: #d70022;
+  --error-fg: #ffffff;
+  --error-border: #a4000f;
+  --info-bg: #ffea9f;
+  --info-fg: #4d3200;
+  --info-border: #ffcd17;
+  --alert: #d70022;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --bg: #1c1b22;
+    --fg: #fbfbfe;
+    --muted: #b3b3bc;
+    --soft: #2b2a33;
+    --border: #52525e;
+    --link: #00ddff;
+    --code: #2b2a33;
+    --highlight: #4a3c00;
+    --highlight-fg: #ffe8a3;
+    --alert: #ff848b;
+  }
+}
+:root[data-theme=light] {
+  color-scheme: light;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #1c1b22;
+  --fg: #fbfbfe;
+  --muted: #b3b3bc;
+  --soft: #2b2a33;
+  --border: #52525e;
+  --link: #00ddff;
+  --code: #2b2a33;
+  --highlight: #4a3c00;
+  --highlight-fg: #ffe8a3;
+  --alert: #ff848b;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+}
+a,
+a:visited {
+  color: var(--link);
+}
+code,
+pre {
+  background-color: var(--code);
+  border-radius: 3px;
+}
+code {
+  padding: 0 3px;
+}

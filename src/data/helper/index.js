@@ -94,10 +94,32 @@ document.addEventListener('click', ({target}) => {
     }
   }
   else if (target.dataset.cmd === 'copy-id') {
-    navigator.clipboard.writeText(chrome.runtime.id).then(
-      () => notify.show('success', 'Extension ID copied'),
-      () => notify.show('error', 'Cannot copy; select the ID and copy it manually')
-    );
+    const copied = () => notify.show('success', 'Extension ID copied');
+    const fallback = () => {
+      // select the ID on the page and use the classic copy command
+      const range = document.createRange();
+      range.selectNodeContents(document.getElementById('extension-id'));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      }
+      catch (e) {}
+      if (ok) {
+        copied();
+      }
+      else {
+        notify.show('error', 'Cannot copy; the ID is selected, press Ctrl+C (Cmd+C on Mac)');
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(chrome.runtime.id).then(copied, fallback);
+    }
+    else {
+      fallback();
+    }
   }
   else if (target.dataset.cmd === 'check') {
     chrome.runtime.sendNativeMessage(id, {

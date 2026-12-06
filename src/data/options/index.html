@@ -2,7 +2,9 @@
 <html>
 <head>
   <title>YouTube Video and Audio Downloader :: Options</title>
+   <link rel="stylesheet" href="/data/theme.css">
    <link rel="stylesheet" href="index.css">
+   <script src="/data/theme.js"></script>
    <script src="/data/locale.js"></script>
    <meta charset="utf-8">
 </head>
@@ -213,6 +215,18 @@
           <label data-i18n="opt_513" for="statusInterval"></label>
         </td>
         <td class="nowrap"><input type="number" id="statusInterval" min="1" max="10" step="0.5"> s</td>
+      </tr>
+      <tr>
+        <td>
+          <label data-i18n="opt_514" for="theme"></label>
+        </td>
+        <td>
+          <select id="theme">
+            <option value="auto" data-i18n="opt_5141"></option>
+            <option value="light" data-i18n="opt_5142"></option>
+            <option value="dark" data-i18n="opt_5143"></option>
+          </select>
+        </td>
       </tr>
       <!-- Fix 2026: the FAQ page belongs to the original release and is never opened by this build -->
       <tr hidden>
