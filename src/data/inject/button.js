@@ -2,11 +2,26 @@
 
 /* close panel on reload */
 {
-  const close = () => chrome.runtime.sendMessage({
-    method: 'close-panel'
-  });
+  // Fix 2026: remove the panel right here, without depending on a round trip through the background
+  // (that round trip could fail after the page had been left idle for a long time)
+  const removePanels = () => [...document.querySelectorAll('.iaextractor-webx-iframe')]
+    .forEach(p => p.remove());
+  const close = () => {
+    removePanels();
+    chrome.runtime.sendMessage({
+      method: 'close-panel'
+    }, () => chrome.runtime.lastError);
+  };
   document.addEventListener('spfrequest', close);
   window.addEventListener('yt-navigate-start', close);
+
+  // the panel's "X" asks to be closed with postMessage; only our own extension pages are obeyed
+  const origin = new URL(chrome.runtime.getURL('/')).origin;
+  window.addEventListener('message', e => {
+    if (e.origin === origin && e.data && e.data.iaextractor === 'close-panel') {
+      removePanels();
+    }
+  });
 }
 
 /* appeding button */

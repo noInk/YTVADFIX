@@ -54,9 +54,14 @@ document.addEventListener('click', e => {
     return;
   }
   else if (cmd === 'close-me') {
+    // Fix 2026: ask the page's content script directly (works even if the background round trip
+    // fails), and keep the background path as a fallback
+    window.parent.postMessage({
+      iaextractor: 'close-panel'
+    }, '*');
     chrome.runtime.sendMessage({
       method: 'close-panel'
-    });
+    }, () => chrome.runtime.lastError);
   }
   else if (cmd === 'download-with-tdm') {
     const item = document.querySelector('.item[data-toolbar=true]');

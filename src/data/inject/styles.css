@@ -37,7 +37,9 @@
   position: relative;
   background: transparent;
   border: none;
-  z-index: 100;
+  /* Fix 2026: above YouTube's own player layers (end screen, suggestions, prompts), which could
+     otherwise cover the panel and swallow clicks on its "X" */
+  z-index: 2147483000;
   overflow: hidden;
   left: 50%;
   width: 50%;
