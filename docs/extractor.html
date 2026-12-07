@@ -445,6 +445,12 @@
           This setting only matters when you reopen the panel or popup during a download.</p>
       </details>
       <details>
+        <summary>What if YouTube moves to the next video while a download is running?</summary>
+        <p>Nothing is lost. Downloads run inside the extension, not in the page: the download panel closes with the page, but the download goes on
+          and ends with its notification. Meanwhile the toolbar button shows how many downloads are running (hover over it for their progress),
+          and "✓" when they are done. Going back to the video, the panel and the popup show where it is.</p>
+      </details>
+      <details>
         <summary>A download failed or seems stuck.</summary>
         <p>Parts that fail are tried again by themselves (up to 5 times, keeping what already arrived), a connection that stops sending data is restarted after 30 seconds,
           and if YouTube's download link expires during a long download (they last a few hours) a new one is fetched and the download goes on.

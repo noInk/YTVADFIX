@@ -9,6 +9,15 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.7.6 — December 2026
+
+- Toolbar button: while downloads are running it shows how many in a badge, and each one's name and
+  progress in its tooltip; when the last one ends it shows "✓" (or "!" after an error, "⚠" after a
+  warning) for 8 seconds. Downloads have always run in the background page, so they go on and end
+  with their notification when YouTube moves to the next video and the download panel closes with
+  the page; the badge now makes them visible meanwhile. Back on the video, the panel and the popup
+  show the download's progress or result as before.
+
 ## 2026.12.7.5 — December 2026
 
 - Live streams that have ended while the page stayed open: YouTube's player keeps saying "live"

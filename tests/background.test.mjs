@@ -22,7 +22,7 @@ const i18n = (k, subs) => {
   return s.replace(/\$(\d)/g, (x, i) => [].concat(subs ?? [])[i - 1] ?? '');
 };
 
-function background({prefs = {}, files = [], live, fullInfo} = {}) {
+function background({prefs = {}, files = [], live, fullInfo, slow = 0} = {}) {
   const log = [];
   const noop = () => {};
   const ev = () => ({addListener: noop, removeListener: noop});
@@ -52,8 +52,14 @@ function background({prefs = {}, files = [], live, fullInfo} = {}) {
     },
     notifications: {create: (...a) => log.push('notification: ' + (a.find(x => x && typeof x === 'object') || {}).message),
       clear: noop, onClicked: ev(), onClosed: ev()},
-    downloads: {show: noop, showDefaultFolder: noop}
+    downloads: {show: noop, showDefaultFolder: noop},
+    browserAction: {
+      setBadgeText: o => log.push('badge ' + JSON.stringify(o.text)),
+      setBadgeBackgroundColor: noop,
+      setTitle: o => g.title = o.title
+    }
   };
+  g.chrome.runtime.getManifest = () => ({version: 'test', name: 'YTVADFIX', homepage_url: 'https://example.invalid/'});
   g.ffmpeg = {
     parent: p => p.split('/').slice(0, -1).join('/'),
     extract: p => {
@@ -70,6 +76,10 @@ function background({prefs = {}, files = [], live, fullInfo} = {}) {
     log: (...a) => g.download.events.push(a.join(' ')),
     get: async (req, p, progress, signal, refresh) => {
       g.refresh = refresh;
+      for (let i = 1; i <= slow; i += 1) {
+        await new Promise(r => setTimeout(r, 40));
+        progress({current: i, total: slow + 1});
+      }
       return Object.assign(files.slice(), {noAudio: files.noAudio, trouble: files.trouble || {parts: 0, renewals: 0}});
     }
   };
@@ -215,3 +225,37 @@ for (const [name, notifySummary, trouble, expect] of [
     }
   });
 }
+
+test('YouTube moves to another video during a download: it ends anyway, with badge and notification', async () => {
+  const b = background({prefs: FFMPEG, files: parts('mp4', 'mp4'), slow: 3});
+  // started from the in-page panel; the panel (and its reply channel) is gone when YouTube changes page
+  let answered = false;
+  b.g.__listenerResponse = null;
+  const done = new Promise(resolve => {
+    const sender = {tab: {id: 7, url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'}};
+    b.send({method: 'download', videoId: 'dQw4w9WgXcQ', filename: 'Clip', formats: [], format: V(), dash: 'v'}, sender)
+      .then(() => answered = true);
+    setTimeout(resolve, 400);
+  });
+  await new Promise(r => setTimeout(r, 60));
+  assert.ok(b.log.includes('badge "1"'), 'badge shows one download running: ' + b.log.join(' | '));
+  assert.match(b.g.title, /Clip: \d+%/, 'tooltip shows its progress');
+  await done;
+  assert.ok(b.log.some(l => l.startsWith('notification: Clip.mp4')), 'completion notification: ' + b.log.join(' | '));
+  assert.equal(b.log.filter(l => l.startsWith('badge')).at(-1), 'badge "✓"', 'badge ends with a check mark');
+  assert.ok(answered);
+});
+
+test('the badge shows "!" after an error and nothing after a cancel', async () => {
+  for (const [outcome, expect] of [['error', 'badge "!"'], ['cancel', 'badge ""']]) {
+    const b = background({prefs: FFMPEG});
+    b.g.download.get = async () => {
+      await new Promise(r => setTimeout(r, 20));
+      const e = new Error(outcome === 'error' ? 'Download failed (HTTP 404)' : 'cancelled');
+      e.cancelled = outcome === 'cancel';
+      throw e;
+    };
+    await b.send({method: 'download', videoId: 'dQw4w9WgXcQ', filename: 'Clip', formats: [], format: V(), dash: 'v'});
+    assert.equal(b.log.filter(l => l.startsWith('badge')).at(-1), expect, outcome + ': ' + b.log.join(' | '));
+  }
+});

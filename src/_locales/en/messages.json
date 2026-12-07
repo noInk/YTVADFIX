@@ -418,5 +418,8 @@
         "example": "2"
       }
     }
+  },
+  "badge_finishing": {
+    "message": "merging or saving…"
   }
 }

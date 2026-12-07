@@ -127,6 +127,65 @@ let jobSeq = 0;
 const controllers = new Map();
 const broadcast = msg => chrome.runtime.sendMessage(msg, () => chrome.runtime.lastError);
 
+// Fix 2026: downloads run here, in the background, so they go on and end with their notification even
+// when YouTube moves to another video and the download panel closes with the page. The toolbar button
+// shows it: a badge with the number of downloads running, and their progress in its tooltip; when the
+// last one ends, "✓" (or "!" for an error, "⚠" for a warning) for a few seconds.
+const badge = (() => {
+  const ba = chrome.browserAction;
+  let timer;
+  let last = 0;
+  let pending;
+  const title = () => chrome.runtime.getManifest().name;
+  const show = ended => {
+    if (!ba) {
+      return;
+    }
+    clearTimeout(timer);
+    const running = [...jobs.values()];
+    if (running.length) {
+      ba.setBadgeText({text: String(running.length)});
+      ba.setBadgeBackgroundColor({color: '#2a5fd8'});
+      ba.setTitle({title: title() + '\n' + running.map(j => {
+        const p = j.progress && j.progress.total ? Math.floor(j.progress.current / j.progress.total * 100) : 0;
+        return (j.name || 'Download') + ': ' + (j.state === 'finishing' ? locale.get('badge_finishing') : p + '%');
+      }).join('\n')});
+    }
+    else if (ended && !ended.cancelled) {
+      ba.setBadgeText({text: ended.error ? '!' : ended.warning ? '⚠' : '✓'});
+      ba.setBadgeBackgroundColor({color: ended.error ? '#b3261e' : ended.warning ? '#8d5a00' : '#2e7d32'});
+      ba.setTitle({title: title()});
+      timer = setTimeout(() => ba.setBadgeText({text: ''}), 8000);
+    }
+    else {
+      ba.setBadgeText({text: ''});
+      ba.setTitle({title: title()});
+    }
+  };
+  return {
+    // progress: at most once a second
+    update() {
+      const wait = 1000 - (Date.now() - last);
+      if (wait <= 0) {
+        last = Date.now();
+        show();
+      }
+      else if (!pending) {
+        pending = setTimeout(() => {
+          pending = null;
+          last = Date.now();
+          show();
+        }, wait);
+      }
+    },
+    end(ended) {
+      clearTimeout(pending);
+      pending = null;
+      show(ended);
+    }
+  };
+})();
+
 chrome.runtime.onMessage.addListener((request, sender, response) => {
   if (request.method === 'error' || request.method === 'message') {
     notify(request);
@@ -208,9 +267,11 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
       videoId: request.videoId,
       itag: request.format.itag,
       dash: request.dash,
+      name: String(request.filename || '').slice(0, 80),
       state: 'starting',
       progress: null
     });
+    badge.update();
     chrome.storage.local.get({
       opusmixing: false,
       mergeMkv: false,
@@ -258,6 +319,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
           cancelled,
           at: Date.now()
         });
+        badge.end({error, warning, cancelled});
         const reply = error ? {error: locale.get(error.message || String(error)), jobId} :
           (cancelled ? {cancelled: true, jobId} : {done: true, jobId, warning});
         broadcast(Object.assign({
@@ -288,6 +350,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         if (job) {
           job.progress = progress;
           job.state = progress.current >= progress.total ? 'finishing' : 'downloading';
+          badge.update();
         }
         const msg = {
           method: 'progress',
@@ -319,6 +382,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         // files are saved: from here on (FFmpeg) the job cannot be cancelled
         if (jobs.has(key)) {
           jobs.get(key).state = 'finishing';
+          badge.update();
         }
         const vd = ds.length === 1 ? ds[0] : (ds.filter(o => o.mime.startsWith('video')).shift() || ds[0]);
         const root = prefs.savein || ffmpeg.parent(vd.filename);

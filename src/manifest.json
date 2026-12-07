@@ -2,7 +2,7 @@
   "name": "YouTube Video and Audio Downloader (Fix 2026)",
   "description": "Unofficial Fix 2026, based on version 1.2.1 of \"YouTube Video and Audio Downloader (Dev Edt.)\" by Feller, who keeps all rights. Restores YouTube downloads and audio/video merging.",
   "author": "Feller + Fix 2026",
-  "version": "2026.12.7.5",
+  "version": "2026.12.7.6",
   "manifest_version": 2,
   "default_locale": "en",
   "permissions": [
