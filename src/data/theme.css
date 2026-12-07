@@ -26,6 +26,8 @@
   --info-fg: #4d3200;
   --info-border: #ffcd17;
   --alert: #d70022;
+  /* checkboxes and radio buttons: the orange of the popup and the download panel, in both themes */
+  --accent: #ff6c09;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) {
@@ -66,6 +68,10 @@ body {
 a,
 a:visited {
   color: var(--link);
+}
+input[type=checkbox],
+input[type=radio] {
+  accent-color: var(--accent);
 }
 code,
 pre {

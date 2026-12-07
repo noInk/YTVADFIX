@@ -9,6 +9,11 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.7.9 — December 2026
+
+- Options and native-client setup pages: checkboxes and radio buttons in the orange of the popup
+  and the download panel (#ff6c09) instead of the system blue, in the light and the dark theme.
+
 ## 2026.12.7.8 — December 2026
 
 - Toolbar badge: the number on the orange badge was black, because Firefox chooses the text colour
