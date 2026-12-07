@@ -159,6 +159,7 @@
       margin-top: 22px;
     }
     .gallery figure { margin: 0; }
+    .gallery .col { display: flex; flex-direction: column; gap: 18px; }
     .gallery figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
     ol.steps { padding-left: 22px; }
     ol.steps li { margin-bottom: 10px; }
@@ -284,10 +285,16 @@
       </div>
 
       <div class="gallery">
-        <figure>
-          <a class="shot" href="img/popup.png"><img src="img/popup.png" alt="The toolbar popup: Quick Download starting, at 33% with its cancel button, merging, done, saved with a warning, cancelled, failed, and greyed out on a page without a video"></a>
-          <figcaption>Quick Download in the toolbar popup: from start to finish, warnings, cancel, errors, and off where there is no video.</figcaption>
-        </figure>
+        <div class="col">
+          <figure>
+            <a class="shot" href="img/popup.png"><img src="img/popup.png" alt="The toolbar popup: Quick Download starting, at 33% with its cancel button, merging, done, saved with a warning, cancelled, failed, and greyed out on a page without a video"></a>
+            <figcaption>Quick Download in the toolbar popup: from start to finish, warnings, cancel, errors, and off where there is no video.</figcaption>
+          </figure>
+          <figure>
+            <a class="shot" href="img/toolbar-badge.png"><img src="img/toolbar-badge.png" alt="The extension's toolbar button with its badge over the top-right corner of the icon: a blue 2 with the tooltip listing two downloads and their progress; a green check mark when all are done, a brown warning sign when a file was saved with a warning, a red exclamation mark after an error"></a>
+            <figcaption>The toolbar button: how many downloads are running (hover for their progress), then ✓, ⚠ or ! when they end, also after YouTube has moved to another video.</figcaption>
+          </figure>
+        </div>
         <figure>
           <a class="shot" href="img/options.png"><img src="img/options.png" alt="The options page in its own tab: numbered steps on the left; on the right, step 1 with the native client and FFmpeg found, and step 2 with the merging, .mkv, removal, Save as, large files and post processing options; Save button at the top"></a>
           <figcaption>The options in their own tab, in numbered steps: FFmpeg checked, then the download options.</figcaption>
