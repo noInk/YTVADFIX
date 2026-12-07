@@ -1,0 +1,38 @@
+# Checks every push and pull request: the same lint as addons.mozilla.org, the tests, and the
+# unsigned XPI as a downloadable artifact (sign it on AMO, see README "Build and release").
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Lint (addons-linter, as on addons.mozilla.org)
+        run: npx --yes addons-linter@10 src --self-hosted --warnings-as-errors
+
+      - name: Tests
+        run: node --test tests/*.test.mjs
+
+      - name: Build the unsigned XPI
+        run: sh scripts/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ytvadfix-unsigned-xpi
+          path: dist/*-unsigned.xpi
+          if-no-files-found: error
