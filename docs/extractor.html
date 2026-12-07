@@ -254,7 +254,8 @@
         </div>
         <div class="card">
           <h3>Fast, reliable downloads</h3>
-          <p>Files are fetched in 10 MB ranges, three at a time, so YouTube doesn't throttle them. The audio no longer lags behind the video.</p>
+          <p>Files are fetched in 10 MB ranges, three at a time, so YouTube doesn't throttle them. A part that fails is fetched again from where it stopped,
+            and an expired YouTube link is renewed without starting over.</p>
         </div>
         <div class="card">
           <h3>Video + audio merged</h3>
@@ -471,15 +472,18 @@
         <summary>How do I know when a download is ready?</summary>
         <p>The item in the panel or the popup turns green with "✓ Done", and a desktop notification tells you the file name and whether it was merged or converted.
           A brown "⚠ Saved" means the file is there but something was left out (not merged or converted without FFmpeg, or no audio on YouTube): hover over it to see why.
-          Click the notification to show the file in its folder. You can turn it off in Options → 5 · Misc.</p>
+          Click the notification to show the file in its folder. You can turn it off in Options → 5 · Misc, where you can also have it say, in one more line,
+          what had to be done again (for example "2 parts downloaded again, expired link renewed"); that line only appears when it happened.</p>
       </details>
       <details>
         <summary>It stopped working after a YouTube change.</summary>
-        <p>YouTube changes often. Please <a href="https://github.com/noInk/YTVADFIX/issues">open an issue</a> with the video link and the error shown in the panel.</p>
+        <p>YouTube changes often. Please <a href="https://github.com/noInk/YTVADFIX/issues">open an issue</a> with the video link and the error shown in the panel,
+          and paste the text of <i>Copy diagnostics</i> (Options → 6 · About this build): it says which YouTube client was tried and what went wrong.</p>
       </details>
       <details>
         <summary>Does the extension collect data?</summary>
-        <p>No. It talks only to YouTube to read and download the video, and to your local native client for FFmpeg. Nothing is sent anywhere else.</p>
+        <p>No. It talks only to YouTube to read and download the video (and to read a link again when one expires during a long download), and to your local native client for FFmpeg.
+          Nothing is sent anywhere else. <i>Copy diagnostics</i> only puts a report in your clipboard when you click it; the log behind it is kept in memory and is gone when Firefox closes.</p>
       </details>
     </div>
   </section>
@@ -493,7 +497,8 @@
         <a href="https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md">CHANGES.md</a>.</p>
       <p>Stream client details follow <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>. FFmpeg integration relies on
         <a href="https://github.com/andy-portmen/native-client">native-client</a> and <a href="https://ffmpeg.org">FFmpeg</a>.
-        Please report problems with this build on <a href="https://github.com/noInk/YTVADFIX/issues">GitHub</a>, not to the original developer.</p>
+        Please report problems with this build on <a href="https://github.com/noInk/YTVADFIX/issues">GitHub</a>, not to the original developer.
+        Every change to the code is checked automatically on GitHub (the same lint as addons.mozilla.org, and the tests in <code>tests/</code>).</p>
       <p style="color:var(--muted);font-size:14px">Download only content you have the right to download. YouTube is a trademark of Google LLC; this project is not affiliated with or endorsed by YouTube or Google.</p>
     </div>
   </section>
