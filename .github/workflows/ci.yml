@@ -16,7 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      # v6: this repository uses SHA-256 commit IDs (64 characters); checkout v4 only creates
+      # SHA-1 clones and fails with "couldn't find remote ref <64-character id>"
+      - uses: actions/checkout@v6
 
       - uses: actions/setup-node@v4
         with:
