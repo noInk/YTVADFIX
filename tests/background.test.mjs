@@ -1,0 +1,206 @@
+// common.js (background page): merging, file container, warnings, post processing, live streams,
+// link renewal and diagnostics. download.get and FFmpeg are stubs that record what is asked of them.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {context, messages, SRC} from './lib.mjs';
+
+// data/locale.js also translates the page on DOMContentLoaded; only its `locale` object is needed here
+const LOCALE = fs.readFileSync(path.join(SRC, 'data/locale.js'), 'utf8')
+  .replace(/document\.addEventListener\('DOMContentLoaded'[\s\S]*?\n\}\);\n/, '');
+const COMMON = fs.readFileSync(path.join(SRC, 'common.js'), 'utf8');
+
+// chrome.i18n.getMessage, with named placeholders and $1 substitutions like Firefox
+const i18n = (k, subs) => {
+  const e = messages[k];
+  if (!e) {
+    return '';
+  }
+  const s = e.message.replace(/\$(\w+)\$/g, (x, n) => ((e.placeholders || {})[n.toLowerCase()] || {}).content || x);
+  return s.replace(/\$(\d)/g, (x, i) => [].concat(subs ?? [])[i - 1] ?? '');
+};
+
+function background({prefs = {}, files = [], live, fullInfo} = {}) {
+  const log = [];
+  const noop = () => {};
+  const ev = () => ({addListener: noop, removeListener: noop});
+  let listener;
+  const g = context();
+  g.chrome = {
+    i18n: {getMessage: i18n},
+    runtime: {lastError: null, onMessage: {addListener: f => listener = f}, onInstalled: ev(),
+      getManifest: () => ({version: 'test', homepage_url: 'https://example.invalid/'}),
+      sendMessage: (m, cb) => cb && cb(), openOptionsPage: noop},
+    webRequest: {onBeforeSendHeaders: ev()},
+    storage: {local: {get: (d, cb) => setTimeout(() => cb(Object.assign({}, d, prefs))), set: noop}, onChanged: ev()},
+    tabs: {
+      sendMessage: (id, m, cb) => setTimeout(() => {
+        if (m.method === 'live-status' && live !== undefined) {
+          return cb(live);
+        }
+        g.chrome.runtime.lastError = {message: 'no receiver'};
+        cb && cb(undefined);
+        g.chrome.runtime.lastError = null;
+      }),
+      executeScript: (id, o, cb) => {
+        log.push(o.file ? 'inject ' + o.file.split('/').pop() : 'check panel');
+        cb && cb([false]);
+      },
+      create: noop
+    },
+    notifications: {create: (...a) => log.push('notification: ' + (a.find(x => x && typeof x === 'object') || {}).message),
+      clear: noop, onClicked: ev(), onClosed: ev()},
+    downloads: {show: noop, showDefaultFolder: noop}
+  };
+  g.ffmpeg = {
+    parent: p => p.split('/').slice(0, -1).join('/'),
+    extract: p => {
+      const s = p.split('/').pop().split('.');
+      const ext = s.pop();
+      return [s.join('.'), ext];
+    },
+    resolve: async (root, name, ext) => `${root}/${name}.${ext}`,
+    convert: async (bin, cmd, dict) => log.push((dict['%audio'] ? 'merge ' : 'convert ') + dict['%output'].split('/').pop()),
+    remove: async f => log.push('remove ' + f.length + ' file(s)')
+  };
+  g.download = {
+    events: [],
+    log: (...a) => g.download.events.push(a.join(' ')),
+    get: async (req, p, progress, signal, refresh) => {
+      g.refresh = refresh;
+      return Object.assign(files.slice(), {noAudio: files.noAudio, trouble: files.trouble || {parts: 0, renewals: 0}});
+    }
+  };
+  if (fullInfo) {
+    g.getFullInfo = fullInfo;
+  }
+  vm.runInContext(LOCALE, g, {filename: 'data/locale.js'});
+  vm.runInContext(COMMON, g, {filename: 'common.js'});
+  const send = (request, sender = {}) => new Promise(resolve => {
+    const r = listener(request, sender, resolve);
+    if (r !== true && ['display-panel', 'diag-log'].includes(request.method)) {
+      setTimeout(resolve, 60);
+    }
+  });
+  return {g, log, send};
+}
+
+const FFMPEG = {ffmpeg: '/usr/bin/ffmpeg', doMerge: true, remove: true, toAudio: false, toMP3: false, toAAC: false};
+const V = (container = 'mp4') => ({itag: 399, container, mimeType: 'video/' + container});
+const parts = (vc, ac) => [{id: 1, filename: '/dl/Clip - DASH_V.' + vc, mime: 'video/' + vc}, {id: 2, filename: '/dl/Clip - DASH_A.' + ac, mime: 'audio/' + (ac === 'webm' ? 'webm' : 'mp4')}];
+const download = (b, req) => b.send({method: 'download', videoId: 'dQw4w9WgXcQ', filename: 'Clip', formats: [], ...req});
+
+for (const [name, prefs, vc, ac, out] of [
+  ['MP4 video + AAC -> .mp4', {}, 'mp4', 'mp4', 'Clip.mp4'],
+  ['MP4 video + Opus -> .mkv', {opusmixing: true}, 'mp4', 'webm', 'Clip.mkv'],
+  ['WebM video + Opus -> .webm', {}, 'webm', 'webm', 'Clip.webm'],
+  ['WebM video + AAC (no Opus on YouTube) -> .mkv', {}, 'webm', 'mp4', 'Clip.mkv'],
+  ['"Always save merged files as .mkv" -> .mkv', {mergeMkv: true}, 'mp4', 'mp4', 'Clip.mkv']
+]) {
+  test('merge: ' + name, async () => {
+    const b = background({prefs: {...FFMPEG, ...prefs}, files: parts(vc, ac)});
+    const r = await download(b, {format: V(vc), dash: 'v'});
+    assert.ok(r.done && !r.warning, JSON.stringify(r));
+    assert.deepEqual(b.log.filter(l => l.startsWith('merge')), ['merge ' + out]);
+    assert.ok(b.log.includes('remove 2 file(s)'), 'parts removed');
+  });
+}
+
+test('merge without FFmpeg: saved with a warning, nothing merged', async () => {
+  const b = background({prefs: {doMerge: true}, files: parts('mp4', 'mp4')});
+  const r = await download(b, {format: V(), dash: 'v'});
+  assert.ok(r.done && r.warning, JSON.stringify(r));
+  assert.ok(!b.log.some(l => l.startsWith('merge')));
+});
+
+test('no separate audio on YouTube: video saved, warning and notification', async () => {
+  const files = [{id: 1, filename: '/dl/Clip - DASH_V.mp4', mime: 'video/mp4'}];
+  files.noAudio = true;
+  const b = background({prefs: FFMPEG, files});
+  const r = await download(b, {format: V(), dash: 'v'});
+  assert.match(r.warning, /Saved without sound/);
+  await new Promise(resolve => setTimeout(resolve, 30)); // notifications wait for the settings
+  assert.ok(b.log.some(l => /notification: Saved without sound/.test(l)));
+});
+
+for (const [pp, prefs, file, out] of [
+  ['Extract (Opus) -> .opus', {toAudio: true}, 'Song.webm', 'convert Song.opus'],
+  ['MP3 -> .mp3', {toMP3: true}, 'Song.webm', 'convert Song.mp3'],
+  ['AAC from Opus -> .m4a', {toAAC: true}, 'Song.webm', 'convert Song.m4a']
+]) {
+  test('post processing of audio-only: ' + pp, async () => {
+    const b = background({prefs: {...FFMPEG, ...prefs, opusmixing: true, mergeMkv: true}, files: [{id: 3, filename: '/dl/' + file, mime: 'audio/webm'}]});
+    const r = await download(b, {format: {itag: 251, container: 'webm', mimeType: 'audio/webm; codecs="opus"', codecs: 'opus'}, dash: 'a'});
+    assert.ok(r.done, JSON.stringify(r));
+    assert.deepEqual(b.log.filter(l => /^(convert|merge)/.test(l)), [out], 'merging options do not change post processing');
+  });
+}
+
+test('post processing never runs after a merge', async () => {
+  const b = background({prefs: {...FFMPEG, toMP3: true}, files: parts('mp4', 'mp4')});
+  await download(b, {format: V(), dash: 'v'});
+  assert.deepEqual(b.log.filter(l => /^(convert|merge)/.test(l)), ['merge Clip.mp4']);
+});
+
+for (const [name, url, live, expect] of [
+  ['/watch, live on air: panel opens (shows the error inside)', 'https://www.youtube.com/watch?v=LIVEvideo01', {videoId: 'LIVEvideo01', known: true, live: true}, 'inject panel.js'],
+  ['/live/, live on air: notification, no panel', 'https://www.youtube.com/live/LIVEvideo01', {videoId: 'LIVEvideo01', known: true, live: true}, 'notification: This live stream is still on air'],
+  ['/live/, ended stream: panel opens', 'https://www.youtube.com/live/LIVEvideo01', {videoId: 'LIVEvideo01', known: true, live: false}, 'inject panel.js'],
+  ['/live/, page does not answer: panel opens', 'https://www.youtube.com/live/LIVEvideo01', undefined, 'inject panel.js'],
+  ['/embed/: not a video page', 'https://www.youtube.com/embed/dQw4w9WgXcQ', undefined, 'notification: Open a YouTube video first'],
+  ['home page: not a video page', 'https://www.youtube.com/', undefined, 'notification: Open a YouTube video first']
+]) {
+  test('download panel: ' + name, async () => {
+    const b = background({live});
+    await b.send({method: 'display-panel'}, {tab: {id: 7, url}});
+    assert.ok(b.log.some(l => l.startsWith(expect)), b.log.join(' | '));
+  });
+}
+
+test('expired links: video and audio renewed with one request to YouTube', async () => {
+  let calls = 0;
+  const fullInfo = async () => {
+    calls += 1;
+    await new Promise(r => setTimeout(r, 20));
+    return {formats: [{itag: 137, url: 'v2'}, {itag: 140, url: 'a2'}]};
+  };
+  const b = background({prefs: FFMPEG, files: parts('mp4', 'mp4'), fullInfo});
+  await download(b, {format: V(), dash: 'v'});
+  const got = await Promise.all([b.g.refresh(137), b.g.refresh(140), b.g.refresh(137)]);
+  assert.deepEqual(got.map(f => f.url), ['v2', 'a2', 'v2']);
+  assert.equal(calls, 1);
+});
+
+test('diagnostics: last downloads and logged events, newest download first', async () => {
+  const b = background({prefs: FFMPEG, files: parts('mp4', 'mp4')});
+  await download(b, {format: V(), dash: 'v'});
+  await b.send({method: 'diag-log', text: 'extract ok via visionos'});
+  const d = await b.send({method: 'diagnostics'});
+  assert.match(d.ended[0], /itag 399 \(v\): done/);
+  assert.ok(d.events.includes('extract ok via visionos'));
+});
+
+for (const [name, notifySummary, trouble, expect] of [
+  ['summary off (default): nothing added', false, {parts: 2, renewals: 1}, null],
+  ['summary on, nothing happened: nothing added', true, {parts: 0, renewals: 0}, null],
+  ['summary on: parts and renewal', true, {parts: 2, renewals: 1}, '2 parts downloaded again, expired link renewed'],
+  ['summary on: one part', true, {parts: 1, renewals: 0}, '1 part downloaded again'],
+  ['summary on: two renewals', true, {parts: 0, renewals: 2}, 'expired link renewed 2 times']
+]) {
+  test('download-complete notification, ' + name, async () => {
+    const files = parts('mp4', 'mp4');
+    files.trouble = trouble;
+    const b = background({prefs: {...FFMPEG, notifySummary}, files});
+    await download(b, {format: V(), dash: 'v'});
+    await new Promise(resolve => setTimeout(resolve, 30));
+    const done = b.log.find(l => l.startsWith('notification: Clip.mp4'));
+    assert.ok(done, b.log.join(' | '));
+    const lines = done.split('\n');
+    assert.equal(lines.length, expect ? 3 : 2, JSON.stringify(lines));
+    if (expect) {
+      assert.equal(lines[2], expect);
+    }
+  });
+}
