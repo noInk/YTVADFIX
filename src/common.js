@@ -117,8 +117,10 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
   }
   else if (request.method === 'display-panel') {
     const id = request.tabId || sender.tab.id;
-    // Fix 2026: only on video pages (watch, shorts, live, embed); not on the home page, searches...
-    const isVideoPage = url => /^https?:\/\/(www\.|m\.)?youtube\.com\/(watch\?(.*&)?v=|shorts\/|live\/|embed\/)[\w-]{11}/
+    // Fix 2026: only on video pages (watch, shorts, live); not on the home page, searches... nor on
+    // /embed/ pages (players embedded in other sites are not supported). /live/ stays: an ended live
+    // stream is an ordinary video there; one still on air gets "can be downloaded once it has ended".
+    const isVideoPage = url => /^https?:\/\/(www\.|m\.)?youtube\.com\/(watch\?(.*&)?v=|shorts\/|live\/)[\w-]{11}/
       .test(url || '');
     const tabUrl = (sender.tab && sender.tab.id === id && sender.tab.url) || request.tabUrl;
     if (tabUrl && !isVideoPage(tabUrl)) {

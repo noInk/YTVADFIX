@@ -9,6 +9,16 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.7 — December 2026
+
+- Embedded players are not supported: Quick Download and the download panel are now off on
+  `youtube.com/embed/…` pages too (a player embedded in another site was never reachable: the
+  toolbar sees that site's address). Open the video on YouTube instead.
+- Live streams: a stream still on air cannot be downloaded (there is no complete file yet); the
+  error now says so, "This live stream is still on air: it can be downloaded once it has ended",
+  instead of "Live streams are not supported". Once it has ended it is an ordinary video, also
+  at its `/live/…` address, so `/live/` pages stay enabled.
+
 ## 2026.12.6.10 — December 2026
 
 - New option "Always save merged files as .mkv" (2 · Download Options, off by default): merged

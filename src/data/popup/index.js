@@ -283,7 +283,7 @@ const videoIdOf = url => {
   try {
     const u = new URL(url);
     return u.searchParams.get('v') ||
-      (/^\/(?:shorts|embed|live)\/([\w-]{11})/.exec(u.pathname) || [])[1] || '';
+      (/^\/(?:shorts|live)\/([\w-]{11})/.exec(u.pathname) || [])[1] || '';
   }
   catch (e) {
     return '';
