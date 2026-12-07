@@ -320,6 +320,15 @@
   "pp_11": {
     "message": "Open a YouTube video to use Quick Download and the Download Panel"
   },
+  "pp_12": {
+    "message": "Live now"
+  },
+  "pp_13": {
+    "message": "This live stream is still on air: Quick Download and the Download Panel work once it has ended"
+  },
+  "pp_14": {
+    "message": "This live stream is still on air: Quick Download works once it has ended"
+  },
   "message_5": {
     "message": "Open a YouTube video first: the download panel works on video pages only."
   },
@@ -349,5 +358,8 @@
   },
   "message_11": {
     "message": "Saved without sound: YouTube offers no separate audio for this video, so there was nothing to merge."
+  },
+  "message_12": {
+    "message": "This live stream is still on air: it can be downloaded once it has ended."
   }
 }

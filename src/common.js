@@ -141,9 +141,21 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         close(id);
       }
       else {
-        chrome.tabs.executeScript(id, {
-          'runAt': 'document_start',
-          'file': '/data/inject/panel.js'
+        // Fix 2026: a live stream still on air cannot be downloaded: at /live/… say so instead of opening
+        // the panel; at /watch?v=… the panel opens and shows the same message (an ended stream, or no
+        // answer from the page, opens it as usual)
+        chrome.tabs.sendMessage(id, {
+          method: 'live-status'
+        }, s => {
+          chrome.runtime.lastError;
+          if (s && s.live && /^https?:\/\/[^/]+\/live\//.test(tabUrl || '')) {
+            notify({message: 'message_12'});
+            return;
+          }
+          chrome.tabs.executeScript(id, {
+            'runAt': 'document_start',
+            'file': '/data/inject/panel.js'
+          });
         });
       }
     });

@@ -336,6 +336,27 @@ chrome.tabs.query({
   }
   if (isYouTube && videoId) {
     document.querySelector('[data-cmd="open-youtube"]').dataset.cmd = 'quick-download';
+    // Fix 2026: a live stream still on air: Quick Download off with "Live now" (only if the page's player
+    // says so for this very video; an ended stream stays downloadable). The Download Panel stays on at
+    // /watch?v=… (it shows "This live stream is still on air…"), and goes off at /live/… too.
+    chrome.tabs.sendMessage(tab.id, {
+      method: 'live-status'
+    }, s => {
+      chrome.runtime.lastError;
+      const div = qbusy.div();
+      if (!s || !s.live || s.videoId !== videoId || div.dataset.busy === 'true') {
+        return;
+      }
+      const onLivePage = /^\/live\//.test(new URL(tab.url).pathname);
+      div.dataset.cmd = 'no-video';
+      div.title = locale.get(onLivePage ? 'pp_13' : 'pp_14');
+      document.querySelector('[novideo=true]').textContent = locale.get('pp_12');
+      document.body.dataset.live = true;
+      if (onLivePage) {
+        document.querySelector('[data-cmd="display-panel"]').title = locale.get('pp_13');
+        document.body.dataset.video = false;
+      }
+    });
     if (videoId) {
       // status "tick": ask the background periodically while the popup is open
       const tick = () => chrome.runtime.sendMessage({
@@ -347,6 +368,9 @@ chrome.tabs.query({
         }
         const job = r.jobs && r.jobs[0];
         const div = qbusy.div();
+        if (!div) { // the tile was turned off ("Live now")
+          return;
+        }
         if (job) {
           qbusy.sync(job);
         }

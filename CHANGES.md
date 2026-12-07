@@ -9,6 +9,22 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.7.2 — December 2026
+
+- Live stream on air at `/watch?v=…`: only Quick Download goes off ("Live now"); the Download Panel
+  stays on and opens with "This live stream is still on air: it can be downloaded once it has
+  ended". At `/live/…` both stay off, as in 2026.12.7.1.
+
+## 2026.12.7.1 — December 2026
+
+- Live streams still on air are recognised before anything starts, at `/watch?v=…` and at
+  `/live/…`: the popup shows "Live now" with Quick Download and Download Panel off (the ⋯ settings
+  stay available), and the in-page button gives the notification "This live stream is still on
+  air: it can be downloaded once it has ended" instead of opening the panel. The page's own player
+  tells (it says "live" only while the stream is on air), so an ended stream, at either address, is
+  downloaded as usual. If the player cannot tell (not loaded yet, or still showing the previous
+  video after YouTube changed page), nothing is blocked and the old check at download time applies.
+
 ## 2026.12.7 — December 2026
 
 - Embedded players are not supported: Quick Download and the download panel are now off on

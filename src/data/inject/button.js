@@ -24,6 +24,44 @@
   });
 }
 
+/* Fix 2026: is the video of this page a live stream still on air? Asked by the popup and before
+   opening the download panel. The page's player knows (getVideoData().isLive, true only while the
+   stream is on air, false for an ended stream). Only trusted when the player shows this page's video
+   (YouTube changes pages without reloading); otherwise, or if the player cannot tell, "unknown" and
+   nothing is blocked. */
+{
+  const pageVideoId = () => {
+    try {
+      const u = new URL(location.href);
+      return u.searchParams.get('v') || (/^\/(?:shorts|live)\/([\w-]{11})/.exec(u.pathname) || [])[1] || '';
+    }
+    catch (e) {
+      return '';
+    }
+  };
+  const liveStatus = () => {
+    const videoId = pageVideoId();
+    const players = [document.getElementById('movie_player'), ...document.querySelectorAll('.html5-video-player')]
+      .filter((p, i, list) => p && list.indexOf(p) === i);
+    for (const p of players) {
+      try {
+        // Firefox: the player's methods belong to the page, reached through wrappedJSObject
+        const data = (p.wrappedJSObject || p).getVideoData();
+        if (data && videoId && data.video_id === videoId) {
+          return {videoId, known: true, live: data.isLive === true};
+        }
+      }
+      catch (e) {}
+    }
+    return {videoId, known: false, live: false};
+  };
+  chrome.runtime.onMessage.addListener((request, sender, response) => {
+    if (request.method === 'live-status') {
+      response(liveStatus());
+    }
+  });
+}
+
 /* appeding button */
 function prepare(button, ...cnames) {
   button.title = 'Detect all possible download links';

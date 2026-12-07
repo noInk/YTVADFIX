@@ -266,3 +266,20 @@ body[data-youtube=true][data-video=false] [data-cmd=no-video] #more {
 #settings label {
   white-space: nowrap;
 }
+
+/* Fix 2026: live stream on air at /watch?v=…: only the Quick Download tile is off ("Live now") */
+body[data-live=true] [novideo=true] {
+  display: inline;
+}
+body[data-live=true] [youtube=true]:not(#more) {
+  display: none;
+}
+body[data-live=true] [data-cmd=no-video] {
+  opacity: 0.45;
+  pointer-events: none;
+  cursor: default;
+}
+body[data-live=true] [data-cmd=no-video] #more {
+  pointer-events: auto;
+  opacity: 1;
+}
