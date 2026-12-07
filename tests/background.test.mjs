@@ -56,6 +56,7 @@ function background({prefs = {}, files = [], live, fullInfo, slow = 0} = {}) {
     browserAction: {
       setBadgeText: o => log.push('badge ' + JSON.stringify(o.text)),
       setBadgeBackgroundColor: noop,
+      setBadgeTextColor: o => g.badgeTextColor = o.color,
       setTitle: o => g.title = o.title
     }
   };
@@ -243,6 +244,7 @@ test('YouTube moves to another video during a download: it ends anyway, with bad
   await done;
   assert.ok(b.log.some(l => l.startsWith('notification: Clip.mp4')), 'completion notification: ' + b.log.join(' | '));
   assert.equal(b.log.filter(l => l.startsWith('badge')).at(-1), 'badge "✓"', 'badge ends with a check mark');
+  assert.equal(b.g.badgeTextColor, '#ffffff', 'white text, also on the orange badge');
   assert.ok(answered);
 });
 

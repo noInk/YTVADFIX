@@ -9,6 +9,16 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.7.8 — December 2026
+
+- Toolbar badge: the number on the orange badge was black, because Firefox chooses the text colour
+  by itself when none is set (black on light colours). The text is now always white.
+
+## 2026.12.7.7 — December 2026
+
+- Toolbar badge for downloads running: orange (#ff6c09, the colour of the popup and the download
+  panel) instead of blue.
+
 ## 2026.12.7.6 — December 2026
 
 - Toolbar button: while downloads are running it shows how many in a badge, and each one's name and

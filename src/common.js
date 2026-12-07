@@ -142,10 +142,14 @@ const badge = (() => {
       return;
     }
     clearTimeout(timer);
+    // white text on every badge colour; without it Firefox picks black on light colours (the orange)
+    if (ba.setBadgeTextColor) {
+      ba.setBadgeTextColor({color: '#ffffff'});
+    }
     const running = [...jobs.values()];
     if (running.length) {
       ba.setBadgeText({text: String(running.length)});
-      ba.setBadgeBackgroundColor({color: '#2a5fd8'});
+      ba.setBadgeBackgroundColor({color: '#ff6c09'}); // the orange of the popup and the panel
       ba.setTitle({title: title() + '\n' + running.map(j => {
         const p = j.progress && j.progress.total ? Math.floor(j.progress.current / j.progress.total * 100) : 0;
         return (j.name || 'Download') + ': ' + (j.state === 'finishing' ? locale.get('badge_finishing') : p + '%');
