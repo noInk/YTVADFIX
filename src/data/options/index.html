@@ -238,6 +238,12 @@
       </tr>
       <tr>
         <td>
+          <label data-i18n="opt_516" for="notifySummary"></label>
+        </td>
+        <td><input type="checkbox" id="notifySummary"></td>
+      </tr>
+      <tr>
+        <td>
           <label data-i18n="opt_513" for="statusInterval"></label>
         </td>
         <td class="nowrap"><input type="number" id="statusInterval" min="1" max="10" step="0.5"> s</td>
@@ -275,7 +281,18 @@
       <li>Download button adapted to the current YouTube layout; 10&nbsp;MB chunked downloads.</li>
       <li>Audio/video merging works again with native-client 1.x (and still with 0.9.x).</li>
       <li>Own extension ID, date-based version and "FIX" icon badge, so it is never mistaken for the original.</li>
+      <li>Downloads try failed parts again, resume cut connections and renew expired YouTube links.</li>
     </ul>
+    <p class="diag">
+      <input type="button" id="diagnostics" data-mtd="value" data-i18n="opt_diag">
+      <a href="https://github.com/noInk/YTVADFIX/issues" target="_blank" rel="noopener" data-i18n="opt_diag_report"></a>
+      <span id="diag-status" class="check" aria-live="polite"></span>
+    </p>
+    <p class="hint" data-i18n="opt_diag_hint"></p>
+    <details id="diag-preview" hidden>
+      <summary data-i18n="opt_diag_show"></summary>
+      <pre id="diag-text"></pre>
+    </details>
   </fieldset>
     </main>
   </div>
@@ -285,5 +302,6 @@
   <script src="index.js"></script>
   <script src="ffmpeg.js"></script>
   <script src="layout.js"></script>
+  <script src="diagnostics.js"></script>
 </body>
 </html>

@@ -47,6 +47,8 @@ CHANGES.md        description of modifications (MPL 1.1, section 3.3); also pack
 LICENSE           Mozilla Public License 1.1 (from the original extension)
 scripts/build.sh  builds dist/ytvadfix-<version>-unsigned.xpi
 scripts/add-update.js  adds a signed release (with SHA-256) to updates.json
+tests/            Node.js tests (see tests/README.md)
+.github/workflows/ci.yml  lint + tests + unsigned XPI on every push
 ```
 
 ## Build and release
@@ -82,6 +84,13 @@ The repository must be **public** for `updates.json` (raw.githubusercontent.com)
 
 Settings → Pages → *Deploy from a branch* → `main` / `docs`. The page is then served at
 `https://noink.github.io/YTVADFIX/extractor.html`, the extension's `homepage_url`.
+
+## Development
+
+The extension has no build step: `src/` is what goes into the XPI. `npm test` runs the tests in
+`tests/` (Node.js 22, no dependencies), `npm run lint` the same checks as addons.mozilla.org, and
+`npm run build` the unsigned XPI. GitHub Actions (`.github/workflows/ci.yml`) runs all three on
+every push and pull request and keeps the unsigned XPI as a downloadable artifact of the run.
 
 ## Credits
 

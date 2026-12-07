@@ -254,11 +254,25 @@
         errors.push(e.message);
       }
     }
+    // Fix 2026: for "Copy diagnostics" (kept in the background page's memory only)
+    const diag = text => {
+      try {
+        if (window.download && window.download.log) {
+          window.download.log(text);
+        }
+        else {
+          chrome.runtime.sendMessage({method: 'diag-log', text}, () => chrome.runtime.lastError);
+        }
+      }
+      catch (e) {}
+    };
     if (!pr) {
+      diag('extract failed: ' + errors.join(' | '));
       console.warn('YouTube extraction failed', errors);
       throw Error(errors[0] ? errors[0].replace(/^\w+: /, '') : 'Unable to extract download links');
     }
 
+    diag('extract ok via ' + client + (errors.length ? ' (after: ' + errors.join(' | ') + ')' : ''));
     const details = pr.videoDetails || {};
     if (details.isLive || details.isLiveContent && !details.lengthSeconds) {
       // a stream still on air has no complete file yet; once it has ended it is an ordinary video

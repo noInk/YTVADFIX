@@ -28,6 +28,7 @@ function save() {
   const aacReencode = document.getElementById('aacReencode').checked;
   const theme = document.getElementById('theme').value;
   const notifyDone = document.getElementById('notifyDone').checked;
+  const notifySummary = document.getElementById('notifySummary').checked;
   const diskParts = document.getElementById('diskParts').checked;
   const diskPartSize = Math.min(2048, Math.max(100, Number(document.getElementById('diskPartSize').value) || 1024));
   document.getElementById('diskPartSize').value = diskPartSize;
@@ -57,6 +58,7 @@ function save() {
     aacReencode,
     theme,
     notifyDone,
+    notifySummary,
     diskParts,
     diskPartSize,
     opusmixing,
@@ -92,6 +94,7 @@ function restore() {
     aacReencode: false,
     theme: 'auto',
     notifyDone: true,
+    notifySummary: false,
     diskParts: false,
     diskPartSize: 1024,
     remove: true,
@@ -120,6 +123,7 @@ function restore() {
     document.getElementById('aacReencode').checked = prefs.aacReencode;
     document.getElementById('theme').value = prefs.theme;
     document.getElementById('notifyDone').checked = prefs.notifyDone;
+    document.getElementById('notifySummary').checked = prefs.notifySummary;
     document.getElementById('diskParts').checked = prefs.diskParts;
     document.getElementById('diskPartSize').value = prefs.diskPartSize;
     document.getElementById('pattern').value = prefs.pattern;

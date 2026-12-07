@@ -41,6 +41,15 @@ download.guessAudio = (request, opusmixing = false) => {
  */
 download.CHUNK = 10 << 20;
 download.PARALLEL = 3;
+download.STALL = 30000; // ms without data before a connection is dropped and tried again
+download.BACKOFF = 1000; // ms before the 2nd attempt of a range; doubled each time
+
+// recent retries and link renewals, for "Copy diagnostics" in the options (kept in memory only)
+download.events = [];
+download.log = (...args) => {
+  download.events.push(new Date().toISOString().slice(11, 19) + ' ' + args.join(' '));
+  download.events.splice(0, download.events.length - 50);
+};
 
 const cancelledError = () => {
   const e = new Error('cancelled');
@@ -138,7 +147,9 @@ download.discard = ids => Promise.all(ids.map(id => new Promise(resolve => {
   });
 })));
 
-download.get = (request, prefs, progress = () => {}, signal) => {
+// refresh(itag): optional, resolves with that format read again from YouTube (new link), used when
+// the link expires during a long download
+download.get = (request, prefs, progress = () => {}, signal, refresh) => {
   const {doMerge, opusmixing, saveAs} = prefs;
   // "Always ask for download location" (Fix 2026): one dialog per job, for the main file only (the video,
   // or the audio of an audio-only download). Its folder is where the merged/converted file goes;
@@ -154,6 +165,8 @@ download.get = (request, prefs, progress = () => {}, signal) => {
   const stat = {
     total: 0,
     current: 0,
+    retried: new Set(), // parts that needed more than one attempt (for the optional summary)
+    renewals: 0, // expired links renewed
     partials: new Map() // range in flight -> fraction received
   };
   let last = 0;
@@ -196,55 +209,115 @@ download.get = (request, prefs, progress = () => {}, signal) => {
     await Promise.all(Array.from({length: Math.min(download.PARALLEL, count)}, worker));
   };
 
-  // fetch ranges (3 at a time) and return them as one Blob, in order
-  const fetchRanges = async (urls, format) => {
+  // fetch ranges (3 at a time) and return them as one Blob, in order. Each range is
+  // {src, start, end}: src holds the file's current format (its URL can be renewed, see below).
+  //
+  // Fix 2026, robustness:
+  //  - a range that fails is tried again up to 5 times (after 1, 2, 4, 8 s), and only for the
+  //    bytes still missing: what arrived before the error is kept;
+  //  - a connection that stops sending data for 30 s is dropped and tried again (it used to hang);
+  //  - HTTP 403/410 means YouTube's link has expired (they last a few hours): the link is read again
+  //    from YouTube (once for all the ranges in flight, at most 3 times per file) and the download
+  //    goes on from where it was;
+  //  - 404 and other client errors are not tried again.
+  const ATTEMPTS = 5;
+  const STALL = download.STALL;
+  const fetchRanges = async (ranges, format) => {
     const key = Math.random();
-    const one = async href => {
+    const one = async range => {
+      const id = key + ':' + range.start;
+      const chunks = [];
+      let received = 0;
+      const size = range.end - range.start + 1;
       for (let attempt = 1; ; attempt += 1) {
+        const src = range.src;
+        const href = src.url(range.start + received, range.end);
+        const attemptCtl = new AbortController();
+        const abort = () => attemptCtl.abort();
+        ctl.signal.addEventListener('abort', abort, {once: true});
+        let stalled = false;
+        let timer;
+        const watch = () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            stalled = true;
+            attemptCtl.abort();
+          }, STALL);
+        };
         try {
+          watch();
           const r = await fetch(href, {
             credentials: 'omit',
-            signal: ctl.signal
+            signal: attemptCtl.signal
           });
           if (!r.ok) {
-            throw Error('HTTP ' + r.status);
+            const e = Error('HTTP ' + r.status);
+            e.status = r.status;
+            throw e;
           }
-          // count bytes while they arrive, so the percentage moves inside each range
           const expected = Number(r.headers && r.headers.get('content-length')) || 0;
-          if (r.body && r.body.getReader && expected) {
+          if (expected && expected !== size - received) {
+            throw Error('unexpected size (' + expected + ' bytes instead of ' + (size - received) + ')');
+          }
+          if (r.body && r.body.getReader) {
+            // count bytes while they arrive, so the percentage moves inside each range
             const reader = r.body.getReader();
-            const chunks = [];
-            let received = 0;
             for (;;) {
               const {done, value} = await reader.read();
               if (done) {
                 break;
               }
+              watch();
               chunks.push(value);
               received += value.length;
-              stat.partials.set(key + href, Math.min(received / expected, 0.99));
+              stat.partials.set(id, Math.min(received / size, 0.99));
               report();
             }
-            return new Blob(chunks);
           }
-          return await r.blob();
+          else {
+            const b = new Uint8Array(await r.arrayBuffer());
+            chunks.push(b);
+            received += b.length;
+          }
+          if (received !== size) {
+            throw Error('connection closed early (' + received + ' of ' + size + ' bytes)');
+          }
+          clearTimeout(timer);
+          ctl.signal.removeEventListener('abort', abort);
+          stat.partials.delete(id);
+          return new Blob(chunks);
         }
         catch (e) {
-          stat.partials.delete(key + href);
+          clearTimeout(timer);
+          ctl.signal.removeEventListener('abort', abort);
           if (ctl.signal.aborted) {
             throw cancelledError();
           }
-          if (attempt === 3) {
-            throw Error('Download failed (' + e.message + ')');
+          const error = stalled ? Error('no data for ' + Math.round(STALL / 1000) + ' s') : e;
+          // expired link: renew it, then go on (not counted as an attempt)
+          if ((e.status === 403 || e.status === 410) && await src.renew(href)) {
+            attempt -= 1;
+            continue;
           }
-          await sleep(1000 * attempt);
+          if (e.status === 403 || e.status === 410) {
+            throw Error('The download link has expired and could not be renewed' +
+              (src.failure ? ' (' + src.failure + ')' : '') + '; try again');
+          }
+          if (e.status && e.status !== 429 && e.status < 500) {
+            throw Error('Download failed (' + error.message + ')');
+          }
+          if (attempt >= ATTEMPTS) {
+            throw Error('Download failed after ' + ATTEMPTS + ' attempts (' + error.message + ')');
+          }
+          download.log('retry itag ' + format.itag + ' at ' + Math.round(range.start / 1048576) + ' MB: ' + error.message);
+          stat.retried.add(format.itag + ':' + range.start);
+          await sleep(download.BACKOFF * 2 ** (attempt - 1) + Math.floor(Math.random() * download.BACKOFF / 2));
         }
       }
     };
-    const blobs = new Array(urls.length);
-    await pool(urls.length, async i => {
-      blobs[i] = await one(urls[i]);
-      stat.partials.delete(key + urls[i]);
+    const blobs = new Array(ranges.length);
+    await pool(ranges.length, async i => {
+      blobs[i] = await one(ranges[i]);
       stat.current += 1;
       report(stat.current === stat.total);
     });
@@ -324,6 +397,73 @@ download.get = (request, prefs, progress = () => {}, signal) => {
     };
   };
 
+  // a file's current link. renew(failedHref) reads the link again from YouTube when the one that
+  // failed is still the current one (ranges failing together share one renewal), at most 3 times
+  const source = format => {
+    const src = {
+      format,
+      renewals: 0,
+      pending: null,
+      failure: '',
+      url(from, to) {
+        const u = new URL(src.format.url);
+        u.searchParams.set('range', from + '-' + to);
+        return u.href;
+      },
+      async renew(failedHref) {
+        if (typeof refresh !== 'function') {
+          return false;
+        }
+        // another range has renewed it meanwhile: just try again with the new link
+        const base = href => {
+          const u = new URL(href);
+          u.searchParams.delete('range');
+          return u.href;
+        };
+        if (!src.pending && base(failedHref) !== base(src.format.url)) {
+          return true;
+        }
+        if (!src.pending) {
+          if (src.renewals >= 3) {
+            src.failure = src.failure || 'renewed 3 times already';
+            return false;
+          }
+          src.renewals += 1;
+          src.pending = (async () => {
+            try {
+              const f = await refresh(src.format.itag);
+              if (!f || !f.url || Number(f.contentLength) !== Number(src.format.contentLength)) {
+                src.failure = 'YouTube no longer offers the same file';
+                download.log('link renewal itag ' + src.format.itag + ' failed: ' + src.failure);
+                return false;
+              }
+              src.format = Object.assign({}, src.format, {url: f.url});
+              download.log('link renewed itag ' + src.format.itag);
+              stat.renewals += 1;
+              if (f.availableAt && f.availableAt > Date.now()) {
+                await sleep(f.availableAt - Date.now());
+              }
+              return true;
+            }
+            catch (e) {
+              if (ctl.signal.aborted) {
+                throw cancelledError();
+              }
+              src.failure = e.message;
+              download.log('link renewal itag ' + src.format.itag + ' failed: ' + e.message);
+              return false;
+            }
+            finally {
+              src.pending = null;
+            }
+          })();
+        }
+        return src.pending;
+      }
+    };
+    return src;
+  };
+
   const file = async (format, name, ask) => {
     const filename = name
       .replace(/[`~!@#$%^&*()|+=?;:'",<>{}[\]\\/]/gi, '_')
@@ -332,11 +472,14 @@ download.get = (request, prefs, progress = () => {}, signal) => {
     let urls = format.url;
     const length = Number(format.contentLength);
     if (typeof urls === 'string' && /\.googlevideo\.com\//.test(urls) && length > 0) {
+      const src = source(format);
       urls = [];
       for (let start = 0; start < length; start += download.CHUNK) {
-        const u = new URL(format.url);
-        u.searchParams.set('range', start + '-' + (Math.min(start + download.CHUNK, length) - 1));
-        urls.push(u.href);
+        urls.push({
+          src,
+          start,
+          end: Math.min(start + download.CHUNK, length) - 1
+        });
       }
     }
     // register the ranges before any await, so video and audio are both counted from the start
@@ -389,6 +532,10 @@ download.get = (request, prefs, progress = () => {}, signal) => {
 
   return Promise.all(jobs).then(ds => {
     ds.noAudio = noAudio;
+    ds.trouble = {
+      parts: stat.retried.size,
+      renewals: stat.renewals
+    };
     return ds;
   }, async e => {
     // stop the other file, then remove whatever this job already saved

@@ -60,10 +60,26 @@ chrome.notifications.onClicked.addListener(id => {
 });
 chrome.notifications.onClosed.addListener(id => doneNotifications.delete(id));
 
-function notifyDone(jobId, result) {
+// Fix 2026, option "Also say what was retried" (Misc, off by default): one line added to the
+// download-complete notification, only if some parts had to be downloaded again or a link renewed
+function summary(prefs, trouble) {
+  if (!prefs.notifySummary || !trouble || (!trouble.parts && !trouble.renewals)) {
+    return '';
+  }
+  const said = [];
+  if (trouble.parts) {
+    said.push(chrome.i18n.getMessage(trouble.parts === 1 ? 'message_13' : 'message_14', [String(trouble.parts)]));
+  }
+  if (trouble.renewals) {
+    said.push(chrome.i18n.getMessage(trouble.renewals === 1 ? 'message_15' : 'message_16', [String(trouble.renewals)]));
+  }
+  return '\n' + said.join(', ');
+}
+function notifyDone(jobId, result, trouble) {
   chrome.storage.local.get({
     notification: true,
-    notifyDone: true
+    notifyDone: true,
+    notifySummary: false
   }, prefs => {
     if (!prefs.notification || !prefs.notifyDone || !result) {
       return;
@@ -75,7 +91,7 @@ function notifyDone(jobId, result) {
       type: 'basic',
       iconUrl: '/data/icons/48.png',
       title: locale.get('message_6'),
-      message: name + '\n' + result.detail + ' ' + locale.get('message_10'),
+      message: name + '\n' + result.detail + ' ' + locale.get('message_10') + summary(prefs, trouble),
       isClickable: true
     });
   });
@@ -163,6 +179,18 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
   else if (request.method === 'notify') {
     notify(request);
   }
+  // Fix 2026: "Copy diagnostics" in the options; events from the extractor in the popup/panel
+  else if (request.method === 'diag-log') {
+    download.log(String(request.text || '').slice(0, 300));
+  }
+  else if (request.method === 'diagnostics') {
+    response({
+      events: download.events.slice(),
+      ended: [...ended.values()].sort((a, b) => b.at - a.at).slice(0, 10).map(e =>
+        new Date(e.at).toISOString().slice(11, 19) + ' itag ' + e.itag + ' (' + (e.dash || 'single') + '): ' +
+        (e.cancelled ? 'cancelled' : e.error ? 'error: ' + e.error : e.warning ? 'warning: ' + e.warning : 'done'))
+    });
+  }
   else if (request.method === 'download') {
     const key = (request.videoId || '') + ':' + request.format.itag;
     if (jobs.has(key)) {
@@ -206,6 +234,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
       // the panel keeps the clicked item busy until this reply (Fix 2026)
       let finished = false;
       let result = null; // final file, for the "download complete" notification
+      let trouble = null; // parts retried and links renewed, for the optional summary
       const finish = (error, warning) => {
         if (finished) {
           return;
@@ -221,6 +250,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
           id: jobId,
           videoId: request.videoId,
           itag: request.format.itag,
+          dash: request.dash,
           error: error ? locale.get(error.message || String(error)) : '',
           warning: warning || '',
           cancelled,
@@ -240,7 +270,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         catch (e) {}
         // nothing to add after an error, a cancellation or a warning (already notified)
         if (!error && !cancelled && !warning) {
-          notifyDone(jobId, result);
+          notifyDone(jobId, result, trouble);
         }
       };
       const failed = e => {
@@ -272,7 +302,18 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         chrome.runtime.sendMessage(msg, () => chrome.runtime.lastError);
       };
 
-      download.get(request, prefs, progress, controller.signal).then(ds => {
+      // Fix 2026: YouTube's links expire after a few hours; during a long download an expired link
+      // is read again (one request for video and audio together) and the download goes on
+      let renewing = null;
+      const refresh = request.videoId && window.getFullInfo ? itag => {
+        if (!renewing) {
+          renewing = window.getFullInfo(request.videoId);
+          renewing.catch(() => {}).then(() => setTimeout(() => renewing = null, 10000));
+        }
+        return renewing.then(info => info.formats.find(f => f.itag === itag));
+      } : undefined;
+      download.get(request, prefs, progress, controller.signal, refresh).then(ds => {
+        trouble = ds.trouble;
         // files are saved: from here on (FFmpeg) the job cannot be cancelled
         if (jobs.has(key)) {
           jobs.get(key).state = 'finishing';

@@ -341,6 +341,9 @@
   "opt_515": {
     "message": "Notify when a download is complete (needs the option above; click the notification to show the file)"
   },
+  "opt_516": {
+    "message": "…and also say what had to be done again (parts retried, expired links renewed), only when it happened"
+  },
   "message_6": {
     "message": "Download complete"
   },
@@ -361,5 +364,59 @@
   },
   "message_12": {
     "message": "This live stream is still on air: it can be downloaded once it has ended."
+  },
+  "opt_diag": {
+    "message": "Copy diagnostics"
+  },
+  "opt_diag_report": {
+    "message": "Report a problem on GitHub"
+  },
+  "opt_diag_hint": {
+    "message": "Copies a short report for a bug report: version, Firefox and system, native client and FFmpeg status, settings, and the last downloads, retries and errors since Firefox started. No video titles or IDs, and your user folder is hidden in paths; read it before posting. Nothing is sent anywhere."
+  },
+  "opt_diag_show": {
+    "message": "What was copied"
+  },
+  "opt_diag_copied": {
+    "message": "Copied: paste it into your report"
+  },
+  "opt_diag_select": {
+    "message": "Could not copy: the text is selected below, press Ctrl+C (Cmd+C on Mac)"
+  },
+  "message_13": {
+    "message": "$COUNT$ part downloaded again",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "message_14": {
+    "message": "$COUNT$ parts downloaded again",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "message_15": {
+    "message": "expired link renewed",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "message_16": {
+    "message": "expired link renewed $COUNT$ times",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
   }
 }

@@ -444,6 +444,13 @@
           This setting only matters when you reopen the panel or popup during a download.</p>
       </details>
       <details>
+        <summary>A download failed or seems stuck.</summary>
+        <p>Parts that fail are tried again by themselves (up to 5 times, keeping what already arrived), a connection that stops sending data is restarted after 30 seconds,
+          and if YouTube's download link expires during a long download (they last a few hours) a new one is fetched and the download goes on.
+          If it still fails, the message says why. To report it, open the options, section 6, click <i>Copy diagnostics</i> and paste the text into a
+          <a href="https://github.com/noInk/YTVADFIX/issues">GitHub issue</a>: it holds versions, settings and the last errors, no video titles, and nothing is sent by itself.</p>
+      </details>
+      <details>
         <summary>Quick Download and "Download Panel" are greyed out.</summary>
         <p>They work on video pages only (<code>/watch</code>, <code>/shorts/</code>, <code>/live/</code>). On the YouTube home page, search results,
           channels or playlists, open a video first. The ⋯ icon on the Quick Download tile still opens its format and quality settings.</p>

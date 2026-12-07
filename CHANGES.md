@@ -9,6 +9,33 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.7.4 — December 2026
+
+- New option in 5 · Misc, off by default: "…and also say what had to be done again (parts
+  retried, expired links renewed), only when it happened". When on, the download-complete
+  notification gets one more line, e.g. "2 parts downloaded again, expired link renewed", but only
+  if something like that happened; otherwise the notification is unchanged. The details stay in
+  "Copy diagnostics".
+
+## 2026.12.7.3 — December 2026
+
+- Downloads cope with network trouble. A 10 MB range that fails is tried again up to 5 times
+  (after 1, 2, 4 and 8 seconds), and only for the bytes still missing; a connection that sends
+  nothing for 30 seconds is dropped and tried again (it used to hang for ever); 404 and other
+  client errors are not tried again.
+- Expired links: YouTube's download links last a few hours, so a long download could end with
+  "HTTP 403". The link is now read again from YouTube (one request for the video and the audio
+  together, at most 3 times per file) and the download goes on from where it was. If that is not
+  possible the error says so: "The download link has expired and could not be renewed (…)".
+  For this the YouTube extractor is also loaded in the background page.
+- Options, 6 · About this build: "Copy diagnostics" copies a short report for bug reports
+  (version, Firefox and system, native client and FFmpeg status, settings, changed FFmpeg
+  commands, the last downloads, retries, link renewals and extraction results since Firefox
+  started) and shows it below; no video titles or IDs, the user's folder name hidden in paths,
+  nothing sent anywhere. Next to it, "Report a problem on GitHub".
+- Repository: tests in `tests/` (Node.js, no dependencies) and a GitHub Actions workflow that
+  runs the AMO linter, the tests and builds the unsigned XPI on every push.
+
 ## 2026.12.7.2 — December 2026
 
 - Live stream on air at `/watch?v=…`: only Quick Download goes off ("Live now"); the Download Panel

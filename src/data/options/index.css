@@ -261,3 +261,20 @@ td.more details > span {
   font-size: 90%;
   opacity: 0.8;
 }
+
+/* "Copy diagnostics" (Fix 2026) */
+p.diag {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#diag-text {
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+  padding: 8px;
+  border: 1px solid var(--border, #ccc);
+  border-radius: 4px;
+}
