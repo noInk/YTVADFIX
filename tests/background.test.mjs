@@ -144,16 +144,27 @@ test('post processing never runs after a merge', async () => {
   assert.deepEqual(b.log.filter(l => /^(convert|merge)/.test(l)), ['merge Clip.mp4']);
 });
 
-for (const [name, url, live, expect] of [
-  ['/watch, live on air: panel opens (shows the error inside)', 'https://www.youtube.com/watch?v=LIVEvideo01', {videoId: 'LIVEvideo01', known: true, live: true}, 'inject panel.js'],
-  ['/live/, live on air: notification, no panel', 'https://www.youtube.com/live/LIVEvideo01', {videoId: 'LIVEvideo01', known: true, live: true}, 'notification: This live stream is still on air'],
-  ['/live/, ended stream: panel opens', 'https://www.youtube.com/live/LIVEvideo01', {videoId: 'LIVEvideo01', known: true, live: false}, 'inject panel.js'],
-  ['/live/, page does not answer: panel opens', 'https://www.youtube.com/live/LIVEvideo01', undefined, 'inject panel.js'],
-  ['/embed/: not a video page', 'https://www.youtube.com/embed/dQw4w9WgXcQ', undefined, 'notification: Open a YouTube video first'],
-  ['home page: not a video page', 'https://www.youtube.com/', undefined, 'notification: Open a YouTube video first']
+const onAir = async () => {
+  const e = new Error('This live stream is still on air: it can be downloaded once it has ended');
+  e.live = true;
+  throw e;
+};
+const ended = async () => ({formats: []});
+const LIVE = {videoId: 'LIVEvideo01', known: true, live: true};
+for (const [name, url, live, fullInfo, expect] of [
+  ['/watch, live on air: panel opens (shows the error inside)', 'https://www.youtube.com/watch?v=LIVEvideo01', LIVE, onAir, 'inject panel.js'],
+  ['/live/, live on air (YouTube confirms): notification, no panel', 'https://www.youtube.com/live/LIVEvideo01', LIVE, onAir, 'notification: This live stream is still on air'],
+  ['/live/, player still says live but the stream has ended: panel opens', 'https://www.youtube.com/live/LIVEvideo01', LIVE, ended, 'inject panel.js'],
+  ['/live/, player says live, YouTube cannot be asked: panel opens', 'https://www.youtube.com/live/LIVEvideo01', LIVE, async () => {
+    throw new Error('network');
+  }, 'inject panel.js'],
+  ['/live/, ended stream: panel opens', 'https://www.youtube.com/live/LIVEvideo01', {...LIVE, live: false}, onAir, 'inject panel.js'],
+  ['/live/, page does not answer: panel opens', 'https://www.youtube.com/live/LIVEvideo01', undefined, onAir, 'inject panel.js'],
+  ['/embed/: not a video page', 'https://www.youtube.com/embed/dQw4w9WgXcQ', undefined, undefined, 'notification: Open a YouTube video first'],
+  ['home page: not a video page', 'https://www.youtube.com/', undefined, undefined, 'notification: Open a YouTube video first']
 ]) {
   test('download panel: ' + name, async () => {
-    const b = background({live});
+    const b = background({live, fullInfo});
     await b.send({method: 'display-panel'}, {tab: {id: 7, url}});
     assert.ok(b.log.some(l => l.startsWith(expect)), b.log.join(' | '));
   });

@@ -276,7 +276,9 @@
     const details = pr.videoDetails || {};
     if (details.isLive || details.isLiveContent && !details.lengthSeconds) {
       // a stream still on air has no complete file yet; once it has ended it is an ordinary video
-      throw Error('This live stream is still on air: it can be downloaded once it has ended');
+      const e = Error('This live stream is still on air: it can be downloaded once it has ended');
+      e.live = true; // checked by the popup and the background (Fix 2026)
+      throw e;
     }
 
     const availableAt = Date.now() + waitSeconds(pr) * 1000;

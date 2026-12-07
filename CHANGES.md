@@ -9,6 +9,16 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.7.5 — December 2026
+
+- Live streams that have ended while the page stayed open: YouTube's player keeps saying "live"
+  until the page is reloaded, so the popup kept showing "Live now" (and at `/live/…` the Download
+  Panel stayed closed) although the video could already be downloaded. Now, when the player says
+  "live", the popup and the background ask YouTube once whether the stream is still on air: if it
+  has ended, or YouTube cannot be asked, Quick Download and the Download Panel are available as
+  usual. Only YouTube's "still on air" keeps them off. This one request is made only then (popup
+  opened, or Download Panel clicked, on a page whose player says "live").
+
 ## 2026.12.7.4 — December 2026
 
 - New option in 5 · Misc, off by default: "…and also say what had to be done again (parts

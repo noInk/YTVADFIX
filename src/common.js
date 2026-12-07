@@ -164,14 +164,16 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
           method: 'live-status'
         }, s => {
           chrome.runtime.lastError;
-          if (s && s.live && /^https?:\/\/[^/]+\/live\//.test(tabUrl || '')) {
-            notify({message: 'message_12'});
-            return;
-          }
-          chrome.tabs.executeScript(id, {
+          const open = () => chrome.tabs.executeScript(id, {
             'runAt': 'document_start',
             'file': '/data/inject/panel.js'
           });
+          if (!s || !s.live || !/^https?:\/\/[^/]+\/live\//.test(tabUrl || '') || !window.getFullInfo) {
+            return open();
+          }
+          // the player keeps saying "live" after the stream has ended (until the page is reloaded):
+          // only YouTube's answer keeps the panel closed
+          window.getFullInfo(s.videoId).then(open, e => e && e.live ? notify({message: 'message_12'}) : open());
         });
       }
     });

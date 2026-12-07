@@ -2,6 +2,15 @@
 'use strict';
 let tab;
 
+// loads the YouTube extractor once (Quick Download, and the check of a live stream that may have ended)
+let extractorReady;
+const extractor = () => extractorReady = extractorReady || (window.getFullInfo ? Promise.resolve() : new Promise((resolve, reject) => {
+  const s = document.getElementById('youtube');
+  s.onload = () => resolve();
+  s.onerror = () => reject(new Error('Cannot load the YouTube extractor'));
+  s.src = '/data/inject/youtbe-dl/youtube.js';
+}));
+
 function quickDownload() {
   return new Promise((resolve, reject) => {
     const next = () => window.getFullInfo(tab.url).then(info => chrome.storage.local.get({
@@ -95,14 +104,7 @@ function quickDownload() {
         reject(new Error('error_7'));
       }
     })).catch(reject);
-    if (window.dd) {
-      next();
-    }
-    else {
-      const s = document.getElementById('youtube');
-      s.onload = next;
-      s.src = '/data/inject/youtbe-dl/youtube.js';
-    }
+    extractor().then(next, reject);
   });
 }
 
@@ -348,14 +350,30 @@ chrome.tabs.query({
         return;
       }
       const onLivePage = /^\/live\//.test(new URL(tab.url).pathname);
+      const panel = document.querySelector('[data-cmd="display-panel"]');
+      const label = document.querySelector('[novideo=true]');
       div.dataset.cmd = 'no-video';
       div.title = locale.get(onLivePage ? 'pp_13' : 'pp_14');
-      document.querySelector('[novideo=true]').textContent = locale.get('pp_12');
+      label.textContent = locale.get('pp_12');
       document.body.dataset.live = true;
       if (onLivePage) {
-        document.querySelector('[data-cmd="display-panel"]').title = locale.get('pp_13');
+        panel.title = locale.get('pp_13');
         document.body.dataset.video = false;
       }
+      // the page's player keeps saying "live" after the stream has ended, until the page is reloaded:
+      // ask YouTube once (only now, only for a stream the player calls live); unless YouTube confirms it
+      // is still on air, both tiles come back
+      extractor().then(() => window.getFullInfo(tab.url)).then(() => false, e => Boolean(e && e.live)).then(onAir => {
+        if (onAir || div.dataset.cmd !== 'no-video') {
+          return;
+        }
+        div.dataset.cmd = 'quick-download';
+        div.title = '';
+        label.textContent = locale.get('pp_10');
+        panel.title = '';
+        document.body.dataset.live = false;
+        document.body.dataset.video = true;
+      });
     });
     if (videoId) {
       // status "tick": ask the background periodically while the popup is open
