@@ -49,6 +49,8 @@ scripts/build.sh  builds dist/ytvadfix-<version>-unsigned.xpi
 scripts/add-update.js  adds a signed release (with SHA-256) to updates.json
 tests/            Node.js tests (see tests/README.md)
 .github/workflows/ci.yml  lint + tests + unsigned XPI on every push
+.github/workflows/release.yml  on request: signed file in signed/ -> Release + updates.json
+signed/           drop zone for the file signed by AMO
 ```
 
 ## Build and release
@@ -66,7 +68,9 @@ Requirements: `node`, `zip` and `unzip`.
 3. Sign it on [addons.mozilla.org](https://addons.mozilla.org/developers/) → *Submit a New Version* →
    **On your own** (unlisted). When the version is approved, download the signed file
    (AMO may name it `<slug>-<version>.zip`; it is the XPI).
-4. Prepare the Release asset and `updates.json` from the signed file:
+4. **From the web interface:** upload the signed file into `signed/` and run the workflow
+   **Actions → Release signed XPI** (see `signed/README.md`): it does steps 4 to 6 below.
+   **Or by hand**, prepare the Release asset and `updates.json` from the signed file:
    ```sh
    node scripts/add-update.js path/to/signed-file.zip
    ```

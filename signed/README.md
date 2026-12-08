@@ -1,0 +1,13 @@
+# signed/
+
+Drop zone for the file signed by addons.mozilla.org, used by the **Release signed XPI** workflow
+(`.github/workflows/release.yml`). From the GitHub web interface:
+
+1. Here, **Add file → Upload files**: the signed file downloaded from AMO, as it is (any name,
+   `.xpi` or `.zip`). Optionally also `NOTES.md` with the release notes; without it the notes are
+   the version's section of `CHANGES.md`.
+2. **Actions → Release signed XPI → Run workflow** (on `main`).
+
+The workflow refuses unsigned files and other add-on IDs, creates the Release `v<version>` with
+`ytvadfix-<version>.xpi`, then commits `updates.json` with that file's SHA-256 and removes the
+uploaded files from this folder. If something is wrong it stops before publishing anything.
