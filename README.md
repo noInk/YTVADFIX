@@ -48,6 +48,7 @@ LICENSE           Mozilla Public License 1.1 (from the original extension)
 scripts/build.sh  builds dist/ytvadfix-<version>-unsigned.xpi
 scripts/add-update.js  adds a signed release (with SHA-256) to updates.json
 scripts/changes-section.sh  prints a version's section of CHANGES.md (the release notes)
+scripts/unwrap-md.sh  joins wrapped lines, as GitHub release notes show every line break
 tests/            Node.js tests (see tests/README.md)
 .github/workflows/ci.yml  lint + tests + CHANGES.md section + unsigned XPI on every push
 .github/workflows/release.yml  on request: signed file in signed/ -> Release + updates.json
