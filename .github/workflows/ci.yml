@@ -5,7 +5,12 @@ name: CI
 on:
   push:
     branches: [main]
+    # uploading the signed file (and NOTES.md) for "Release signed XPI" is not a code change
+    paths-ignore:
+      - 'signed/**'
   pull_request:
+    paths-ignore:
+      - 'signed/**'
   workflow_dispatch:
 
 permissions:
