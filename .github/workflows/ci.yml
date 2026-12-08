@@ -1,7 +1,7 @@
 # Checks every push and pull request: the same lint as addons.mozilla.org, the tests, and the
 # unsigned XPI as a downloadable artifact (sign it on AMO, see README "Build and release").
 name: CI
- 
+
 on:
   push:
     branches: [main]
@@ -12,10 +12,10 @@ on:
     paths-ignore:
       - 'signed/**'
   workflow_dispatch:
- 
+
 permissions:
   contents: read
- 
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -24,42 +24,24 @@ jobs:
       # v6: this repository uses SHA-256 commit IDs (64 characters); checkout v4 only creates
       # SHA-1 clones and fails with "couldn't find remote ref <64-character id>"
       - uses: actions/checkout@v6
- 
+
       # setup-node v5 and upload-artifact v6 run on Node.js 24 (v4 of both still targeted Node.js 20)
       - uses: actions/setup-node@v5
         with:
           node-version: 22
- 
+
       - name: Lint (addons-linter, as on addons.mozilla.org)
         run: npx --yes addons-linter@10 src --self-hosted --warnings-as-errors
- 
+
       - name: Tests
         run: node --test tests/*.test.mjs
- 
-      - name: Build the unsigned XPIs (self-distributed and for an AMO listing)
-        run: |
-          sh scripts/build.sh
-          sh scripts/build.sh --listed
- 
-      - name: Lint the listing build as AMO does for the add-ons it hosts (no update_url)
-        run: npx --yes addons-linter@10 dist/*-listed-unsigned.xpi --warnings-as-errors
- 
-      # two artifacts, so the listing build is visible by its name on the run page
-      - name: Keep the self-distributed XPI
-        uses: actions/upload-artifact@v6
+
+      - name: Build the unsigned XPI (self-distributed, updates from GitHub)
+        run: sh scripts/build.sh
+
+      - uses: actions/upload-artifact@v6
         with:
           name: ytvadfix-unsigned-xpi
-          path: |
-            dist/*-unsigned.xpi
-            !dist/*-listed-unsigned.xpi
+          path: dist/*-unsigned.xpi
           if-no-files-found: error
           retention-days: 30
- 
-      - name: Keep the XPI for an AMO listing (no update_url)
-        uses: actions/upload-artifact@v6
-        with:
-          name: ytvadfix-listed-unsigned-xpi
-          path: dist/*-listed-unsigned.xpi
-          if-no-files-found: error
-          retention-days: 30
- 
