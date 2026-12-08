@@ -132,10 +132,10 @@
     "message": "Allow extension to issue desktop notifications"
   },
   "opt_512": {
-    "message": "Open FAQs page on updates"
+    "message": "Open this build's page after an update, with a link to the changes (at most every 45 days)"
   },
   "opt_ffmpeg": {
-    "message": "It is recommended to manually install the latest version of FFmpeg from https://www.ffmpeg.org/download.html and insert the executable path here"
+    "message": "The extension does not download FFmpeg. \"How to install FFmpeg\" opens ffmpeg.org's download page: choose a build for your system there and install it following its distributor's instructions, then click \"Find FFmpeg\" or enter its path above."
   },
   "error_1": {
     "message": "Your OS is not yet supported"
@@ -344,6 +344,15 @@
   "opt_516": {
     "message": "…and also say what had to be done again (parts retried, expired links renewed), only when it happened"
   },
+  "opt_517": {
+    "message": "Reset all settings to their defaults (FFmpeg path and commands included); the native client and FFmpeg are then checked again"
+  },
+  "opt_517_button": {
+    "message": "Reset…"
+  },
+  "opt_517_confirm": {
+    "message": "Reset all settings of this extension to their defaults? The FFmpeg path, your FFmpeg commands and all options will be cleared. Downloaded files are not touched."
+  },
   "message_6": {
     "message": "Download complete"
   },
@@ -421,5 +430,23 @@
   },
   "badge_finishing": {
     "message": "merging or saving…"
+  },
+  "opt_ff_howto": {
+    "message": "How to install FFmpeg"
+  },
+  "opt_ff_find": {
+    "message": "Find FFmpeg"
+  },
+  "opt_ff_finding": {
+    "message": "Looking for FFmpeg…"
+  },
+  "opt_ff_notfound": {
+    "message": "Not found in the usual places: install it (How to install FFmpeg), or paste its path below"
+  },
+  "opt_recheck": {
+    "message": "Check again"
+  },
+  "opt_ff_update": {
+    "message": "FFmpeg is set up. Click to open ffmpeg.org's download page, e.g. to get a newer build"
   }
 }

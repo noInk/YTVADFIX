@@ -9,6 +9,40 @@ that the license asks for (MPL 1.1, section 3.3).
 This build is for personal use and is not distributed publicly. It uses its own add-on ID
 `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
 
+## 2026.12.8.1 — December 2026
+
+- FFmpeg is no longer downloaded by the extension. "Install FFmpeg" fetched a 2020 build
+  (FFmpeg 4.3.1, github.com/inbasic/ffmpeg) that is no longer maintained. In its place:
+  - "How to install FFmpeg" opens FFmpeg's own download page, https://ffmpeg.org/download.html,
+    which lists the builds for each system: install one following its distributor's instructions;
+  - "Find FFmpeg" looks for it, through the native client, where those put it (e.g.
+    `%LOCALAPPDATA%\Microsoft\WinGet\Links`, `/opt/homebrew/bin`, `/usr/bin`) and then on the
+    system PATH; the first one that runs as FFmpeg fills the path and is saved. Nothing is
+    downloaded or changed on the computer.
+  - once the path works, "How to install FFmpeg" reads "Installed" (still opening ffmpeg.org, e.g.
+    for a newer build) and "Find FFmpeg" is hidden, as with the native client's button.
+- Options: the native client and FFmpeg checks are remembered (in the add-on's storage). A check
+  that passed is shown at once when the options open, without asking the native client again; it
+  is repeated only with another FFmpeg path, "Find FFmpeg", the new "Check again" link (under the
+  FFmpeg row), "Reset" (below), or after a merge or conversion failed. A check that did not pass is repeated whenever it is shown, as it may
+  have been fixed.
+- Options, 5 · Misc: "Reset…" puts every setting back to its default (FFmpeg path and FFmpeg
+  commands included) and forgets the remembered checks, after a confirmation; downloaded files are
+  not touched. The option "Open this build's page after an update" is shown again (it was hidden
+  while the original FAQ page was disabled).
+- The project page's welcome line after installing now points to the FFmpeg setup and the FAQ.
+
+## 2026.12.8 — December 2026
+
+- The project page (https://noink.github.io/YTVADFIX/extractor.html) opens after installing, with
+  a welcome line and the FFmpeg setup, and after an update with a link to the changes: in the
+  background, at most every 45 days, and only with "Open this build's page after an update" on
+  (5 · Misc). This was switched off until the page existed. The original developer's page is
+  never opened.
+- Repository: `sh scripts/build.sh --listed` builds the same extension without `update_url`, for a
+  listing on addons.mozilla.org (AMO refuses `update_url` for the add-ons it hosts and delivers
+  their updates itself). The CI builds both and lints the listing build as AMO does.
+
 ## 2026.12.7.9 — December 2026
 
 - Options and native-client setup pages: checkboxes and radio buttons in the orange of the popup

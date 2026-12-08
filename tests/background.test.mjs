@@ -11,6 +11,12 @@ import {context, messages, SRC} from './lib.mjs';
 const LOCALE = fs.readFileSync(path.join(SRC, 'data/locale.js'), 'utf8')
   .replace(/document\.addEventListener\('DOMContentLoaded'[\s\S]*?\n\}\);\n/, '');
 const COMMON = fs.readFileSync(path.join(SRC, 'common.js'), 'utf8');
+// the real version and project page from src/manifest.json; as "previous version", the first one
+// uploaded to AMO
+const MANIFEST = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
+const VERSION = MANIFEST.version;
+const PAGE = MANIFEST.homepage_url;
+const PREVIOUS = '2026.12.5';
 
 // chrome.i18n.getMessage, with named placeholders and $1 substitutions like Firefox
 const i18n = (k, subs) => {
@@ -30,11 +36,12 @@ function background({prefs = {}, files = [], live, fullInfo, slow = 0} = {}) {
   const g = context();
   g.chrome = {
     i18n: {getMessage: i18n},
-    runtime: {lastError: null, onMessage: {addListener: f => listener = f}, onInstalled: ev(),
+    runtime: {lastError: null, onMessage: {addListener: f => listener = f}, onInstalled: {addListener: f => g.onInstalled = f},
       getManifest: () => ({version: 'test', homepage_url: 'https://example.invalid/'}),
       sendMessage: (m, cb) => cb && cb(), openOptionsPage: noop},
     webRequest: {onBeforeSendHeaders: ev()},
-    storage: {local: {get: (d, cb) => setTimeout(() => cb(Object.assign({}, d, prefs))), set: noop}, onChanged: ev()},
+    storage: {local: {get: (d, cb) => setTimeout(() => cb(Object.assign({}, d, prefs))), set: noop,
+      remove: k => log.push('storage remove ' + k)}, onChanged: ev()},
     tabs: {
       sendMessage: (id, m, cb) => setTimeout(() => {
         if (m.method === 'live-status' && live !== undefined) {
@@ -48,7 +55,7 @@ function background({prefs = {}, files = [], live, fullInfo, slow = 0} = {}) {
         log.push(o.file ? 'inject ' + o.file.split('/').pop() : 'check panel');
         cb && cb([false]);
       },
-      create: noop
+      create: o => log.push('tab ' + o.url + (o.active ? ' (active)' : ' (background)'))
     },
     notifications: {create: (...a) => log.push('notification: ' + (a.find(x => x && typeof x === 'object') || {}).message),
       clear: noop, onClicked: ev(), onClosed: ev()},
@@ -60,7 +67,7 @@ function background({prefs = {}, files = [], live, fullInfo, slow = 0} = {}) {
       setTitle: o => g.title = o.title
     }
   };
-  g.chrome.runtime.getManifest = () => ({version: 'test', name: 'YTVADFIX', homepage_url: 'https://example.invalid/'});
+  g.chrome.runtime.getManifest = () => ({version: VERSION, name: 'YTVADFIX', homepage_url: PAGE});
   g.ffmpeg = {
     parent: p => p.split('/').slice(0, -1).join('/'),
     extract: p => {
@@ -260,4 +267,39 @@ test('the badge shows "!" after an error and nothing after a cancel', async () =
     await b.send({method: 'download', videoId: 'dQw4w9WgXcQ', filename: 'Clip', formats: [], format: V(), dash: 'v'});
     assert.equal(b.log.filter(l => l.startsWith('badge')).at(-1), expect, outcome + ': ' + b.log.join(' | '));
   }
+});
+
+for (const [name, details, prefs, expect] of [
+  ['install: the project page opens with the setup banner', {reason: 'install'}, {},
+    `tab ${PAGE}?version=${VERSION}&type=install (active)`],
+  ['update: the page opens in the background, with the previous version', {reason: 'update', previousVersion: PREVIOUS}, {},
+    `tab ${PAGE}?version=${VERSION}&p=${PREVIOUS}&type=update (background)`],
+  ['update with the option off: nothing opens', {reason: 'update', previousVersion: PREVIOUS}, {faqs: false}, null],
+  ['update less than 45 days after the last page: nothing opens', {reason: 'update', previousVersion: PREVIOUS}, {'last-update': Date.now() - 86400000}, null],
+  ['reload of the same version (e.g. about:debugging): nothing opens', {reason: 'update', previousVersion: VERSION}, {}, null],
+  ['Firefox update (no new version): nothing opens', {reason: 'browser_update'}, {}, null]
+]) {
+  test('project page after ' + name, async () => {
+    const b = background({prefs});
+    b.g.onInstalled(details);
+    await new Promise(r => setTimeout(r, 30));
+    const tabs = b.log.filter(l => l.startsWith('tab '));
+    assert.deepEqual(tabs, expect ? [expect] : []);
+  });
+}
+
+test('a failed merge makes the options check FFmpeg again; a failed download does not', async () => {
+  const b = background({prefs: FFMPEG, files: parts('mp4', 'mp4')});
+  b.g.ffmpeg.convert = async () => {
+    throw new Error('FFmpeg could not be started');
+  };
+  await download(b, {format: V(), dash: 'v'});
+  assert.ok(b.log.includes('storage remove setupCheck'), b.log.join(' | '));
+
+  const c = background({prefs: FFMPEG});
+  c.g.download.get = async () => {
+    throw new Error('Download failed (HTTP 404)');
+  };
+  await download(c, {format: V(), dash: 'v'});
+  assert.ok(!c.log.includes('storage remove setupCheck'), c.log.join(' | '));
 });

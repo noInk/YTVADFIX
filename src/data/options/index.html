@@ -36,7 +36,11 @@
       </tr>
       <tr>
         <td data-i18n="opt_l12"></td>
-        <td><input type="button" data-mtd="value" data-i18n="opt_017" data-cmd="download-ffmpeg"> <span id="ffmpeg-status" class="check" aria-live="polite"></span></td>
+        <td><input type="button" data-mtd="value" data-i18n="opt_ff_howto" data-cmd="ffmpeg-howto"> <input type="button" data-mtd="value" data-i18n="opt_ff_find" data-cmd="find-ffmpeg"> <span id="ffmpeg-status" class="check" aria-live="polite"></span></td>
+      </tr>
+      <tr>
+        <td></td>
+        <td class="recheck"><a href="#" id="recheck" data-i18n="opt_recheck"></a></td>
       </tr>
       <tr>
         <td data-i18n="opt_l13"></td>
@@ -260,12 +264,18 @@
           </select>
         </td>
       </tr>
-      <!-- Fix 2026: the FAQ page belongs to the original release and is never opened by this build -->
-      <tr hidden>
+      <!-- Fix 2026: this build's own page (homepage_url), not the original FAQ page -->
+      <tr>
         <td>
           <label data-i18n="opt_512" for="faqs"></label>
         </td>
         <td><input type="checkbox" id="faqs"></td>
+      </tr>
+      <tr>
+        <td>
+          <label data-i18n="opt_517" for="reset-all"></label>
+        </td>
+        <td><input type="button" id="reset-all" data-mtd="value" data-i18n="opt_517_button"></td>
       </tr>
     </table>
   </fieldset>
@@ -298,7 +308,6 @@
   </div>
 
   <script src="/native.js"></script>
-  <script src="/download.js"></script>
   <script src="index.js"></script>
   <script src="ffmpeg.js"></script>
   <script src="layout.js"></script>

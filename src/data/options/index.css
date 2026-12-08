@@ -278,3 +278,10 @@ p.diag {
   border: 1px solid var(--border, #ccc);
   border-radius: 4px;
 }
+
+/* "Check again", under the FFmpeg row, at the right like the status lines (Fix 2026) */
+td.recheck {
+  text-align: right;
+  padding-top: 0;
+  font-size: 90%;
+}

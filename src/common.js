@@ -346,6 +346,11 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         if (!e || !e.cancelled) {
           notify(e);
         }
+        // failed while merging or converting: the options page checks FFmpeg and the native client
+        // again next time instead of showing their last results (Fix 2026)
+        if (jobs.has(key) && jobs.get(key).state === 'finishing' && !(e && e.cancelled)) {
+          chrome.storage.local.remove('setupCheck');
+        }
         finish(e);
       };
 
@@ -566,11 +571,9 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
       'faqs': true,
       'last-update': 0
     }, prefs => {
-      // Fix 2026: the install/update page is disabled until this build's own page
-      // (homepage_url, GitHub Pages) exists; set IS_FIX_BUILD to false to re-enable it.
-      const IS_FIX_BUILD = true;
-      if (IS_FIX_BUILD === false &&
-        (reason === 'install' || (prefs.faqs && reason === 'update'))) {
+      // this build's own page (homepage_url, GitHub Pages): after installing it says how to set up
+      // FFmpeg; after an update (option "faqs", at most every 45 days) it links to the changes
+      if (reason === 'install' || (prefs.faqs && reason === 'update')) {
         const doUpdate = (Date.now() - prefs['last-update']) / 1000 / 60 / 60 / 24 > 45;
         if (doUpdate && previousVersion !== version) {
           chrome.tabs.create({

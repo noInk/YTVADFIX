@@ -82,6 +82,14 @@ Requirements: `node`, `zip` and `unzip`.
 6. Only after the Release is published, commit and push `updates.json`.
    Firefox installs only versions that are in `updates.json` **and** signed by Mozilla.
 
+### A listing on addons.mozilla.org
+
+`sh scripts/build.sh --listed` builds `dist/ytvadfix-<version>-listed-unsigned.xpi`: the same
+extension without `update_url`, which AMO refuses for the add-ons it hosts (it delivers their
+updates itself). Upload it on AMO with **On this site** (listed) under the same add-on: the
+same ID can have listed and self-distributed versions, each with its own version number.
+The CI builds it and lints it as AMO does (without `--self-hosted`).
+
 The repository must be **public** for `updates.json` (raw.githubusercontent.com) and GitHub Pages to work.
 
 ### GitHub Pages
