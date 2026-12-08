@@ -50,6 +50,7 @@ scripts/add-update.js  adds a signed release (with SHA-256) to updates.json
 tests/            Node.js tests (see tests/README.md)
 .github/workflows/ci.yml  lint + tests + unsigned XPI on every push
 .github/workflows/release.yml  on request: signed file in signed/ -> Release + updates.json
+.github/workflows/amo-listed.yml  on request: XPI for an AMO listing (no update_url, bare date)
 signed/           drop zone for the file signed by AMO
 ```
 
@@ -57,8 +58,9 @@ signed/           drop zone for the file signed by AMO
 
 Requirements: `node`, `zip` and `unzip`.
 
-1. Set the new version in `src/manifest.json`, date-based: `YYYY.M.D` (e.g. `2026.12.18`),
-   add a fourth number for a second release on the same day (`2026.12.18.1`).
+1. Set the new version in `src/manifest.json`, date-based with a fourth number:
+   `YYYY.M.D.N` (e.g. `2026.12.18.1`, then `2026.12.18.2` for a second release that day).
+   The bare date (`2026.12.18`) is kept for the AMO listing.
    Add a section to `CHANGES.md`.
 2. Build and check:
    ```sh
@@ -84,18 +86,16 @@ Requirements: `node`, `zip` and `unzip`.
 
 ### A listing on addons.mozilla.org
 
-`sh scripts/build.sh --listed` builds `dist/ytvadfix-<version>-listed-unsigned.xpi`: the same
-extension without `update_url`, which AMO refuses for the add-ons it hosts (it delivers their
-updates itself). Upload it on AMO with **On this site** (listed) under the same add-on: the
-same ID can have listed and self-distributed versions, each with its own version number.
-The CI builds it and lints it as AMO does (without `--self-hosted`).
-
-The repository must be **public** for `updates.json` (raw.githubusercontent.com) and GitHub Pages to work.
-
-### GitHub Pages
-
-Settings → Pages → *Deploy from a branch* → `main` / `docs`. The page is then served at
-`https://noink.github.io/YTVADFIX/extractor.html`, the extension's `homepage_url`.
+GitHub releases come first. For a listing, run **Actions → AMO listing build** (on request only)
+or `sh scripts/build.sh --listed`: it builds `dist/ytvadfix-<date>-listed-unsigned.xpi` from the
+same code, without `update_url` (AMO refuses it for the add-ons it hosts and delivers their
+updates itself) and with the **bare date** of the GitHub version (`2026.12.8.1` → `2026.12.8`).
+AMO wants every version to be unique across its two channels: GitHub always has four numbers,
+the listing three, so they never clash. Upload it on AMO with **On this site** under the same
+add-on. Each date can be listed once; for a second listing built from the same day's code,
+give another date in the workflow's field (or `LISTED_VERSION=YYYY.M.D`).
+`scripts/add-update.js` refuses a bare-date version or a file without `update_url`, so the
+listing build cannot end up in a GitHub release by mistake.
 
 ## Development
 

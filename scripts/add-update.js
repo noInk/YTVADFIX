@@ -5,7 +5,8 @@
  * Usage:  node scripts/add-update.js <signed file downloaded from AMO (.xpi or .zip)>
  *
  * It checks that the file is signed by Mozilla (META-INF/mozilla.rsa) and that its add-on ID is
- * this project's, reads the version from its manifest, copies it to dist/ytvadfix-<version>.xpi
+ * this project's, that it is a GitHub build (version YYYY.M.D.N, with update_url), reads the
+ * version from its manifest, copies it to dist/ytvadfix-<version>.xpi
  * (the name the Release asset must have) and writes/updates the entry for that version in
  * updates.json. Firefox downloads the update from the GitHub Release and refuses it if its
  * SHA-256 does not match, so run this on the exact file you attach to the Release.
@@ -42,6 +43,16 @@ if (id !== ID) {
   process.exit(1);
 }
 const version = manifest.version;
+// GitHub releases use four numbers (YYYY.M.D.N); the bare date belongs to the AMO listing, and a
+// file without update_url is the listing build, which would never get updates from GitHub
+if (!/^\d+\.\d+\.\d+\.\d+$/.test(version)) {
+  console.error(`Version ${version} has no fourth number: GitHub releases use YYYY.M.D.N, the bare date is kept for the AMO listing.`);
+  process.exit(1);
+}
+if (!manifest.browser_specific_settings.gecko.update_url) {
+  console.error('This file has no update_url: it is the AMO listing build, not the GitHub one.');
+  process.exit(1);
+}
 
 // the asset to attach to the Release
 const name = `ytvadfix-${version}.xpi`;

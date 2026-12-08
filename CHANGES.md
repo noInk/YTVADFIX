@@ -39,9 +39,11 @@ This build is for personal use and is not distributed publicly. It uses its own 
   background, at most every 45 days, and only with "Open this build's page after an update" on
   (5 · Misc). This was switched off until the page existed. The original developer's page is
   never opened.
-- Repository: `sh scripts/build.sh --listed` builds the same extension without `update_url`, for a
-  listing on addons.mozilla.org (AMO refuses `update_url` for the add-ons it hosts and delivers
-  their updates itself). The CI builds both and lints the listing build as AMO does.
+- Repository: `sh scripts/build.sh --listed` and the workflow "AMO listing build" (on request
+  only) build the same extension without `update_url`, for a listing on addons.mozilla.org (AMO
+  refuses `update_url` for the add-ons it hosts and delivers their updates itself), with the bare
+  date as its version (`2026.12.8`); GitHub releases keep four numbers (`2026.12.8.1`). The
+  automatic CI builds only the GitHub version.
 
 ## 2026.12.7.9 — December 2026
 

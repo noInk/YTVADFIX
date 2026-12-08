@@ -343,14 +343,24 @@
 ]</code></pre>
           Re-installing the native client rewrites this file, so add the ID again afterwards. Then click <i>Check Connection</i> on the setup page;
           when you go back to the options tab, the line next to <i>Install native client</i> updates by itself.</li>
-        <li><b>FFmpeg.</b> Click <i>Install FFmpeg</i> in the same step, or install it yourself from
-          <a href="https://ffmpeg.org/download.html">ffmpeg.org</a>. Then enter the full path to the <b>executable file</b>, not its folder,
+        <li><b>FFmpeg.</b> Install it from one of the builds listed on ffmpeg.org (<a href="#install-ffmpeg">see below</a>), then click <i>Find FFmpeg</i> in the same step:
+          it looks where the usual ways of installing it put the program, and on your system's PATH, and fills in the path.
+          Or enter the full path to the <b>executable file</b> yourself, not its folder,
           e.g. <code>C:\ffmpeg\bin\ffmpeg.exe</code>, <code>/usr/bin/ffmpeg</code> or <code>/opt/homebrew/bin/ffmpeg</code>,
           and click <i>Save</i> (a path copied with Windows' "Copy as path", quotes included, is fine).
-          The extension then runs <code>ffmpeg -version</code> through the native client: <i>Install FFmpeg</i> turns into
-          <i>Installed</i> and the line next to it shows the version, e.g. <span class="ok">✓ FFmpeg 7.1.1 found</span>
+          The extension then runs <code>ffmpeg -version</code> through the native client: <i>How to install FFmpeg</i> turns into <i>Installed</i>,
+          <i>Find FFmpeg</i> is no longer needed and disappears, and the line next to them shows the version,
+          e.g. <span class="ok">✓ FFmpeg 7.1.1 found</span>
           (or the build date, e.g. <span class="ok">✓ FFmpeg 2026-12-03 found</span>, for the git builds from gyan.dev).</li>
       </ol>
+      <h3 id="install-ffmpeg">Installing FFmpeg</h3>
+      <p>The extension does not download FFmpeg. The FFmpeg project publishes only source code, and its
+        <a href="https://ffmpeg.org/download.html">download page</a> (opened by the <i>How to install FFmpeg</i> button)
+        lists the ready-made builds made by others for Windows, macOS and Linux.
+        Choose one there for your system and install it following its distributor's instructions.</p>
+      <p>Then click <i>Find FFmpeg</i>: it looks where the usual ways of installing it put the program (for example <code>C:\ffmpeg\bin</code>,
+        winget's, scoop's and Chocolatey's folders on Windows, <code>/opt/homebrew/bin</code> and <code>/usr/local/bin</code> on macOS,
+        <code>/usr/bin</code> on Linux) and on your system's PATH. If it is somewhere else, enter the path to the executable file yourself.</p>
       <h3>What the lines next to the buttons mean</h3>
       <table>
         <tr><th>Message</th><th>What to do</th></tr>
@@ -419,7 +429,7 @@
       </details>
       <details>
         <summary>Merging or conversion fails with a native client error.</summary>
-        <p>Open the options and look at the lines next to <i>Install native client</i> and <i>Install FFmpeg</i>: both should start with ✓
+        <p>Open the options and look at the lines next to <i>Install native client</i> and <i>Find FFmpeg</i>: both should start with ✓
           (see <a href="#ffmpeg">what the messages mean</a>). Usually the native client is missing, or this build's ID is not in its <code>allowed_extensions</code> list:
           add it and restart Firefox. The <i>Check Connection</i> button on the setup page shows Firefox's exact error.</p>
       </details>
@@ -535,9 +545,21 @@
       var version = (q.get('version') || '').replace(/[^\w.\-]/g, '');
       if (type === 'install' || type === 'update') {
         var el = document.getElementById('welcome');
+        var link = function (href, text) {
+          var a = document.createElement('a');
+          a.href = href;
+          a.textContent = text;
+          return a;
+        };
         el.textContent = type === 'install' ?
-          'Thanks for installing version ' + version + '! Set up FFmpeg below to merge and convert.' :
+          'Thanks for installing version ' + version + '! Have a look at this page: ' :
           'Updated to version ' + version + '. ';
+        if (type === 'install') {
+          el.appendChild(link('#ffmpeg', 'merging and conversion with FFmpeg'));
+          el.appendChild(document.createTextNode(' and the '));
+          el.appendChild(link('#faq', 'questions and answers'));
+          el.appendChild(document.createTextNode('.'));
+        }
         if (type === 'update') {
           var a = document.createElement('a');
           a.href = 'https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md';
