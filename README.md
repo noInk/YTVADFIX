@@ -59,8 +59,8 @@ signed/           drop zone for the file signed by AMO
 Requirements: `node`, `zip` and `unzip`.
 
 1. Set the new version in `src/manifest.json`, date-based with a fourth number:
-   `YYYY.M.D.N` (e.g. `2026.12.18.1`, then `2026.12.18.2` for a second release that day).
-   The bare date (`2026.12.18`) is kept for the AMO listing.
+   `YYYY.M.D.N` (e.g. `2026.12.8.1`, then `2026.12.8.2` for a second release that day).
+   The bare date (`2026.12.8`) is kept for the AMO listing.
    Add a section to `CHANGES.md`.
 2. Build and check:
    ```sh
