@@ -74,12 +74,11 @@ jobs:
           if [ -f signed/NOTES.md ]; then
             cp signed/NOTES.md notes.md
           else
-            # the version's section of CHANGES.md, without its heading
-            awk -v v="$V" '
-              index($0, "## " v " ") == 1 || $0 == "## " v { on = 1; next }
-              on && /^## / { exit }
-              on { print }
-            ' CHANGES.md > notes.md
+            # the version's section of CHANGES.md, without its heading; stops if it is missing
+            sh scripts/changes-section.sh "$V" > notes.md || {
+              echo "::error::CHANGES.md has no section for $V: add it (or upload signed/NOTES.md) and run again."
+              exit 1
+            }
             printf '\nInstall: download `ytvadfix-%s.xpi` below and open it in Firefox. Full history: [CHANGES.md](https://github.com/%s/blob/main/CHANGES.md).\n' "$V" "$GITHUB_REPOSITORY" >> notes.md
           fi
           printf '\nSHA-256 of `ytvadfix-%s.xpi`: `%s`\n' "$V" "$HASH" >> notes.md

@@ -36,6 +36,9 @@ jobs:
       - name: Tests
         run: node --test tests/*.test.mjs
 
+      - name: CHANGES.md has a section for this version (it becomes the release notes)
+        run: sh scripts/changes-section.sh "$(node -p 'require("./src/manifest.json").version')" > /dev/null
+
       - name: Build the unsigned XPI (self-distributed, updates from GitHub)
         run: sh scripts/build.sh
 
