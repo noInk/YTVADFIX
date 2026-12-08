@@ -1,0 +1,103 @@
+# Publishes a version signed by addons.mozilla.org, on request, from the web interface only:
+#   1. upload the signed file from AMO into the "signed" folder (Add file → Upload files);
+#      optionally also signed/NOTES.md with the release notes;
+#   2. Actions → "Release signed XPI" → Run workflow.
+# The workflow checks the signature and the add-on ID (scripts/add-update.js), creates the GitHub
+# Release v<version> with ytvadfix-<version>.xpi attached, and only then commits updates.json
+# (with the SHA-256 of that exact file) and removes the uploaded files from signed/.
+name: Release signed XPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: 'Name of the signed file in signed/ (leave empty if it is the only one)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_FILE: ${{ inputs.file }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Find the signed file
+        id: find
+        run: |
+          shopt -s nullglob
+          if [ -n "$INPUT_FILE" ]; then
+            f="signed/$(basename -- "$INPUT_FILE")"
+          else
+            files=(signed/*.xpi signed/*.zip)
+            if [ ${#files[@]} -ne 1 ]; then
+              echo "::error::Upload exactly one signed file (.xpi or .zip) into signed/, or give its name (found ${#files[@]})."
+              exit 1
+            fi
+            f="${files[0]}"
+          fi
+          [ -f "$f" ] || { echo "::error::$f not found in the repository."; exit 1; }
+          echo "file=$f" >> "$GITHUB_OUTPUT"
+
+      - name: Check the signature, prepare the asset and updates.json
+        id: add
+        env:
+          FILE: ${{ steps.find.outputs.file }}
+        run: |
+          node scripts/add-update.js "$FILE"
+          v=$(unzip -p "$FILE" manifest.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))')
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "::error::Release v$v exists already. Delete it on GitHub first if you mean to replace it."
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "hash=$(sha256sum "dist/ytvadfix-$v.xpi" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Release notes
+        env:
+          V: ${{ steps.add.outputs.version }}
+          HASH: ${{ steps.add.outputs.hash }}
+        run: |
+          if [ -f signed/NOTES.md ]; then
+            cp signed/NOTES.md notes.md
+          else
+            # the version's section of CHANGES.md, without its heading
+            awk -v v="$V" '
+              index($0, "## " v " ") == 1 || $0 == "## " v { on = 1; next }
+              on && /^## / { exit }
+              on { print }
+            ' CHANGES.md > notes.md
+            printf '\nInstall: download `ytvadfix-%s.xpi` below and open it in Firefox. Full history: [CHANGES.md](https://github.com/%s/blob/main/CHANGES.md).\n' "$V" "$GITHUB_REPOSITORY" >> notes.md
+          fi
+          printf '\nSHA-256 of `ytvadfix-%s.xpi`: `%s`\n' "$V" "$HASH" >> notes.md
+          cat notes.md
+
+      - name: Create the GitHub Release
+        env:
+          V: ${{ steps.add.outputs.version }}
+        run: |
+          gh release create "v$V" "dist/ytvadfix-$V.xpi" --title "$V" --notes-file notes.md --target "$GITHUB_SHA" --latest
+
+      - name: Commit updates.json, clear signed/
+        env:
+          V: ${{ steps.add.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add updates.json
+          git rm -q --ignore-unmatch signed/*.xpi signed/*.zip signed/NOTES.md
+          git commit -m "Release $V: updates.json (update_hash), signed file moved to the Release"
+          git push origin HEAD:main
