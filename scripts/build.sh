@@ -1,18 +1,35 @@
 #!/usr/bin/env sh
 # Builds the unsigned XPI from src/ (plus CHANGES.md, required by the MPL) into dist/.
-# Usage: ./scripts/build.sh          -> dist/ytvadfix-<version>-unsigned.xpi
-# Then sign it on addons.mozilla.org ("On your own" / unlisted) and publish the signed file
-# as a GitHub Release asset named ytvadfix-<version>.xpi (see README).
+#   sh scripts/build.sh           -> dist/ytvadfix-<version>-unsigned.xpi
+#        self-distributed: updates from updates.json on GitHub (update_url); sign it on AMO
+#        "On your own" and publish it with the "Release signed XPI" workflow (see README)
+#   sh scripts/build.sh --listed  -> dist/ytvadfix-<version>-listed-unsigned.xpi
+#        for a listing on addons.mozilla.org: the same files without update_url (AMO refuses it
+#        for the add-ons it hosts, and delivers the updates itself); upload it "On this site"
 set -eu
 cd "$(dirname "$0")/.."
 VERSION=$(node -p "require('./src/manifest.json').version")
-OUT="dist/ytvadfix-$VERSION-unsigned.xpi"
+LISTED=no
+[ "${1:-}" = "--listed" ] && LISTED=yes
+if [ "$LISTED" = yes ]; then
+  OUT="dist/ytvadfix-$VERSION-listed-unsigned.xpi"
+else
+  OUT="dist/ytvadfix-$VERSION-unsigned.xpi"
+fi
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p dist
 cp -R src/. "$TMP/"
 cp CHANGES.md "$TMP/"
+if [ "$LISTED" = yes ]; then
+  node -e '
+    const fs = require("fs");
+    const f = process.argv[1];
+    const m = JSON.parse(fs.readFileSync(f, "utf8"));
+    delete m.browser_specific_settings.gecko.update_url;
+    fs.writeFileSync(f, JSON.stringify(m, null, 2) + "\n");
+  ' "$TMP/manifest.json"
+fi
 rm -f "$OUT"
 (cd "$TMP" && zip -q -r -X "$OLDPWD/$OUT" . -x '.*')
 echo "built $OUT"
-# optional: npx addons-linter "$OUT" --self-hosted
