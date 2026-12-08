@@ -47,11 +47,12 @@ CHANGES.md        description of modifications (MPL 1.1, section 3.3); also pack
 LICENSE           Mozilla Public License 1.1 (from the original extension)
 scripts/build.sh  builds dist/ytvadfix-<version>-unsigned.xpi
 scripts/add-update.js  adds a signed release (with SHA-256) to updates.json
+scripts/changes-section.sh  prints a version's section of CHANGES.md (the release notes)
 tests/            Node.js tests (see tests/README.md)
-.github/workflows/ci.yml  lint + tests + unsigned XPI on every push
+.github/workflows/ci.yml  lint + tests + CHANGES.md section + unsigned XPI on every push
 .github/workflows/release.yml  on request: signed file in signed/ -> Release + updates.json
 .github/workflows/amo-listed.yml  on request: XPI for an AMO listing (no update_url, bare date)
-signed/           drop zone for the file signed by AMO
+signed/           drop zone for the file signed by AMO; REVIEWER-NOTES.md (AMO review text)
 ```
 
 ## Build and release
@@ -68,7 +69,8 @@ Requirements: `node`, `zip` and `unzip`.
    npx addons-linter dist/ytvadfix-<version>-unsigned.xpi --self-hosted
    ```
 3. Sign it on [addons.mozilla.org](https://addons.mozilla.org/developers/) → *Submit a New Version* →
-   **On your own** (unlisted). When the version is approved, download the signed file
+   **On your own** (unlisted), with the text of `signed/REVIEWER-NOTES.md` in *Notes to Reviewer*
+   (update its "Changes in …" paragraph). When the version is approved, download the signed file
    (AMO may name it `<slug>-<version>.zip`; it is the XPI).
 4. **From the web interface:** upload the signed file into `signed/` and run the workflow
    **Actions → Release signed XPI** (see `signed/README.md`): it does steps 4 to 6 below.
@@ -92,7 +94,7 @@ same code, without `update_url` (AMO refuses it for the add-ons it hosts and del
 updates itself) and with the **bare date** of the GitHub version (`2026.12.8.1` → `2026.12.8`).
 AMO wants every version to be unique across its two channels: GitHub always has four numbers,
 the listing three, so they never clash. Upload it on AMO with **On this site** under the same
-add-on. Each date can be listed once; for a second listing built from the same day's code,
+add-on, with `signed/REVIEWER-NOTES.md` (its last line says what to change for a listing). Each date can be listed once; for a second listing built from the same day's code,
 give another date in the workflow's field (or `LISTED_VERSION=YYYY.M.D`).
 `scripts/add-update.js` refuses a bare-date version or a file without `update_url`, so the
 listing build cannot end up in a GitHub release by mistake.
