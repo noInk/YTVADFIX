@@ -1,0 +1,52 @@
+# Builds the XPI for a listing on addons.mozilla.org, on request only (Actions → "AMO listing
+# build" → Run workflow). GitHub releases come first and always have four numbers (2026.12.8.1);
+# this build is made afterwards from the same code with the bare date (2026.12.8), so the two
+# channels never share a number (AMO wants them unique), and without update_url (AMO delivers
+# the updates of the add-ons it hosts). Lints it as AMO does for listed add-ons and keeps it as
+# an artifact, to upload "On this site". Nothing is committed.
+name: AMO listing build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Date for this build, YYYY.M.D (leave empty for the date of src/manifest.json)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  listed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LISTED_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Tests
+        run: node --test tests/*.test.mjs
+
+      - name: Build the listing XPI (no update_url, bare date)
+        id: build
+        run: |
+          sh scripts/build.sh --listed | tee build.log
+          f=$(ls dist/*-listed-unsigned.xpi)
+          echo "file=$f" >> "$GITHUB_OUTPUT"
+          echo "Built **$(basename "$f")** from src/manifest.json $(node -p 'require("./src/manifest.json").version'). Each date can be listed on AMO only once." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Lint as AMO does for listed add-ons
+        run: npx --yes addons-linter@10 "${{ steps.build.outputs.file }}" --warnings-as-errors
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ytvadfix-listed-unsigned-xpi
+          path: dist/*-listed-unsigned.xpi
+          if-no-files-found: error
+          retention-days: 30
