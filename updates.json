@@ -1,7 +1,13 @@
 {
   "addons": {
     "{0db10920-c0eb-4351-9011-72d858fb35c2}": {
-      "updates": []
+      "updates": [
+        {
+          "version": "2026.12.7.9",
+          "update_link": "https://github.com/noInk/YTVADFIX/releases/download/v2026.12.7.9/ytvadfix-2026.12.7.9.xpi",
+          "update_hash": "sha256:845e8bb80c201d616fab3898381022262c235a05a3f48311c528ec4edb29c745"
+        }
+      ]
     }
   }
 }
