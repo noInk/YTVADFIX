@@ -11,3 +11,6 @@ Drop zone for the file signed by addons.mozilla.org, used by the **Release signe
 The workflow refuses unsigned files and other add-on IDs, creates the Release `v<version>` with
 `ytvadfix-<version>.xpi`, then commits `updates.json` with that file's SHA-256 and removes the
 uploaded files from this folder. If something is wrong it stops before publishing anything.
+
+`REVIEWER-NOTES.md` holds the text for AMO's **Notes to Reviewer** field, to copy when submitting a
+version; the workflow leaves it here.
