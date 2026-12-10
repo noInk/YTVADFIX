@@ -105,7 +105,7 @@ function restore() {
     saveAs: false,
     notification: true,
     statusInterval: 3,
-    faqs: true,
+    faqs: false,
     commands: {
       toMP3: '-loglevel error -i %input -q:a 0 %output',
       toAAC: '-loglevel error -i %input -map 0:a -c:a aac -b:a 215k %output',

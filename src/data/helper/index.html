@@ -14,7 +14,7 @@
       <li>Extract the downloaded package in a local directory</li>
       <li class="linux">Now open a terminal in this directory (the directory that contains install.sh and uninstall.sh) and run <code>./install.sh</code></li>
       <li class="windows">Now double-click the <code>install.bat</code> file</li>
-      <li class="step-id"><b>Before clicking "Check Connection"</b>: add this build's extension ID
+      <li class="step-id"><b>Before clicking "Check Connection"</b>: add this extension's extension ID
         <code id="extension-id" class="copy" title="Click to copy"></code>
         <input type="button" data-cmd="copy-id" value="Copy" class="small">
         to the <code>"allowed_extensions"</code> list of the native client's Firefox manifest file, save it, then restart Firefox.
@@ -28,7 +28,7 @@
   "{f73df109-8fb4-453e-8373-f59e61ca4da3}",
   "<span class="id-here"></span>"
 ]</pre>
-        This step is needed because this build (Fix 2026) has its own ID, which the native client does not know.
+        This step is needed because this extension has its own ID, which the native client does not know.
         Re-installing the native client overwrites the file, so repeat it afterwards.
       </li>
     </ul>

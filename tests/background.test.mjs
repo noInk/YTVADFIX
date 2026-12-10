@@ -64,7 +64,8 @@ function background({prefs = {}, files = [], live, fullInfo, slow = 0} = {}) {
       setBadgeText: o => log.push('badge ' + JSON.stringify(o.text)),
       setBadgeBackgroundColor: noop,
       setBadgeTextColor: o => g.badgeTextColor = o.color,
-      setTitle: o => g.title = o.title
+      setTitle: o => g.title = o.title,
+      setIcon: o => log.push('icon ' + (o.path ? o.path[16] : 'manifest'))
     }
   };
   g.chrome.runtime.getManifest = () => ({version: VERSION, name: 'YTVADFIX', homepage_url: PAGE});
@@ -272,11 +273,13 @@ test('the badge shows "!" after an error and nothing after a cancel', async () =
 for (const [name, details, prefs, expect] of [
   ['install: the project page opens with the setup banner', {reason: 'install'}, {},
     `tab ${PAGE}?version=${VERSION}&type=install (active)`],
-  ['update: the page opens in the background, with the previous version', {reason: 'update', previousVersion: PREVIOUS}, {},
+  ['update with the option on: the page opens in the background, with the previous version', {reason: 'update', previousVersion: PREVIOUS}, {faqs: true},
     `tab ${PAGE}?version=${VERSION}&p=${PREVIOUS}&type=update (background)`],
+  ['update with the option on, the day after another update: the page opens again', {reason: 'update', previousVersion: PREVIOUS}, {faqs: true, 'last-update': Date.now() - 86400000},
+    `tab ${PAGE}?version=${VERSION}&p=${PREVIOUS}&type=update (background)`],
+  ['update, option off by default: nothing opens', {reason: 'update', previousVersion: PREVIOUS}, {}, null],
   ['update with the option off: nothing opens', {reason: 'update', previousVersion: PREVIOUS}, {faqs: false}, null],
-  ['update less than 45 days after the last page: nothing opens', {reason: 'update', previousVersion: PREVIOUS}, {'last-update': Date.now() - 86400000}, null],
-  ['reload of the same version (e.g. about:debugging): nothing opens', {reason: 'update', previousVersion: VERSION}, {}, null],
+  ['reload of the same version (e.g. about:debugging): nothing opens', {reason: 'update', previousVersion: VERSION}, {faqs: true}, null],
   ['Firefox update (no new version): nothing opens', {reason: 'browser_update'}, {}, null]
 ]) {
   test('project page after ' + name, async () => {
@@ -303,3 +306,11 @@ test('a failed merge makes the options check FFmpeg again; a failed download doe
   await download(c, {format: V(), dash: 'v'});
   assert.ok(!c.log.includes('storage remove setupCheck'), c.log.join(' | '));
 });
+
+for (const [theme, expect] of [['auto', []], ['light', ['icon /data/icons/16.png']], ['dark', ['icon /data/icons/dark/16.png']]]) {
+  test(`toolbar icon with the theme "${theme}"`, async () => {
+    const b = background({prefs: {theme}});
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(b.log.filter(l => l.startsWith('icon ')), expect);
+  });
+}

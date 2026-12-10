@@ -1,7 +1,7 @@
 {
   "name": "ytvadfix",
   "private": true,
-  "description": "Unofficial maintenance build of YouTube Video and Audio Downloader (Dev Edt.); the extension itself is in src/ and has no build step.",
+  "description": "Video and Audio Extractor for YouTube, based on YouTube Video and Audio Downloader 1.2.1 by Feller; the extension itself is in src/ and has no build step.",
   "license": "MPL-1.1",
   "scripts": {
     "lint": "npx --yes addons-linter@10 src --self-hosted --warnings-as-errors",

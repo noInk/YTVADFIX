@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>YouTube Video and Audio Downloader (Fix 2026) :: Options</title>
+  <title>Video and Audio Extractor for YouTube :: Options</title>
    <link rel="stylesheet" href="/data/theme.css">
    <link rel="stylesheet" href="index.css">
    <script src="/data/theme.js"></script>
@@ -11,8 +11,9 @@
 
 <body>
   <header id="top">
-    <img src="/data/icons/48.png" alt="" width="32" height="32">
-    <h1>YouTube Video and Audio Downloader <small>Fix 2026</small></h1>
+    <img class="icon-light" src="/data/icons/48.png" alt="" width="32" height="32">
+    <img class="icon-dark" src="/data/icons/dark/48.png" alt="" width="32" height="32">
+    <h1>Video and Audio Extractor for YouTube</h1>
     <div id="savebar">
       <span id="status"></span>
       <button id="save" data-i18n="opt_012"></button>
@@ -264,7 +265,7 @@
           </select>
         </td>
       </tr>
-      <!-- Fix 2026: this build's own page (homepage_url), not the original FAQ page -->
+      <!-- the project page (homepage_url) after an update: off by default -->
       <tr>
         <td>
           <label data-i18n="opt_512" for="faqs"></label>
@@ -282,15 +283,16 @@
 
   <fieldset class="build-note">
     <legend data-i18n="opt_legend_6"></legend>
-    <p class="version">Fix 2026 — <span id="build-version"></span> (based on 1.2.1)</p>
-    <p>Unofficial maintenance build of <b>YouTube Video and Audio Downloader (Dev Edt.)</b>.
-      All rights belong to the original developer (Feller); the original code is distributed under the
-      Mozilla Public License 1.1 (see <code>LICENSE</code>) and the changes are listed in <code>CHANGES.md</code>.</p>
+    <p class="version">Version <span id="build-version"></span></p>
+    <p>Based on version 1.2.1 of <b>YouTube Video and Audio Downloader</b> by Feller (published on
+      addons.mozilla.org as "(WebEx)"), itself a rewrite of InBasic's add-on. Their code stays theirs, under the
+      Mozilla Public License 1.1 (see <code>LICENSE</code>). The changes after 1.2.1 are by noInk, listed in
+      <code>CHANGES.md</code>, and are not Feller's work: this extension is not affiliated with or endorsed by Feller.</p>
     <ul>
       <li>Restored YouTube stream extraction (InnerTube "visionos" / "ios_producer" clients).</li>
       <li>Download button adapted to the current YouTube layout; 10&nbsp;MB chunked downloads.</li>
       <li>Audio/video merging works again with native-client 1.x (and still with 0.9.x).</li>
-      <li>Own extension ID, date-based version and "FIX" icon badge, so it is never mistaken for the original.</li>
+      <li>Own name, extension ID, date-based version and icon, so it is never mistaken for the original.</li>
       <li>Downloads try failed parts again, resume cut connections and renew expired YouTube links.</li>
     </ul>
     <p class="diag">

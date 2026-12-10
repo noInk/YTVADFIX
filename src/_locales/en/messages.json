@@ -3,7 +3,7 @@
     "message": "Download YouTube videos in all available formats and extract the original audio files"
   },
   "title": {
-    "message": "YouTube Video and Audio Downloader"
+    "message": "Video and Audio Extractor for YouTube"
   },
   "opt_legend_1": {
     "message": "FFmpeg Integration (Desktop Only)"
@@ -21,7 +21,7 @@
     "message": "Misc"
   },
   "opt_legend_6": {
-    "message": "About this build"
+    "message": "About"
   },
   "opt_011": {
     "message": "(if FFmpeg is installed)"
@@ -132,7 +132,7 @@
     "message": "Allow extension to issue desktop notifications"
   },
   "opt_512": {
-    "message": "Open this build's page after an update, with a link to the changes (at most every 45 days)"
+    "message": "Open the project page after an update, with a link to the changes"
   },
   "opt_ffmpeg": {
     "message": "The extension does not download FFmpeg. \"How to install FFmpeg\" opens ffmpeg.org's download page: choose a build for your system there and install it following its distributor's instructions, then click \"Find FFmpeg\" or enter its path above."
@@ -219,7 +219,7 @@
     "message": "Small"
   },
   "opt_native_id": {
-    "message": "This build uses its own extension ID. The native client only answers IDs listed in its \"allowed_extensions\"; add this one:"
+    "message": "This extension uses its own extension ID. The native client only answers IDs listed in its \"allowed_extensions\"; add this one:"
   },
   "opt_native_how": {
     "message": "Where is that list?"
@@ -228,7 +228,7 @@
     "message": "Add the ID above to \"allowed_extensions\" in that file, save, then restart Firefox. Re-installing the native client overwrites the file, so repeat this step afterwards."
   },
   "error_13": {
-    "message": "Cannot talk to the native client. Install it from the options page; this build (Fix 2026) also needs its extension ID added to the native client's \"allowed_extensions\" list (see options page)."
+    "message": "Cannot talk to the native client. Install it from the options page; this extension also needs its extension ID added to the native client's \"allowed_extensions\" list (see options page)."
   },
   "opt_l13_placeholder": {
     "message": "C:\\ffmpeg\\bin\\ffmpeg.exe"
@@ -291,7 +291,7 @@
     "message": "Refresh download progress in the panel and popup every (1-10 seconds; lower = faster updates, more messages)"
   },
   "opt_514": {
-    "message": "Theme of the options and native client pages"
+    "message": "Theme of the toolbar icon, the options and the native client pages"
   },
   "opt_5141": {
     "message": "Auto (follow Firefox)"

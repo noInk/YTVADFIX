@@ -1,13 +1,35 @@
-# YouTube Video and Audio Downloader (Fix 2026)
+# Video and Audio Extractor for YouTube
 
-Unofficial maintenance build of **YouTube Video and Audio Downloader (Dev Edt.)**,
-version 1.2.1, by **Feller** (add-on ID `{f73df109-8fb4-453e-8373-f59e61ca4da3}`).
-All rights to the original work belong to its developer. The original code is covered by
-the Mozilla Public License 1.1 (`LICENSE`); this file is the "Description of Modifications"
-that the license asks for (MPL 1.1, section 3.3).
+Based on **YouTube Video and Audio Downloader** version 1.2.1 by **Feller** ("(Dev Edt.)" in its
+package, "(WebEx)" on addons.mozilla.org; add-on ID `{f73df109-8fb4-453e-8373-f59e61ca4da3}`),
+itself a rewrite of InBasic's add-on. Their code is covered by the Mozilla Public License 1.1
+(`LICENSE`). This file is the "Description of Modifications" that the license asks for (MPL 1.1,
+section 3.3): every change below is by noInk, not by Feller, and was made after 1.2.1.
 
-This build is for personal use and is not distributed publicly. It uses its own add-on ID
-`{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with the original.
+It uses its own add-on ID `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with
+the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio Downloader (Fix 2026)".
+
+## 2026.12.10.1 — December 2026
+
+- New name: **Video and Audio Extractor for YouTube** (it was "YouTube Video and Audio Downloader
+  (Fix 2026)"), so that it is clearly a different add-on from the one it is based on. Same add-on
+  ID, settings and updates.
+- Authorship: the manifest's author is now noInk, and the options (6 · About), the project page,
+  the README and this file say that the code up to 1.2.1 is Feller's (a rewrite of InBasic's
+  add-on), that the changes after it are noInk's and not Feller's work, and that this extension is
+  not affiliated with or endorsed by Feller or InBasic.
+- Own icon, "yE", instead of the original's "yD" with the "FIX" badge: grey "y" and orange "E" for
+  light toolbars, white "y" and orange "E" on a dark tile for dark ones. The toolbar button follows
+  the "Theme" option (5 · Misc), now "Theme of the toolbar icon, the options and the native client
+  pages": with "Auto" Firefox picks the icon that suits its toolbar (`theme_icons`), "Light" and
+  "Dark" force one. The options page's header icon follows the same setting. The icons are drawn
+  by `artwork/make-icons.py` (Inter Bold), which also keeps a third, unused variant (orange tile).
+- "Open the project page after an update" (5 · Misc) is now off by default, and when it is on
+  the page opens after every update (no more "at most every 45 days"). After installing, the page
+  still opens once, with the FFmpeg setup.
+- Removed code that was no longer used: the ytdl-core loader (`youtbe-dl/require.js`, still loaded
+  by the popup and the panel) and a background message that fetched any URL for the content
+  scripts.
 
 ## 2026.12.8.1 — December 2026
 

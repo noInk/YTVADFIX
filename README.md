@@ -1,11 +1,14 @@
-# YouTube Video and Audio Downloader (Fix 2026)
+# Video and Audio Extractor for YouTube
 
-Unofficial maintenance build of **YouTube Video and Audio Downloader (Dev Edt.)** 1.2.1 for Firefox,
-by **Feller**, who keeps all rights to the original work. Distributed under the
-[Mozilla Public License 1.1](LICENSE); every change is listed in [CHANGES.md](CHANGES.md).
+A Firefox extension that downloads YouTube videos and audio, merges them with FFmpeg and converts
+audio to MP3/AAC. It is based on version 1.2.1 of **YouTube Video and Audio Downloader** by
+**Feller** (in its package "(Dev Edt.)", on addons.mozilla.org "(WebEx)"), itself a WebExtension
+rewrite of InBasic's add-on.
 
-> *Unofficial maintenance build: restores YouTube downloads, video/audio merging with FFmpeg and
-> MP3/AAC conversion. All rights to the original extension remain with Feller.*
+**Authorship.** The code up to version 1.2.1 is Feller's (and InBasic's, for the parts he kept)
+and stays under the [Mozilla Public License 1.1](LICENSE). The changes after 1.2.1 are by
+**noInk**, under the same license, and are not Feller's work: every one is listed in
+[CHANGES.md](CHANGES.md). This project is not affiliated with or endorsed by Feller or InBasic.
 
 Project page: <https://noink.github.io/YTVADFIX/extractor.html>
 
@@ -53,6 +56,7 @@ tests/            Node.js tests (see tests/README.md)
 .github/workflows/ci.yml  lint + tests + CHANGES.md section + unsigned XPI on every push
 .github/workflows/release.yml  on request: signed file in signed/ -> Release + updates.json
 .github/workflows/amo-listed.yml  on request: XPI for an AMO listing (no update_url, bare date)
+artwork/          the icons' sources (make-icons.py) and all their variants
 signed/           drop zone for the file signed by AMO; REVIEWER-NOTES.md (AMO review text)
 ```
 
@@ -109,9 +113,10 @@ every push and pull request and keeps the unsigned XPI as a downloadable artifac
 
 ## Credits
 
-- Original extension: **Feller** — <https://technologyto.com/extractor.html>
+- Original extension, up to 1.2.1: **Feller** — [YouTube Video and Audio Downloader (WebEx)](https://addons.mozilla.org/firefox/addon/youtube_downloader_webx/), <https://technologyto.com/extractor.html>; itself a rewrite of **InBasic**'s add-on
+- Changes after 1.2.1: **noInk**
 - Stream client details: [yt-dlp](https://github.com/yt-dlp/yt-dlp)
 - FFmpeg integration: [native-client](https://github.com/andy-portmen/native-client), [FFmpeg](https://ffmpeg.org)
 
-Please report problems with this build here, not to the original developer.
+Please report problems here, not to Feller or InBasic.
 YouTube is a trademark of Google LLC; this project is not affiliated with or endorsed by YouTube or Google.

@@ -6,7 +6,7 @@ Text for the **Notes to Reviewer** field when submitting a new version on addons
 or behaviour change. The Release workflow does not remove this file.
 
 ```
-Unofficial maintenance build of "YouTube Video and Audio Downloader (Dev Edt.)" 1.2.1 by Feller (MPL 1.1), with its own ID and name. Self-distributed (unlisted), updates via update_url on GitHub (https://github.com/noInk/YTVADFIX). Source is not minified, transpiled or bundled; there is no build step (the XPI is a zip of src/ plus CHANGES.md, required by the MPL). Every change from the original is listed in CHANGES.md. The repository runs addons-linter and Node.js tests on every push (GitHub Actions).
+"Video and Audio Extractor for YouTube" is based on version 1.2.1 of "YouTube Video and Audio Downloader" by Feller (listed on AMO as "YouTube Video and Audio Downloader (WebEx)", itself a rewrite of InBasic's add-on; MPL 1.1), with its own ID and name. The changes after 1.2.1 are mine (noInk), not Feller's, and the extension is not affiliated with or endorsed by Feller. Self-distributed (unlisted), updates via update_url on GitHub (https://github.com/noInk/YTVADFIX). Source is not minified, transpiled or bundled; there is no build step (the XPI is a zip of src/ plus CHANGES.md, required by the MPL). Every change from the original is listed in CHANGES.md. The repository runs addons-linter and Node.js tests on every push (GitHub Actions).
 
 Permissions:
 - youtube.com, m.youtube.com, googlevideo.com, activeTab: read the formats of the video on the page the user is on and download its streams.
@@ -16,7 +16,7 @@ Permissions:
 
 The YouTube extractor (data/inject/youtbe-dl/youtube.js) is also loaded in the background page, only to re-read a download link that expired during a long download. The content script reads the page player's getVideoData() (via wrappedJSObject) only to tell whether a live stream is still on air. "Copy diagnostics" in the options only writes a report to the clipboard when clicked; nothing is sent anywhere. No data is collected or sent anywhere except YouTube (to read/download the video the user chose) and the local native client.
 
-Changes in 2026.12.8.1: the add-on no longer downloads an FFmpeg binary (the old 2020 build). "How to install FFmpeg" opens https://ffmpeg.org/download.html; "Find FFmpeg" works as described above, and nothing is downloaded or changed on the computer. The results of the checks are stored in the add-on's storage, so they are not repeated each time the options open. "Reset…" restores the default settings.
+Changes in 2026.12.10.1: new name, so that it is clearly a different add-on from the original (same ID); authorship stated in the manifest, the options and the project page (code up to 1.2.1 by Feller, changes after it by noInk); "Open the project page after an update" is off by default; removed unused code (the old ytdl-core loader and a background message that fetched URLs for content scripts).
 ```
 
 For a listing (On this site), replace "Self-distributed (unlisted), updates via update_url on

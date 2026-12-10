@@ -127,6 +127,31 @@ let jobSeq = 0;
 const controllers = new Map();
 const broadcast = msg => chrome.runtime.sendMessage(msg, () => chrome.runtime.lastError);
 
+// the toolbar icon follows the "Theme" option: "auto" leaves it to Firefox, which picks the icon for
+// light or dark toolbars (theme_icons in the manifest); "light" and "dark" force one of the two
+{
+  const ICONS = {
+    light: {16: '/data/icons/16.png', 32: '/data/icons/32.png', 64: '/data/icons/64.png'},
+    dark: {16: '/data/icons/dark/16.png', 32: '/data/icons/dark/32.png', 64: '/data/icons/dark/64.png'}
+  };
+  const ba = chrome.browserAction;
+  const apply = theme => {
+    if (ba && ba.setIcon) {
+      ba.setIcon({path: ICONS[theme] || null}); // null: back to the manifest's (theme-aware) icon
+    }
+  };
+  chrome.storage.local.get({theme: 'auto'}, prefs => {
+    if (ICONS[prefs.theme]) {
+      apply(prefs.theme);
+    }
+  });
+  chrome.storage.onChanged.addListener(changes => {
+    if (changes.theme) {
+      apply(changes.theme.newValue);
+    }
+  });
+}
+
 // Fix 2026: downloads run here, in the background, so they go on and end with their notification even
 // when YouTube moves to another video and the download panel closes with the page. The toolbar button
 // shows it: a badge with the number of downloads running, and their progress in its tooltip; when the
@@ -541,18 +566,6 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
       ended: [...ended.values()].filter(mine)
     });
   }
-  else if (request.method === 'fetch') {
-    const req = new XMLHttpRequest();
-    req.open(request.type, request.url);
-    req.onload = () => response({
-      req
-    });
-    req.onerror = error => response({
-      error
-    });
-    req.send();
-    return true;
-  }
   //
   if (request.method === 'close-panel') {
     const id = request.tabId || sender.tab.id;
@@ -561,29 +574,23 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
   }
 });
 
-// FAQs
+// the project page (homepage_url, GitHub Pages): after installing it says how to set up FFmpeg;
+// after an update it links to the changes, only with the option "faqs" on (off by default)
 {
   const {onInstalled, getManifest} = chrome.runtime;
   const {version} = getManifest();
   const page = getManifest().homepage_url;
   onInstalled.addListener(({reason, previousVersion}) => {
     chrome.storage.local.get({
-      'faqs': true,
-      'last-update': 0
+      'faqs': false
     }, prefs => {
-      // this build's own page (homepage_url, GitHub Pages): after installing it says how to set up
-      // FFmpeg; after an update (option "faqs", at most every 45 days) it links to the changes
-      if (reason === 'install' || (prefs.faqs && reason === 'update')) {
-        const doUpdate = (Date.now() - prefs['last-update']) / 1000 / 60 / 60 / 24 > 45;
-        if (doUpdate && previousVersion !== version) {
-          chrome.tabs.create({
-            url: page + '?version=' + version +
-              (previousVersion ? '&p=' + previousVersion : '') +
-              '&type=' + reason,
-            active: reason === 'install'
-          });
-          chrome.storage.local.set({'last-update': Date.now()});
-        }
+      if ((reason === 'install' || (prefs.faqs && reason === 'update')) && previousVersion !== version) {
+        chrome.tabs.create({
+          url: page + '?version=' + version +
+            (previousVersion ? '&p=' + previousVersion : '') +
+            '&type=' + reason,
+          active: reason === 'install'
+        });
       }
     });
   });

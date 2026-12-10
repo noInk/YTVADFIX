@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>YouTube Video and Audio Downloader (Fix 2026)</title>
-  <meta name="description" content="Unofficial maintenance build of YouTube Video and Audio Downloader (Dev Edt.) for Firefox: restored YouTube downloads, audio/video merging with FFmpeg, MP3/AAC conversion.">
+  <title>Video and Audio Extractor for YouTube</title>
+  <meta name="description" content="Video and Audio Extractor for YouTube for Firefox, based on YouTube Video and Audio Downloader 1.2.1 by Feller: restored YouTube downloads, audio/video merging with FFmpeg, MP3/AAC conversion.">
   <link rel="icon" type="image/png" href="img/favicon-32.png">
   <style>
     :root {
@@ -210,7 +210,7 @@
   <header class="top">
     <div class="wrap">
       <img src="img/icon-128.png" alt="">
-      <span class="brand">YouTube Video and Audio Downloader <span style="opacity:.85">(Fix 2026)</span></span>
+      <span class="brand">Video and Audio Extractor for YouTube</span>
       <nav>
         <a href="#features">Features</a>
         <a href="#install">Install</a>
@@ -226,15 +226,15 @@
   <div class="hero">
     <div class="wrap">
       <div>
-        <h1>YouTube Video and Audio Downloader <small>Fix 2026</small></h1>
-        <p class="lead">An unofficial maintenance build of <b>YouTube Video and Audio Downloader (Dev Edt.)</b> for Firefox.
+        <h1>Video and Audio Extractor for YouTube</h1>
+        <p class="lead">A Firefox extension based on <b>YouTube Video and Audio Downloader</b> 1.2.1 by Feller, maintained by noInk.
           It makes downloads from YouTube work again, merges video and audio with FFmpeg and converts audio to MP3 or AAC.</p>
         <div class="buttons">
           <a class="btn primary" href="https://github.com/noInk/YTVADFIX/releases/latest">Download for Firefox</a>
           <a class="btn" href="https://github.com/noInk/YTVADFIX">Source on GitHub</a>
           <a class="btn" href="https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md">What changed</a>
         </div>
-        <p class="meta">Based on version 1.2.1 by Feller, who keeps all rights · Mozilla Public License 1.1 · not affiliated with YouTube or Google</p>
+        <p class="meta">Based on version 1.2.1 by Feller · changes after it by noInk · Mozilla Public License 1.1 · not affiliated with Feller, YouTube or Google</p>
       </div>
       <a class="shot" href="img/panel.png"><img src="img/panel.png" alt="The download panel on a YouTube video, listing formats with codec badges and sizes: one download at 45% with its cancel button, one done, one saved with a warning"></a>
     </div>
@@ -243,7 +243,7 @@
   <section id="features">
     <div class="wrap">
       <h2>Features</h2>
-      <p class="intro">What this build does, and what it fixes compared with the original 1.2.1.</p>
+      <p class="intro">What this extension does, and what it fixes compared with the original 1.2.1.</p>
       <div class="grid3">
         <div class="card">
           <h3>Works with today's YouTube</h3>
@@ -313,7 +313,7 @@
         <li>Open a YouTube video and click the download button next to Like/Share, or the toolbar button.</li>
       </ol>
       <p>Updates are automatic: Firefox checks this project's <code>updates.json</code>.</p>
-      <div class="note">This build has its own add-on ID, so it can sit next to the original without conflicts. If you still have the original
+      <div class="note">This extension has its own add-on ID, so it can sit next to the original without conflicts. If you still have the original
         or a test copy installed, remove it, otherwise you will see two download buttons on YouTube.</div>
     </div>
   </section>
@@ -327,7 +327,7 @@
           they open in a tab, at step <i>1 · FFmpeg Integration</i>. Click <i>Install native client</i> and follow the steps. This small open-source
           program (<a href="https://github.com/andy-portmen/native-client">andy-portmen/native-client</a>) lets the extension run FFmpeg.
           Next to the button the options show whether it answers, e.g. <span class="ok">✓ Native client 1.1.9 found</span>.</li>
-        <li><b>Allow this build's ID.</b> The native client only talks to the extensions in its <code>allowed_extensions</code> list.
+        <li><b>Allow this extension's ID.</b> The native client only talks to the extensions in its <code>allowed_extensions</code> list.
           Add <code>{0db10920-c0eb-4351-9011-72d858fb35c2}</code> to the file for your system, save, and restart Firefox:
           <table>
             <tr><th>System</th><th>File</th></tr>
@@ -366,7 +366,7 @@
         <tr><th>Message</th><th>What to do</th></tr>
         <tr><td><span class="ok">✓ Native client 1.1.9 found</span></td><td>Nothing: merging, conversion, "Large files" and the early "Save as" dialog all work.</td></tr>
         <tr><td><span class="warn">⚠ Native client 0.9.7 found: update to 1.x…</span></td><td>Merging and conversion work. Re-install the native client (and add the ID again) to get "Large files" and the early "Save as" dialog.</td></tr>
-        <tr><td><span class="warn">⚠ Not found: install it, then add this extension's ID…</span></td><td>The native client is not installed, or this build's ID is missing from its list (step 2). Restart Firefox after changing the list.</td></tr>
+        <tr><td><span class="warn">⚠ Not found: install it, then add this extension's ID…</span></td><td>The native client is not installed, or this extension's ID is missing from its list (step 2). Restart Firefox after changing the list.</td></tr>
         <tr><td><span class="ok">✓ FFmpeg … found</span></td><td>Nothing: the path is right.</td></tr>
         <tr><td><span class="warn">⚠ File not found</span></td><td>Check the path for typos.</td></tr>
         <tr><td><span class="warn">⚠ This is a folder</span></td><td>Add the executable at the end: <code>…\bin\ffmpeg.exe</code>, not <code>…\bin</code>.</td></tr>
@@ -430,7 +430,7 @@
       <details>
         <summary>Merging or conversion fails with a native client error.</summary>
         <p>Open the options and look at the lines next to <i>Install native client</i> and <i>Find FFmpeg</i>: both should start with ✓
-          (see <a href="#ffmpeg">what the messages mean</a>). Usually the native client is missing, or this build's ID is not in its <code>allowed_extensions</code> list:
+          (see <a href="#ffmpeg">what the messages mean</a>). Usually the native client is missing, or this extension's ID is not in its <code>allowed_extensions</code> list:
           add it and restart Firefox. The <i>Check Connection</i> button on the setup page shows Firefox's exact error.</p>
       </details>
       <details>
@@ -444,7 +444,7 @@
           With this option on, files larger than the part size you choose (1024 MB by default, 100 to 2048 MB) are collected one part at a time:
           the first part is saved under the final name, the next ones as <code>name.chunk002</code>, <code>name.chunk003</code>…, each one's memory released before the next,
           then the native client appends them to the first part and deletes them. A 4 GB video uses about 1 GB of memory.
-          Files up to the part size are saved in one piece. It needs native-client 1.x with this build's ID allowed; otherwise the download simply uses memory as usual.</p>
+          Files up to the part size are saved in one piece. It needs native-client 1.x with this extension's ID allowed; otherwise the download simply uses memory as usual.</p>
       </details>
       <details>
         <summary>When does the "Save as" dialog appear?</summary>
@@ -502,7 +502,7 @@
       <details>
         <summary>It stopped working after a YouTube change.</summary>
         <p>YouTube changes often. Please <a href="https://github.com/noInk/YTVADFIX/issues">open an issue</a> with the video link and the error shown in the panel,
-          and paste the text of <i>Copy diagnostics</i> (Options → 6 · About this build): it says which YouTube client was tried and what went wrong.</p>
+          and paste the text of <i>Copy diagnostics</i> (Options → 6 · About): it says which YouTube client was tried and what went wrong.</p>
       </details>
       <details>
         <summary>Does the extension collect data?</summary>
@@ -515,13 +515,13 @@
   <section id="credits">
     <div class="wrap">
       <h2>Credits and license</h2>
-      <p>This is an unofficial build. The original extension, <b>YouTube Video and Audio Downloader (Dev Edt.)</b>, is by
-        <b>Feller</b>, who keeps all rights to it (<a href="https://technologyto.com/extractor.html">original page</a>). It is distributed under the
-        <a href="https://github.com/noInk/YTVADFIX/blob/main/LICENSE">Mozilla Public License 1.1</a>. Every change is listed in
-        <a href="https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md">CHANGES.md</a>.</p>
+      <p>Based on version 1.2.1 of <b>YouTube Video and Audio Downloader</b> by <b>Feller</b> (<a href="https://addons.mozilla.org/firefox/addon/youtube_downloader_webx/">on addons.mozilla.org as "(WebEx)"</a>, <a href="https://technologyto.com/extractor.html">original page</a>), itself a rewrite of InBasic's add-on. Their code stays theirs, under the
+        <a href="https://github.com/noInk/YTVADFIX/blob/main/LICENSE">Mozilla Public License 1.1</a>. The changes after 1.2.1 are by noInk and are
+        not Feller's work; every one is listed in <a href="https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md">CHANGES.md</a>.
+        This extension is not affiliated with or endorsed by Feller or InBasic.</p>
       <p>Stream client details follow <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>. FFmpeg integration relies on
         <a href="https://github.com/andy-portmen/native-client">native-client</a> and <a href="https://ffmpeg.org">FFmpeg</a>.
-        Please report problems with this build on <a href="https://github.com/noInk/YTVADFIX/issues">GitHub</a>, not to the original developer.
+        Please report problems on <a href="https://github.com/noInk/YTVADFIX/issues">GitHub</a>, not to the original developer.
         Every change to the code is checked automatically on GitHub (the same lint as addons.mozilla.org, and the tests in <code>tests/</code>).</p>
       <p style="color:var(--muted);font-size:14px">Download only content you have the right to download. YouTube is a trademark of Google LLC; this project is not affiliated with or endorsed by YouTube or Google.</p>
     </div>
@@ -529,7 +529,7 @@
 
   <footer>
     <div class="wrap">
-      YouTube Video and Audio Downloader (Fix 2026) ·
+      Video and Audio Extractor for YouTube ·
       <a href="https://github.com/noInk/YTVADFIX">GitHub</a> ·
       <a href="https://github.com/noInk/YTVADFIX/releases">Releases</a> ·
       <a href="https://github.com/noInk/YTVADFIX/issues">Issues</a> ·

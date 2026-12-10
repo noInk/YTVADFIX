@@ -285,3 +285,12 @@ td.recheck {
   padding-top: 0;
   font-size: 90%;
 }
+
+/* the header icon follows the theme: grey "y" on light pages, the dark tile on dark ones */
+#top .icon-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) #top .icon-light { display: none; }
+  :root:not([data-theme=light]) #top .icon-dark { display: inline; }
+}
+:root[data-theme=dark] #top .icon-light { display: none; }
+:root[data-theme=dark] #top .icon-dark { display: inline; }
