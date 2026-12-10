@@ -57,7 +57,7 @@ tests/            Node.js tests (see tests/README.md)
 .github/workflows/release.yml  on request: signed file in signed/ -> Release + updates.json
 .github/workflows/amo-listed.yml  on request: XPI for an AMO listing (no update_url, bare date)
 artwork/          the icons' sources (make-icons.py) and all their variants
-signed/           drop zone for the file signed by AMO; REVIEWER-NOTES.md (AMO review text)
+signed/           drop zone for the file signed by AMO; REVIEWER-NOTES.md, AMO-LISTING.md (AMO texts)
 ```
 
 ## Build and release

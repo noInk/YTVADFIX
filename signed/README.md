@@ -15,4 +15,5 @@ The workflow refuses unsigned files and other add-on IDs, creates the Release `v
 uploaded files from this folder. If something is wrong it stops before publishing anything.
 
 `REVIEWER-NOTES.md` holds the text for AMO's **Notes to Reviewer** field, to copy when submitting a
-version; the workflow leaves it here.
+version, and `AMO-LISTING.md` the summary, description and other fields of a listing on AMO; the
+workflow leaves both here.
