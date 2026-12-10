@@ -47,9 +47,11 @@
     .wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
 
     /* header */
+    /* grey like Firefox's light toolbar, so that the "yE" icon shows as it does there */
     header.top {
-      background: var(--orange);
-      color: #fff;
+      background: #f0f0f4;
+      color: var(--ink);
+      border-bottom: 1px solid #d8d8de;
     }
     header.top .wrap {
       display: flex;
@@ -61,13 +63,13 @@
     header.top .brand { font-weight: 700; letter-spacing: 0.2px; }
     header.top nav { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
     header.top nav a {
-      color: #fff;
+      color: var(--ink);
       text-decoration: none;
       padding: 6px 10px;
       border-radius: 6px;
       font-size: 15px;
     }
-    header.top nav a:hover { background: rgba(255, 255, 255, 0.18); }
+    header.top nav a:hover { background: rgba(0, 0, 0, 0.07); color: var(--ink); }
 
     /* install / update banner, shown when opened by the extension (?type=install|update) */
     #welcome {
