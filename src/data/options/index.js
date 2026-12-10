@@ -27,6 +27,7 @@ function save() {
   const toAAC = document.getElementById('post-process').value === 'aac';
   const aacReencode = document.getElementById('aacReencode').checked;
   const theme = document.getElementById('theme').value;
+  const orangePanels = document.getElementById('orangePanels').checked;
   const notifyDone = document.getElementById('notifyDone').checked;
   const notifySummary = document.getElementById('notifySummary').checked;
   const diskParts = document.getElementById('diskParts').checked;
@@ -57,6 +58,7 @@ function save() {
     toAAC,
     aacReencode,
     theme,
+    orangePanels,
     notifyDone,
     notifySummary,
     diskParts,
@@ -93,6 +95,7 @@ function restore() {
     toAAC: false,
     aacReencode: false,
     theme: 'auto',
+    orangePanels: false,
     notifyDone: true,
     notifySummary: false,
     diskParts: false,
@@ -122,6 +125,7 @@ function restore() {
     document.getElementById('mergeMkv').checked = prefs.mergeMkv;
     document.getElementById('aacReencode').checked = prefs.aacReencode;
     document.getElementById('theme').value = prefs.theme;
+    document.getElementById('orangePanels').checked = prefs.orangePanels;
     document.getElementById('notifyDone').checked = prefs.notifyDone;
     document.getElementById('notifySummary').checked = prefs.notifySummary;
     document.getElementById('diskParts').checked = prefs.diskParts;

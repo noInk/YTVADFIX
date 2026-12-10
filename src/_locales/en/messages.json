@@ -302,8 +302,8 @@
   "opt_5143": {
     "message": "Dark"
   },
-  "opt_5144": {
-    "message": "Original (orange popup and download panel)"
+  "opt_5145": {
+    "message": "Original orange popup and download panel (in every theme, instead of the light or dark greys)"
   },
   "message_4": {
     "message": "Not converted: post processing needs FFmpeg. Set the FFmpeg path in the options (click here)."

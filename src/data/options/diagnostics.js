@@ -26,7 +26,7 @@
       return e ? (e.dataset.state || '-') + ': ' + (e.textContent || '(nothing)') : '-';
     };
     const keep = ['doMerge', 'opusmixing', 'mergeMkv', 'remove', 'saveAs', 'diskParts', 'diskPartSize', 'toAudio', 'toMP3',
-      'toAAC', 'aacReencode', 'notifyDone', 'notification', 'statusInterval', 'theme'];
+      'toAAC', 'aacReencode', 'notifyDone', 'notification', 'statusInterval', 'theme', 'orangePanels'];
     const settings = keep.filter(k => k in prefs).map(k => k + '=' + JSON.stringify(prefs[k])).join(' ');
     const defaults = {
       toMP3: '-loglevel error -i %input -q:a 0 %output',

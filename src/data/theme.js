@@ -1,17 +1,11 @@
-/* Fix 2026: applies the "Theme" option (auto | light | dark | original) to this page, also when it
-   changes. "original" is the orange of the popup and the download panel (data-palette="original"),
-   a light theme everywhere else. */
+/* Fix 2026: applies the "Theme" option (auto | light | dark) to this page, and "Original orange
+   popup and download panel" (data-palette="original", used only by the popup's and the panel's
+   styles), also when they change */
 'use strict';
 
 {
+  const root = document.documentElement;
   const apply = theme => {
-    const root = document.documentElement;
-    if (theme === 'original') {
-      root.dataset.theme = 'light';
-      root.dataset.palette = 'original';
-      return;
-    }
-    delete root.dataset.palette;
     if (theme === 'light' || theme === 'dark') {
       root.dataset.theme = theme;
     }
@@ -19,13 +13,28 @@
       delete root.dataset.theme; // auto: follow Firefox (prefers-color-scheme)
     }
   };
+  const palette = orange => {
+    if (orange) {
+      root.dataset.palette = 'original';
+    }
+    else {
+      delete root.dataset.palette;
+    }
+  };
   window.applyTheme = apply;
   chrome.storage.local.get({
-    theme: 'auto'
-  }, prefs => apply(prefs.theme));
+    theme: 'auto',
+    orangePanels: false
+  }, prefs => {
+    apply(prefs.theme);
+    palette(prefs.orangePanels);
+  });
   chrome.storage.onChanged.addListener(changes => {
     if (changes.theme) {
       apply(changes.theme.newValue);
+    }
+    if (changes.orangePanels) {
+      palette(changes.orangePanels.newValue);
     }
   });
 }

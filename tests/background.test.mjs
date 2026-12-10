@@ -307,7 +307,7 @@ test('a failed merge makes the options check FFmpeg again; a failed download doe
   assert.ok(!c.log.includes('storage remove setupCheck'), c.log.join(' | '));
 });
 
-for (const [theme, expect] of [['auto', []], ['original', []], ['light', ['icon /data/icons/16.png']], ['dark', ['icon /data/icons/dark/16.png']]]) {
+for (const [theme, expect] of [['auto', []], ['light', ['icon /data/icons/16.png']], ['dark', ['icon /data/icons/dark/16.png']]]) {
   test(`toolbar icon with the theme "${theme}"`, async () => {
     const b = background({prefs: {theme}});
     await new Promise(r => setTimeout(r, 30));

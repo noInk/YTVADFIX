@@ -17,9 +17,9 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
   colours. They follow the "Theme" option (5 · Misc), now "Theme of the toolbar icon, the popup,
   the download panel and the setup pages": with "Auto" (the default) they are light or dark as
   Firefox is, "Light" and "Dark" force one.
-- The orange look of the earlier versions is still there: "Original (orange popup and download
-  panel)" in the same list; the options and the setup pages are light with it, and the toolbar
-  icon follows Firefox as with "Auto".
+- The orange look of the earlier versions is still there, as an option of its own: "Original
+  orange popup and download panel" (5 · Misc, off by default) keeps them orange in every theme,
+  while the toolbar icon, the options and the setup pages still follow "Theme".
 
 ## 2026.12.10.1 — December 2026
 

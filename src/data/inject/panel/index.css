@@ -1,7 +1,8 @@
 /*
- * Theme (5 · Misc in the options): light (Firefox's light greys), dark (Firefox's dark greys), both
- * with orange accents, or the original orange. "Auto" follows Firefox (prefers-color-scheme);
- * data/theme.js sets data-theme="light|dark", and data-palette="original" for the orange one.
+ * Theme (5 · Misc in the options): light (Firefox's light greys) or dark (Firefox's dark greys), both
+ * with orange accents; "Auto" follows Firefox (prefers-color-scheme). data/theme.js sets
+ * data-theme="light|dark", and data-palette="original" with "Original orange popup and download
+ * panel", which wins over both (it comes last).
  */
 :root {
   --bg1: #f9f9fb;
