@@ -1,9 +1,77 @@
+/*
+ * Theme (5 · Misc in the options): light (Firefox's light greys), dark (Firefox's dark greys), both
+ * with orange accents, or the original orange. "Auto" follows Firefox (prefers-color-scheme);
+ * data/theme.js sets data-theme="light|dark", and data-palette="original" for the orange one.
+ */
 :root {
+  --bg1: #f0f0f4;
+  --bg2: #ffffff;
+  --color: #15141a;
+  --fill: rgba(255, 108, 9, 0.3);
+  --stripe: rgba(0, 0, 0, 0.05);
+  --line: #d7d7db;
+  --mark: #ff6c09;
+  --edge: inset 0 -3px 0 #ff6c09;
+  --img-filter: brightness(0) opacity(0.7);
+  --ico-download: url('download-dark.svg');
+  --ico-settings: url('settings-dark.svg');
+  --ico-list: url('list-dark.svg');
+  --ico-checked: url('checked-dark.svg');
+  --ico-unchecked: url('unchecked-dark.svg');
+  --spacing: 20px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --bg1: #1c1b22;
+    --bg2: #2b2a33;
+    --color: #fbfbfe;
+    --fill: rgba(255, 108, 9, 0.55);
+    --stripe: rgba(255, 255, 255, 0.06);
+    --line: #52525e;
+    --mark: #ff6c09;
+    --edge: inset 0 -3px 0 #ff6c09;
+    --img-filter: none;
+    --ico-download: url('download.svg');
+    --ico-settings: url('settings.svg');
+    --ico-list: url('list.svg');
+    --ico-checked: url('checked.svg');
+    --ico-unchecked: url('unchecked.svg');
+  }
+}
+:root[data-theme=dark] {
+  --bg1: #1c1b22;
+  --bg2: #2b2a33;
+  --color: #fbfbfe;
+  --fill: rgba(255, 108, 9, 0.55);
+  --stripe: rgba(255, 255, 255, 0.06);
+  --line: #52525e;
+  --mark: #ff6c09;
+  --edge: inset 0 -3px 0 #ff6c09;
+  --img-filter: none;
+  --ico-download: url('download.svg');
+  --ico-settings: url('settings.svg');
+  --ico-list: url('list.svg');
+  --ico-checked: url('checked.svg');
+  --ico-unchecked: url('unchecked.svg');
+}
+:root[data-palette=original] {
   --bg1: #FF6C09;
   --bg2: #FFA05A;
   --color: #FFF;
-  --spacing: 20px;
+  --fill: rgba(255, 255, 255, 0.35);
+  --stripe: rgba(255, 255, 255, 0.15);
+  --line: #fff;
+  --mark: #fff;
+  --edge: none;
+  --img-filter: none;
+  --ico-download: url('download.svg');
+  --ico-settings: url('settings.svg');
+  --ico-list: url('list.svg');
+  --ico-checked: url('checked.svg');
+  --ico-unchecked: url('unchecked.svg');
 }
+
+
 html,body {
   height: 100%;
 }
@@ -25,6 +93,7 @@ body>div:first-child {
 }
 body>div>div {
   background-color: var(--bg2);
+  box-shadow: var(--edge);
   box-sizing: border-box;
   margin: var(--spacing);
   cursor: pointer;
@@ -52,13 +121,13 @@ input[type=radio] {
   display: none;
 }
 label {
-  background: url('unchecked.svg') left center no-repeat;
+  background: var(--ico-unchecked) left center no-repeat;
   background-size: 16px;
   padding-left: 20px;
   cursor: pointer;
 }
 input:checked ~ label {
-  background-image: url('checked.svg');
+  background-image: var(--ico-checked);
 }
 img {
   max-width: 32px;
@@ -70,6 +139,7 @@ img {
   position: relative;
 }
 #more {
+  filter: var(--img-filter);
   position: absolute;
   top: 7px;
   right: 10px;
@@ -81,7 +151,7 @@ img {
 }
 #settings {
   background-color: var(--bg1);
-  border-top: 1px solid #fff;
+  border-top: 1px solid var(--line);
   position: absolute;
   bottom: -70vh;
   right: 0;
@@ -97,6 +167,7 @@ body[data-settings=true] #settings{
 }
 #settings>div {
   background-color: transparent;
+  box-shadow: none;
 }
 body[data-youtube=true] [youtube=false] {
   display: none;
@@ -166,15 +237,15 @@ body[data-youtube=true][data-video=false] [data-cmd=no-video] #more {
 [data-cmd="no-video"],
 [data-cmd="open-youtube"] {
   background-size: 32px;
-  background-image: url('download.svg');
+  background-image: var(--ico-download);
 }
 [data-cmd="open-options"] {
   background-size: 32px;
-  background-image: url('settings.svg');
+  background-image: var(--ico-settings);
 }
 [data-cmd="display-panel"] {
   background-size: 32px;
-  background-image: url('list.svg');
+  background-image: var(--ico-list);
 }
 
 /* Fix 2026: "Quick Download" stays visibly busy until the background finishes the job */
@@ -194,8 +265,8 @@ body[data-youtube=true][data-video=false] [data-cmd=no-video] #more {
   bottom: 0;
   left: 0;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.35) var(--progress, 0%), transparent var(--progress, 0%)),
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.15) 0 10px, transparent 10px 20px);
+    linear-gradient(to right, var(--fill) var(--progress, 0%), transparent var(--progress, 0%)),
+    repeating-linear-gradient(-45deg, var(--stripe) 0 10px, transparent 10px 20px);
   background-size: 100% 100%, 28px 28px;
   animation: iax-busy 1s linear infinite;
 }
@@ -282,4 +353,14 @@ body[data-live=true] [data-cmd=no-video] {
 body[data-live=true] [data-cmd=no-video] #more {
   pointer-events: auto;
   opacity: 1;
+}
+
+/* finished, failed, cancelled: white text and icons on their colour, in every theme */
+[data-cmd="quick-download"][data-state=done],
+[data-cmd="quick-download"][data-state=error],
+[data-cmd="quick-download"][data-state=warning],
+[data-cmd="quick-download"][data-state=cancelled] {
+  color: #fff;
+  --ico-download: url('download.svg');
+  --img-filter: none;
 }

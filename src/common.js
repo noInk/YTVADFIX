@@ -128,7 +128,8 @@ const controllers = new Map();
 const broadcast = msg => chrome.runtime.sendMessage(msg, () => chrome.runtime.lastError);
 
 // the toolbar icon follows the "Theme" option: "auto" leaves it to Firefox, which picks the icon for
-// light or dark toolbars (theme_icons in the manifest); "light" and "dark" force one of the two
+// light or dark toolbars (theme_icons in the manifest); "light" and "dark" force one of the two;
+// "original" (the orange popup and panel) leaves the icon to Firefox too
 {
   const ICONS = {
     light: {16: '/data/icons/16.png', 32: '/data/icons/32.png', 64: '/data/icons/64.png'},

@@ -9,6 +9,18 @@ section 3.3): every change below is by noInk, not by Feller, and was made after 
 It uses its own add-on ID `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with
 the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio Downloader (Fix 2026)".
 
+## 2026.12.10.2 — December 2026
+
+- Light and dark themes for the toolbar popup and the download panel, in Firefox's light and dark
+  greys with orange accents (an orange line under the popup's tiles, orange progress, the selected
+  page of the panel underlined in orange); finished, failed and cancelled downloads keep their
+  colours. They follow the "Theme" option (5 · Misc), now "Theme of the toolbar icon, the popup,
+  the download panel and the setup pages": with "Auto" (the default) they are light or dark as
+  Firefox is, "Light" and "Dark" force one.
+- The orange look of the earlier versions is still there: "Original (orange popup and download
+  panel)" in the same list; the options and the setup pages are light with it, and the toolbar
+  icon follows Firefox as with "Auto".
+
 ## 2026.12.10.1 — December 2026
 
 - New name: **Video and Audio Extractor for YouTube** (it was "YouTube Video and Audio Downloader

@@ -1,8 +1,76 @@
+/*
+ * Theme (5 · Misc in the options): light (Firefox's light greys), dark (Firefox's dark greys), both
+ * with orange accents, or the original orange. "Auto" follows Firefox (prefers-color-scheme);
+ * data/theme.js sets data-theme="light|dark", and data-palette="original" for the orange one.
+ */
 :root {
+  --bg1: #f9f9fb;
+  --bg2: #ffffff;
+  --color: #15141a;
+  --fill: rgba(255, 108, 9, 0.3);
+  --stripe: rgba(0, 0, 0, 0.05);
+  --line: #d7d7db;
+  --mark: #ff6c09;
+  --edge: inset 0 -3px 0 #ff6c09;
+  --img-filter: brightness(0) opacity(0.7);
+  --ico-close: url('close-dark.svg');
+  --ico-fetch: url('fetch-dark.svg');
+  --tag: rgba(0, 0, 0, 0.06);
+  --tag-codec: rgba(0, 0, 0, 0.12);
+  --item-border: inset 0 0 0 1px #e0e0e6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --bg1: #1c1b22;
+    --bg2: #2b2a33;
+    --color: #fbfbfe;
+    --fill: rgba(255, 108, 9, 0.55);
+    --stripe: rgba(255, 255, 255, 0.06);
+    --line: #52525e;
+    --mark: #ff6c09;
+    --edge: inset 0 -3px 0 #ff6c09;
+    --img-filter: none;
+    --ico-close: url('close.svg');
+    --ico-fetch: url('fetch.svg');
+    --tag: rgba(255, 255, 255, 0.12);
+    --tag-codec: rgba(0, 0, 0, 0.35);
+    --item-border: none;
+  }
+}
+:root[data-theme=dark] {
+  --bg1: #1c1b22;
+  --bg2: #2b2a33;
+  --color: #fbfbfe;
+  --fill: rgba(255, 108, 9, 0.55);
+  --stripe: rgba(255, 255, 255, 0.06);
+  --line: #52525e;
+  --mark: #ff6c09;
+  --edge: inset 0 -3px 0 #ff6c09;
+  --img-filter: none;
+  --ico-close: url('close.svg');
+  --ico-fetch: url('fetch.svg');
+  --tag: rgba(255, 255, 255, 0.12);
+  --tag-codec: rgba(0, 0, 0, 0.35);
+  --item-border: none;
+}
+:root[data-palette=original] {
   --bg1: #ff6c09;
   --bg2: #ffa05a;
   --color: #fff;
+  --fill: rgba(255, 255, 255, 0.35);
+  --stripe: rgba(255, 255, 255, 0.15);
+  --line: #fff;
+  --mark: #fff;
+  --edge: none;
+  --img-filter: none;
+  --ico-close: url('close.svg');
+  --ico-fetch: url('fetch.svg');
+  --tag: rgba(255, 255, 255, 0.22);
+  --tag-codec: rgba(0, 0, 0, 0.18);
+  --item-border: none;
 }
+
+
 html,
 body {
   height: 100%;
@@ -19,12 +87,13 @@ body {
   user-select: none;
 }
 body[data-loading=true] {
-  background: url('fetch.svg') center center no-repeat;
+  background: var(--ico-fetch) center center no-repeat;
   background-color: var(--bg1);
 }
 
 .item {
   background-color: var(--bg2);
+  box-shadow: var(--item-border);
   margin: 20px 28px 0 28px;
   height: 30px;
   padding: 0 10px;
@@ -45,6 +114,7 @@ body[data-loading=true] {
   overflow: hidden;
 }
 .item img {
+  filter: var(--img-filter);
   min-width: 16px;
   min-height: 16px;
   pointer-events: none;
@@ -69,7 +139,7 @@ body[data-loading=true] {
 }
 #titlebar span[data-cmd="close-me"] {
   width: 20px;
-  background-image: url('close.svg');
+  background-image: var(--ico-close);
   background-position: center center;
   background-repeat: no-repeat;
   background-size: 16px;
@@ -98,7 +168,7 @@ body[data-loading=true] {
   border-top: 2px solid transparent;
 }
 #toolbar input:checked + label {
-  border-color: #fff;
+  border-color: var(--mark);
 }
 #externals {
   position: absolute;
@@ -146,8 +216,8 @@ body[data-integration=true] #externals {
   pointer-events: none;
   cursor: progress;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.35) var(--progress, 0%), transparent var(--progress, 0%)),
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0 10px, transparent 10px 20px);
+    linear-gradient(to right, var(--fill) var(--progress, 0%), transparent var(--progress, 0%)),
+    repeating-linear-gradient(-45deg, var(--stripe) 0 10px, transparent 10px 20px);
   background-size: 100% 100%, 28px 28px;
   animation: iax-busy 1s linear infinite;
 }
@@ -192,15 +262,16 @@ body[data-integration=true] #externals {
   padding: 0 5px;
   margin-left: 6px;
   border-radius: 3px;
-  background-color: rgba(255, 255, 255, 0.22);
+  background-color: var(--tag);
   vertical-align: 1px;
 }
 .item .tag.codec {
-  background-color: rgba(0, 0, 0, 0.18);
+  background-color: var(--tag-codec);
   font-weight: bold;
 }
 .item .tag.hdr {
   background-color: #6a1b9a;
+  color: #fff;
 }
 .item .tag.dim {
   background-color: transparent;
@@ -224,6 +295,7 @@ body[data-integration=true] #externals {
 }
 .item .cancel:hover {
   background-color: #b71c1c;
+  color: #fff;
 }
 .item .cancel[data-pending=true] {
   opacity: 0.4;
@@ -237,4 +309,15 @@ body[data-integration=true] #externals {
   animation: none;
   background-image: none;
   background-color: #6d6d6d;
+}
+
+/* finished, failed, cancelled: white text and icons on their colour, in every theme */
+.item[data-state=done],
+.item[data-state=error],
+.item[data-state=warning],
+.item[data-state=cancelled] {
+  color: #fff;
+  --img-filter: none;
+  --tag: rgba(255, 255, 255, 0.22);
+  --tag-codec: rgba(0, 0, 0, 0.18);
 }

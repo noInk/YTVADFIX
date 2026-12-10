@@ -291,7 +291,7 @@
     "message": "Refresh download progress in the panel and popup every (1-10 seconds; lower = faster updates, more messages)"
   },
   "opt_514": {
-    "message": "Theme of the toolbar icon, the options and the native client pages"
+    "message": "Theme of the toolbar icon, the popup, the download panel and the setup pages"
   },
   "opt_5141": {
     "message": "Auto (follow Firefox)"
@@ -301,6 +301,9 @@
   },
   "opt_5143": {
     "message": "Dark"
+  },
+  "opt_5144": {
+    "message": "Original (orange popup and download panel)"
   },
   "message_4": {
     "message": "Not converted: post processing needs FFmpeg. Set the FFmpeg path in the options (click here)."

@@ -1,13 +1,22 @@
-/* Fix 2026: applies the "Theme" option (auto | light | dark) to this page, also when it changes */
+/* Fix 2026: applies the "Theme" option (auto | light | dark | original) to this page, also when it
+   changes. "original" is the orange of the popup and the download panel (data-palette="original"),
+   a light theme everywhere else. */
 'use strict';
 
 {
   const apply = theme => {
+    const root = document.documentElement;
+    if (theme === 'original') {
+      root.dataset.theme = 'light';
+      root.dataset.palette = 'original';
+      return;
+    }
+    delete root.dataset.palette;
     if (theme === 'light' || theme === 'dark') {
-      document.documentElement.dataset.theme = theme;
+      root.dataset.theme = theme;
     }
     else {
-      delete document.documentElement.dataset.theme; // auto: follow Firefox (prefers-color-scheme)
+      delete root.dataset.theme; // auto: follow Firefox (prefers-color-scheme)
     }
   };
   window.applyTheme = apply;

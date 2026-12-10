@@ -10,7 +10,16 @@ https://github.com/noInk/YTVADFIX/issues; homepage https://noink.github.io/YTVAD
 license: custom, the text of `LICENSE` (MPL 1.1); no privacy policy (no data is collected);
 compatible with Firefox for desktop only (the native client and FFmpeg do not exist on Android).
 
-## Summary
+## Summary for the version distributed from GitHub (unlisted)
+
+For the add-on's page on AMO while it is only self-distributed. The add-on is the same for both
+channels (same ID), so when it gets a listing, replace it with the summary below.
+
+```
+Download YouTube videos and audio in every format; with FFmpeg, merges high-resolution video with the best audio and converts audio to MP3/AAC. Distributed and updated via GitHub. Based on YouTube Video and Audio Downloader 1.2.1 by Feller.
+```
+
+## Summary (listing)
 
 ```
 Download YouTube videos and audio in every available format. With FFmpeg, it merges high-resolution video with the best audio and converts audio to MP3 or AAC. Based on YouTube Video and Audio Downloader 1.2.1 by Feller.
@@ -29,7 +38,7 @@ Download YouTube videos and audio in every format YouTube offers, from a button 
 - **Reliable downloads**: files are fetched in parts; a part that fails is fetched again from where it stopped, and an expired YouTube link is renewed without starting over.
 - **Progress you can follow**: the toolbar button shows how many downloads are running (hover over it for their progress), and a download keeps going even if YouTube moves on to the next video.
 - **Big files, low memory**: an optional mode saves very large downloads (e.g. 4K) in parts and joins them at the end.
-- **Settings step by step**: the options open in their own tab, check the native client and FFmpeg for you and say what is missing. Light, dark or automatic theme.
+- **Settings step by step**: the options open in their own tab, check the native client and FFmpeg for you and say what is missing. Light, dark or automatic theme, also for the popup, the download panel and the toolbar icon, or the original orange look.
 
 **What you need**
 
