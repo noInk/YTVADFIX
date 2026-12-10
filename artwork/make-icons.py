@@ -50,4 +50,6 @@ if __name__ == '__main__':
         shutil.copyfile(out / 'dark' / f'{s}.png', ext / 'dark' / f'{s}.png')
     shutil.copyfile(out / 'light' / '128.png', root / 'docs' / 'img' / 'icon-128.png')
     shutil.copyfile(out / 'light' / '32.png', root / 'docs' / 'img' / 'favicon-32.png')
+    shutil.copyfile(out / 'dark' / '128.png', root / 'docs' / 'img' / 'icon-dark-128.png')
+    shutil.copyfile(out / 'dark' / '32.png', root / 'docs' / 'img' / 'favicon-dark-32.png')
     print('icons written')

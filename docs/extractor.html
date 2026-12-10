@@ -6,6 +6,7 @@
   <title>Video and Audio Extractor for YouTube</title>
   <meta name="description" content="Video and Audio Extractor for YouTube for Firefox, based on YouTube Video and Audio Downloader 1.2.1 by Feller: restored YouTube downloads, audio/video merging with FFmpeg, MP3/AAC conversion.">
   <link rel="icon" type="image/png" href="img/favicon-32.png">
+  <link rel="icon" type="image/png" href="img/favicon-dark-32.png" media="(prefers-color-scheme: dark)">
   <style>
     :root {
       --orange: #ff6c09;
@@ -17,6 +18,48 @@
       --green: #2e7d32;
       --radius: 10px;
       --max: 980px;
+      --bg: #fff;
+      --link: #c24e00;
+      --code-bg: #f6f1ec;
+      --pre-bg: #2b2724;
+      --pre-fg: #f6efe9;
+      --header-bg: #f0f0f4;
+      --header-line: #d8d8de;
+      --hover: rgba(0, 0, 0, 0.07);
+      --card: #fff;
+      --details-open: #fffaf6;
+      --shadow: rgba(120, 50, 0, 0.18);
+      --ok: #058b00;
+      --warn: #8a5a00;
+      --footer-bg: #2b2724;
+      --footer-fg: #d9cfc7;
+      --footer-link: #ffb27a;
+      color-scheme: light dark;
+    }
+    /* dark: Firefox's dark greys, as in the extension, with the same orange */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --orange-soft: #33251c;
+        --ink: #fbfbfe;
+        --muted: #b3b3bc;
+        --line: #3a3944;
+        --bg: #1c1b22;
+        --link: #ff9a52;
+        --code-bg: #2b2a33;
+        --pre-bg: #15141a;
+        --pre-fg: #fbfbfe;
+        --header-bg: #2b2a33;
+        --header-line: #3a3944;
+        --hover: rgba(255, 255, 255, 0.1);
+        --card: #23222b;
+        --details-open: #23222b;
+        --shadow: rgba(0, 0, 0, 0.5);
+        --ok: #6fdc7a;
+        --warn: #ffbd4f;
+        --footer-bg: #15141a;
+        --footer-fg: #b3b3bc;
+        --footer-link: #ff9a52;
+      }
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -24,20 +67,20 @@
       margin: 0;
       font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: var(--ink);
-      background: #fff;
+      background: var(--bg);
     }
-    a { color: #c24e00; }
+    a { color: var(--link); }
     a:hover { color: var(--orange); }
     code, kbd {
       font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      background: #f6f1ec;
+      background: var(--code-bg);
       border-radius: 4px;
       padding: 0.1em 0.35em;
       word-break: break-word;
     }
     pre {
-      background: #2b2724;
-      color: #f6efe9;
+      background: var(--pre-bg);
+      color: var(--pre-fg);
       border-radius: var(--radius);
       padding: 14px 16px;
       overflow-x: auto;
@@ -47,11 +90,11 @@
     .wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
 
     /* header */
-    /* grey like Firefox's light toolbar, so that the "yE" icon shows as it does there */
+    /* grey like Firefox's toolbar, so that the "yE" icon shows as it does there */
     header.top {
-      background: #f0f0f4;
+      background: var(--header-bg);
       color: var(--ink);
-      border-bottom: 1px solid #d8d8de;
+      border-bottom: 1px solid var(--header-line);
     }
     header.top .wrap {
       display: flex;
@@ -69,7 +112,7 @@
       border-radius: 6px;
       font-size: 15px;
     }
-    header.top nav a:hover { background: rgba(0, 0, 0, 0.07); color: var(--ink); }
+    header.top nav a:hover { background: var(--hover); color: var(--ink); }
 
     /* install / update banner, shown when opened by the extension (?type=install|update) */
     #welcome {
@@ -84,7 +127,7 @@
 
     /* hero */
     .hero {
-      background: linear-gradient(180deg, var(--orange-soft), #fff);
+      background: linear-gradient(180deg, var(--orange-soft), var(--bg));
       border-bottom: 1px solid var(--line);
     }
     .hero .wrap {
@@ -120,7 +163,7 @@
       border-radius: 8px;
       border: 2px solid var(--orange);
       color: var(--orange);
-      background: #fff;
+      background: var(--bg);
     }
     .btn.primary { background: var(--orange); color: #fff; }
     .btn:hover { filter: brightness(0.95); color: inherit; }
@@ -130,7 +173,7 @@
       display: block;
       border-radius: var(--radius);
       overflow: hidden;
-      box-shadow: 0 10px 30px rgba(120, 50, 0, 0.18);
+      box-shadow: 0 10px 30px var(--shadow);
       border: 1px solid var(--line);
       background: var(--orange);
     }
@@ -150,7 +193,7 @@
       border: 1px solid var(--line);
       border-radius: var(--radius);
       padding: 18px;
-      background: #fff;
+      background: var(--card);
     }
     .card h3 { margin: 0 0 6px; font-size: 18px; }
     .card p { margin: 0; color: var(--muted); font-size: 15px; }
@@ -178,12 +221,12 @@
       border-radius: var(--radius);
       padding: 12px 16px;
       margin: 10px 0;
-      background: #fff;
+      background: var(--card);
     }
-    details[open] { background: #fffaf6; }
+    details[open] { background: var(--details-open); }
     summary { cursor: pointer; font-weight: 600; }
-    .ok { color: #058b00; }
-    .warn { color: #8a5a00; }
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
     li .ok { white-space: nowrap; }
     details > *:not(summary) { margin-bottom: 0; }
     .note {
@@ -194,12 +237,12 @@
       margin: 14px 0;
     }
     footer {
-      background: #2b2724;
-      color: #d9cfc7;
+      background: var(--footer-bg);
+      color: var(--footer-fg);
       font-size: 14px;
       padding: 28px 0;
     }
-    footer a { color: #ffb27a; }
+    footer a { color: var(--footer-link); }
 
     @media (max-width: 760px) {
       .hero .wrap, .gallery, .grid3 { grid-template-columns: 1fr; }
@@ -211,7 +254,10 @@
 <body>
   <header class="top">
     <div class="wrap">
-      <img src="img/icon-128.png" alt="">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="img/icon-dark-128.png">
+        <img src="img/icon-128.png" alt="">
+      </picture>
       <span class="brand">Video and Audio Extractor for YouTube</span>
       <nav>
         <a href="#features">Features</a>
