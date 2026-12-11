@@ -10,6 +10,36 @@ https://github.com/noInk/YTVADFIX/issues; homepage https://noink.github.io/YTVAD
 license: custom, the text of `LICENSE` (MPL 1.1); no privacy policy (no data is collected);
 compatible with Firefox for desktop only (the native client and FFmpeg do not exist on Android).
 
+## Icon and screenshots
+
+Icon: `artwork/icons/light/128.png` (grey "y", orange "E"; the listing page is light).
+Screenshots, 1280×800 as AMO recommends, in `artwork/amo/`, in this order, with these captions:
+
+1. `1-download-panel.png`: Download panel on a YouTube video, in the light and dark themes: every format with its codec and size, and the progress of each download.
+2. `2-toolbar-popup.png`: Quick Download in the toolbar popup, light and dark: from start to finish, with warnings, cancel and errors.
+3. `3-original-orange.png`: The original orange look of the popup and the panel, kept as an option (Options → 5 · Misc).
+4. `4-options.png`: Options in numbered steps: the native client and FFmpeg are checked for you.
+5. `5-toolbar-button.png`: The toolbar button counts running downloads and shows how they ended.
+
+## Tags
+
+Chosen from AMO's predefined list: `youtube`, `video downloader`, `download`, `mp3`, `music`
+(not `video converter`: only audio is converted, and merging does not re-encode).
+
+## Developer Comments
+
+Markdown as in the description.
+
+```
+**Before you start**: downloads of formats that already contain video and audio, and of audio-only files, work right away. Merging high resolutions with their audio and converting to MP3/AAC need the free native client and FFmpeg on your computer: the options (step 1) check both and say what is missing. After installing the native client, add this extension's ID to its list, as the options explain; re-installing the native client rewrites that list, so add the ID again afterwards.
+
+**Something not working?** Open the options, go to *6 · About*, click *Copy diagnostics* and paste the text in a new issue on GitHub (https://github.com/noInk/YTVADFIX/issues). The report contains no video titles or IDs, and your user name is hidden in file paths. Please do not use reviews for bug reports: there I cannot ask questions or tell you when it is fixed.
+
+**When YouTube changes something**, downloads can stop working for a while. Fixes come out on GitHub first and then here, a few days later.
+
+**Also on GitHub**: the same extension (same ID), updated from GitHub, with every change listed in CHANGES.md. Use one source: installing this listing over a GitHub copy replaces it, and from then on updates come from here.
+```
+
 ## Summary for the version distributed from GitHub (unlisted)
 
 For the add-on's page on AMO while it is only self-distributed. The add-on is the same for both
