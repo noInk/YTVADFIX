@@ -7,7 +7,7 @@ Copy each block as it is.
 
 Other fields: categories *Download Management* and *Photos, Music & Videos*; support site
 https://github.com/noInk/YTVADFIX/issues; homepage https://noink.github.io/YTVADFIX/extractor.html;
-license: custom, the text of `LICENSE` (MPL 1.1); no privacy policy (no data is collected);
+license: custom, the text of `LICENSE.txt` (MPL 1.1); no privacy policy (no data is collected);
 compatible with Firefox for desktop only (the native client and FFmpeg do not exist on Android).
 
 ## Icon and screenshots

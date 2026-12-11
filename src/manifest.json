@@ -2,7 +2,7 @@
   "name": "Video and Audio Extractor for YouTube",
   "description": "Download YouTube videos and audio in every available format. With FFmpeg, it merges high-resolution video with the best audio and converts audio to MP3 or AAC. Based on YouTube Video and Audio Downloader 1.2.1 by Feller.",
   "author": "noInk",
-  "version": "2026.12.10.2",
+  "version": "2026.12.11.1",
   "manifest_version": 2,
   "default_locale": "en",
   "permissions": [

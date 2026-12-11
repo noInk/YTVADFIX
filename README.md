@@ -6,7 +6,7 @@ audio to MP3/AAC. It is based on version 1.2.1 of **YouTube Video and Audio Down
 rewrite of InBasic's add-on.
 
 **Authorship.** The code up to version 1.2.1 is Feller's (and InBasic's, for the parts he kept)
-and stays under the [Mozilla Public License 1.1](LICENSE). The changes after 1.2.1 are by
+and stays under the [Mozilla Public License 1.1](LICENSE.txt) (see also [NOTICE](src/NOTICE.txt)). The changes after 1.2.1 are by
 **noInk**, under the same license, and are not Feller's work: every one is listed in
 [CHANGES.md](CHANGES.md). This project is not affiliated with or endorsed by Feller or InBasic.
 
@@ -47,7 +47,7 @@ docs/             project page, published with GitHub Pages (main branch, /docs 
   extractor.html  homepage_url of the extension
 updates.json      Firefox update manifest (update_url of the extension)
 CHANGES.md        description of modifications (MPL 1.1, section 3.3); also packed into the XPI
-LICENSE           Mozilla Public License 1.1 (from the original extension)
+LICENSE.txt       Mozilla Public License 1.1 (a copy is in src/LICENSE, inside the extension)
 scripts/build.sh  builds dist/ytvadfix-<version>-unsigned.xpi
 scripts/add-update.js  adds a signed release (with SHA-256) to updates.json
 scripts/changes-section.sh  prints a version's section of CHANGES.md (the release notes)

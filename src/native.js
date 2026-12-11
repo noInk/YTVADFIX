@@ -49,23 +49,6 @@
       }
       push(errors.length ? {code: 1, error: errors.join('; ')} : {code: 0});
       close();
-    `,
-    copy: `
-      const fs = require('fs');
-      try {
-        fs.copyFileSync(args.source, args.target);
-        if (args.chmod) {
-          try {
-            fs.chmodSync(args.target, parseInt(args.chmod, 8));
-          }
-          catch (e) {}
-        }
-        push({code: 0});
-      }
-      catch (e) {
-        push({code: 1, error: e.message});
-      }
-      close();
     `
   };
 
@@ -146,7 +129,6 @@
     // {code, files}
     dir: path => run('dir', {path}),
     remove: files => run('remove', {files}),
-    copy: (source, target, chmod) => run('copy', {source, target, chmod}),
     // {version, env, separator, tmpdir}; supported by every native client version
     spec: () => send({cmd: 'spec'}),
     // true when the native client answers and runs sandboxed scripts (native-client 1.x)
