@@ -28,25 +28,19 @@ permissions, network access or the distribution change; the changes of a single 
 Notes to Reviewer.
 
 ```
-**How to test**
-
+How to test
 1. Open any YouTube video (e.g. https://www.youtube.com/watch?v=jNQXAC9IVRw).
-2. Click the extension's button next to Like/Share, or the toolbar button → *Download Panel* / *Quick Download*.
-3. Pick a format: it downloads to the default downloads folder. *X* closes the panel, *✕* cancels a running download.
-
+2. Click the extension's button next to Like/Share, or the toolbar button → "Download Panel" / "Quick Download".
+3. Pick a format: it downloads to the default downloads folder. "X" closes the panel, "✕" cancels a running download.
 No account or login is needed. FFmpeg and the native client are optional: they are only used to merge video-only + audio-only files, to convert audio and to join the parts of very large downloads (Options page).
 
-**About the permissions**
+About the permissions
+- webRequest/webRequestBlocking: only for https://www.youtube.com/youtubei/v1/player requests that the extension itself tags with "X-Iaextractor-Ua" (common.js): sets the User-Agent/Origin of the emulated YouTube app client and strips the browser's cookies and Referer. Nothing else is read or modified.
+- nativeMessaging: optional open-source native client "com.add0n.node" (github.com/andy-portmen/native-client), used to run the user's own FFmpeg and, in native.js, small sandboxed file operations: list the output folder (to pick a file name that does not overwrite one), delete the downloaded parts after merging (if that option is on), join the parts of large downloads, check that a path exists. Paths are passed as arguments, never inside the script text. "Find FFmpeg" checks a fixed list of standard locations and "where/which ffmpeg", only when the user clicks it.
+- downloads, storage, notifications, activeTab: saving files, settings, messages.
 
-- `webRequest`/`webRequestBlocking`: only for `https://www.youtube.com/youtubei/v1/player` requests that the extension itself tags with `X-Iaextractor-Ua` (`common.js`): sets the User-Agent/Origin of the emulated YouTube app client and strips the browser's cookies and Referer. Nothing else is read or modified.
-- `nativeMessaging`: optional open-source native client `com.add0n.node` (https://github.com/andy-portmen/native-client), used to run the user's own FFmpeg and, in `native.js`, small sandboxed file operations: list the output folder (to pick a file name that does not overwrite one), delete the downloaded parts after merging (if that option is on), join the parts of large downloads, check that a path exists. Paths are passed as arguments, never inside the script text. *Find FFmpeg* checks a fixed list of standard locations and `where`/`which ffmpeg`, only when the user clicks it.
-- `downloads`, `storage`, `notifications`, `activeTab`: saving files, settings, messages.
-
-**No remote code**: stream URLs come already signed from YouTube's player API; no player JavaScript is downloaded or evaluated.
-
-**No data collection**: the extension talks to youtube.com / googlevideo.com, to the local native client and, only when the user clicks to download the native client on its setup page, to api.github.com to find that client's latest release zip.
-
-**No build step or minified code**: the XPI is `src/` + `CHANGES.md`. Source and change log: https://github.com/noInk/YTVADFIX
-
-**Two channels, same ID**: unlisted versions `YYYY.M.D.N` (with `update_url` to GitHub) and listed versions `YYYY.M.D` (without `update_url`), built from the same code.
+No remote code: stream URLs come already signed from YouTube's player API; no player JavaScript is downloaded or evaluated.
+No data collection. The extension talks to youtube.com / googlevideo.com, to the local native client and, only when the user clicks to download the native client on its setup page, to api.github.com to find that client's latest release zip.
+No build step or minified code: the XPI is src/ + CHANGES.md. Source and change log: https://github.com/noInk/YTVADFIX
+Two channels, same ID: unlisted versions YYYY.M.D.N (with update_url to GitHub) and listed versions YYYY.M.D (without update_url), built from the same code.
 ```
