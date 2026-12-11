@@ -33,7 +33,7 @@ Markdown as in the description.
 ```
 **Before you start**: downloads of formats that already contain video and audio, and of audio-only files, work right away. Merging high resolutions with their audio and converting to MP3/AAC need the free native client and FFmpeg on your computer: the options (step 1) check both and say what is missing. After installing the native client, add this extension's ID to its list, as the options explain; re-installing the native client rewrites that list, so add the ID again afterwards.
 
-**Something not working?** Open the options, go to *6 · About*, click *Copy diagnostics* and paste the text in a new issue on GitHub (https://github.com/noInk/YTVADFIX/issues). The report contains no video titles or IDs, and your user name is hidden in file paths. Please do not use reviews for bug reports: there I cannot ask questions or tell you when it is fixed.
+**Something not working?** Open the options, go to *6 · About*, click *Copy diagnostics* and paste the text in a new issue on GitHub (https://github.com/noInk/YTVADFIX/issues). The report contains no video titles or IDs, and your user name is hidden in file paths. Please do not use reviews for bug reports.
 
 **When YouTube changes something**, downloads can stop working for a while. Fixes come out on GitHub first and then here, a few days later.
 
