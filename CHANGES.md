@@ -4,7 +4,8 @@ Based on **YouTube Video and Audio Downloader** version 1.2.1 by **Feller** ("(D
 package, "(WebEx)" on addons.mozilla.org; add-on ID `{f73df109-8fb4-453e-8373-f59e61ca4da3}`),
 itself a rewrite of InBasic's add-on. Their code is covered by the Mozilla Public License 1.1
 (`LICENSE`). This file is the "Description of Modifications" that the license asks for (MPL 1.1,
-section 3.3): every change below is by noInk, not by Feller, and was made after 1.2.1.
+section 3.3): the changes below, from 2026.12.5, use the same license. This project is not
+affiliated with or endorsed by Feller or InBasic.
 
 It uses its own add-on ID `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with
 the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio Downloader (Fix 2026)".
@@ -15,8 +16,9 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
   filled in with the names of an unrelated project, ibus-avro, and of its authors, copied by
   mistake from that project. It is now the blank template published by Mozilla; the
   text of the Mozilla Public License 1.1 is unchanged.
-- New `NOTICE` in the extension: who wrote what (the code up to 1.2.1 by Feller, a rewrite of
-  InBasic's add-on; the changes after it by noInk) and the note about the old `LICENSE`.
+- New `NOTICE` in the extension: where the code comes from (version 1.2.1 by Feller, a rewrite of
+  InBasic's add-on), that the changes from 2026.12.5 use the same license, and the note about the
+  old `LICENSE`.
 - Removed the native client's "copy" script, no longer used since the FFmpeg installer was
   removed.
 

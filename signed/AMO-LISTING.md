@@ -91,7 +91,7 @@ The extension collects no data. It talks only to YouTube, to read and download t
 
 **Credits**
 
-Based on version 1.2.1 of *YouTube Video and Audio Downloader* by Feller, itself a rewrite of InBasic's add-on; their code stays under the Mozilla Public License 1.1. The changes after 1.2.1 are by noInk and are not Feller's work; every one is listed in CHANGES.md (https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md). This extension is not affiliated with or endorsed by Feller, InBasic, YouTube or Google. YouTube is a trademark of Google LLC.
+Based on version 1.2.1 of *YouTube Video and Audio Downloader* by Feller, itself a rewrite of InBasic's add-on; their code stays under the Mozilla Public License 1.1. The changes from 2026.12.5 use the same license: every one is listed in CHANGES.md (https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md). This extension is not affiliated with or endorsed by Feller, InBasic, YouTube or Google. YouTube is a trademark of Google LLC.
 
 Please report problems on GitHub (https://github.com/noInk/YTVADFIX/issues), not to Feller, and add the text of *Copy diagnostics* (Options → 6 · About).
 
