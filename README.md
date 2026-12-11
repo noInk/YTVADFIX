@@ -6,9 +6,9 @@ audio to MP3/AAC. It is based on version 1.2.1 of **YouTube Video and Audio Down
 rewrite of InBasic's add-on.
 
 **Authorship.** The code up to version 1.2.1 is Feller's (and InBasic's, for the parts he kept)
-and stays under the [Mozilla Public License 1.1](LICENSE) (see also [NOTICE](src/NOTICE)). The changes after 1.2.1 are by
-**noInk**, under the same license, and are not Feller's work: every one is listed in
-[CHANGES.md](CHANGES.md). This project is not affiliated with or endorsed by Feller or InBasic.
+and stays under the [Mozilla Public License 1.1](LICENSE) (see also [NOTICE](src/NOTICE)). The changes from 2026.12.5 use the same license: every one is listed in
+[CHANGES.md](https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md). This project is not
+affiliated with or endorsed by Feller or InBasic.
 
 Project page: <https://noink.github.io/YTVADFIX/extractor.html>
 
