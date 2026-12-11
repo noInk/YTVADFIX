@@ -13,9 +13,8 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
 ## 2026.12.11.1 — December 2026
 
 - `LICENSE` fixed: its final part (Exhibit A, the template of the notice for source files) was
-  filled in with the names of an unrelated project, ibus-avro, and of its authors, copied by
-  mistake from that project. It is now the blank template published by Mozilla; the
-  text of the Mozilla Public License 1.1 is unchanged.
+  filled in with the details of an unrelated project, copied by mistake. It is now the blank
+  template published by Mozilla; the text of the Mozilla Public License 1.1 is unchanged.
 - New `NOTICE` in the extension: where the code comes from (version 1.2.1 by Feller, a rewrite of
   InBasic's add-on), that the changes from 2026.12.5 use the same license, and the note about the
   old `LICENSE`.
