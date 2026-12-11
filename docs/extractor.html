@@ -520,7 +520,7 @@
         <p>Parts that fail are tried again by themselves (up to 5 times, keeping what already arrived), a connection that stops sending data is restarted after 30 seconds,
           and if YouTube's download link expires during a long download (they last a few hours) a new one is fetched and the download goes on.
           If it still fails, the message says why. To report it, open the options, section 6, click <i>Copy diagnostics</i> and paste the text into a
-          <a href="https://github.com/noInk/YTVADFIX/issues">GitHub issue</a>: it holds versions, settings and the last errors, no video titles, and nothing is sent by itself.</p>
+          <a href="https://github.com/noInk/YTVADFIX/issues">GitHub issue</a>: it holds versions, settings and the last errors, no video titles or IDs, your user name is hidden in file paths, and nothing is sent by itself.</p>
       </details>
       <details>
         <summary>Quick Download and "Download Panel" are greyed out.</summary>
@@ -536,9 +536,10 @@
           are not supported: open the video on YouTube (the player's YouTube logo or "Watch on YouTube") and download it from there.</p>
       </details>
       <details>
-        <summary>The options page doesn't follow my dark theme, or looks wrong after moving the window to another monitor.</summary>
-        <p>The options open in their own tab and follow Firefox's appearance by default. You can force a theme in Options → 5 · Misc → <i>Theme</i>
-          (Auto, Light or Dark). The page redraws itself when the window changes monitor or size; if it ever looks stuck, reloading the tab fixes it.</p>
+        <summary>How do I choose light, dark or the original orange look? The options look wrong after moving the window to another monitor.</summary>
+        <p>The toolbar icon, the popup, the download panel and the options follow Firefox's appearance by default. You can force one in Options → 5 · Misc → <i>Theme</i>
+          (Auto, Light or Dark), and choose <i>Original orange popup and download panel</i> to keep the popup and the panel orange in every theme.
+          The options page redraws itself when the window changes monitor or size; if it ever looks stuck, reloading the tab fixes it.</p>
       </details>
       <details>
         <summary>How do I know when a download is ready?</summary>
@@ -555,6 +556,7 @@
       <details>
         <summary>Does the extension collect data?</summary>
         <p>No. It talks only to YouTube to read and download the video (and to read a link again when one expires during a long download), and to your local native client for FFmpeg.
+          On the native client's setup page, only when you click to download it, it also asks GitHub for that client's latest release.
           Nothing is sent anywhere else. <i>Copy diagnostics</i> only puts a report in your clipboard when you click it; the log behind it is kept in memory and is gone when Firefox closes.</p>
       </details>
     </div>

@@ -40,6 +40,30 @@ Markdown as in the description.
 **Also on GitHub**: the same extension (same ID), updated from GitHub, with every change listed in CHANGES.md. Use one source: installing this listing over a GitHub copy replaces it, and from then on updates come from here.
 ```
 
+## Version Notes
+
+Public notes of each listed version (Version Notes on AMO, Markdown as in the description). For the first listed
+version, a summary of what changed from the original 1.2.1; for the next ones, the sections of
+CHANGES.md released since the previous listing, in short.
+
+### 2026.12.12 (first listed version, same code as 2026.12.11.1 on GitHub)
+
+```
+**First version on addons.mozilla.org.** It is the same code as 2026.12.11.1, released on [GitHub](https://github.com/noInk/YTVADFIX), where the extension has been maintained since December 2026.
+
+Compared with *YouTube Video and Audio Downloader* 1.2.1, on which it is based:
+
+- **YouTube downloads work again**, through YouTube's current player API.
+- **Video and audio merged with FFmpeg**: video-only and audio-only files are combined with the best audio available, as .mp4, .webm or .mkv, without re-encoding; audio can be converted to MP3 or AAC.
+- **No FFmpeg download**: the options check the native client and FFmpeg, and *Find FFmpeg* looks for an existing installation.
+- **Reliable downloads**: failed parts are fetched again, cut connections resume, expired YouTube links are renewed without starting over.
+- **Live streams and progress**: live streams on air are recognized; the toolbar button counts running downloads and shows how they ended.
+- **Options in numbered steps**, with a light, dark or automatic theme, or the original orange look.
+- **Own name, icon and add-on ID**, so it is never mistaken for the original.
+
+Every change is listed in [CHANGES.md](https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md).
+```
+
 ## Summary for the version distributed from GitHub (unlisted)
 
 For the add-on's page on AMO while it is only self-distributed. The add-on is the same for both
