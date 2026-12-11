@@ -26,8 +26,10 @@ Project page: <https://noink.github.io/YTVADFIX/extractor.html>
 - Quick Download of the audio only (M4A or Opus).
 - Optional mode for very large files: parts of up to 1-2 GB kept in memory, saved to disk one at a time
   and joined by the native client.
-- Options in their own tab, in numbered steps; light, dark or automatic theme for the toolbar icon, the popup, the download panel and the options, or the original orange; Quick Download and the
-  download panel only on video pages.
+- Options in their own tab, in numbered steps, instead of inside the add-ons manager, where they
+  could stay black after moving the window to another monitor; light, dark or automatic theme for
+  the toolbar icon, the popup, the download panel and the options, or the original orange.
+- Quick Download and the download panel only on video pages.
 - The options check the native client (version, 1.x or older) and the FFmpeg path (`ffmpeg -version`)
   on open and on Save, and say what is missing.
 - "Always ask for download location": one dialog per download, opened after the first 10 MB with
