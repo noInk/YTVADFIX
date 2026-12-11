@@ -21,6 +21,11 @@
           "version": "2026.12.10.2",
           "update_link": "https://github.com/noInk/YTVADFIX/releases/download/v2026.12.10.2/ytvadfix-2026.12.10.2.xpi",
           "update_hash": "sha256:1ba742b3c80c04ba555ed4d14cb5945219685d285da324c079362dacf3b182b7"
+        },
+        {
+          "version": "2026.12.11.1",
+          "update_link": "https://github.com/noInk/YTVADFIX/releases/download/v2026.12.11.1/ytvadfix-2026.12.11.1.xpi",
+          "update_hash": "sha256:ded5f5727bf70a2a54a59751a2f5c7cbcf8fe7824a091e2048d9347b1fc497e6"
         }
       ]
     }
