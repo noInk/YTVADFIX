@@ -483,7 +483,8 @@
       </details>
       <details>
         <summary>How do I cancel a download?</summary>
-        <p>Click the "✕" on the busy item in the panel, or "✕ Cancel" on the Quick Download tile. Everything saved so far is deleted.
+        <p>Click the "✕" on the busy item in the panel, or "✕ Cancel" on the Quick Download tile, which stops the download that Quick Download started
+          (downloads started from the panel are cancelled from the panel). Everything saved so far is deleted.
           Once a download shows "Merging…" or "Saving…", FFmpeg is already working and it can no longer be cancelled.</p>
       </details>
       <details>
@@ -539,6 +540,12 @@
         <summary>How do I choose light, dark or the original orange look?</summary>
         <p>The toolbar icon, the popup, the download panel and the options follow Firefox's appearance by default. You can force one in Options → 5 · Misc → <i>Theme</i>
           (Auto, Light or Dark), and choose <i>Original orange popup and download panel</i> to keep the popup and the panel orange in every theme.</p>
+      </details>
+      <details>
+        <summary>Several downloads of the same video are running: what does the Quick Download tile show?</summary>
+        <p>One progress for the downloads still downloading, weighted by their size, with their number, e.g. "47% · 2 downloads". When one of them has arrived and is being merged or saved,
+          the tile says so for a few seconds, then shows the percentage of the others. It shows "Merging…" or "Saving…" once all of them have arrived, and ends when the last one does, with the worst result: an error if one failed, "⚠ Saved" if one was saved with a warning,
+          otherwise "✓ Done". Hover over the toolbar button to see each download's own progress.</p>
       </details>
       <details>
         <summary>How do I know when a download is ready?</summary>

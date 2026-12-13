@@ -302,13 +302,14 @@ body[data-youtube=true][data-video=false] [data-cmd=no-video] #more {
   }
 }
 
-/* Fix 2026: cancel button on "Quick Download", only while downloading */
+/* Fix 2026: cancel button on "Quick Download", only while its own download is fetching (not for the
+   downloads started from the panel, which the tile also follows) */
 /* hidden whatever the tile's current command is (open-youtube, no-video, quick-download) */
 .cancel {
   display: none;
 }
-[data-cmd="quick-download"][data-busy=true][data-state=starting] > .cancel,
-[data-cmd="quick-download"][data-busy=true][data-state=downloading] > .cancel {
+[data-cmd="quick-download"][data-busy=true][data-own=true][data-state=starting] > .cancel,
+[data-cmd="quick-download"][data-busy=true][data-own=true][data-state=downloading] > .cancel {
   display: block;
   position: absolute;
   top: 6px;

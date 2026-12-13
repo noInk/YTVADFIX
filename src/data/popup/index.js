@@ -87,9 +87,8 @@ function quickDownload() {
           .replace('[published_date]', info.videoDetails.publishDate);
 
         const dash = audio ? 'a' : (formats[0].audioBitrate ? '' : 'v');
-        qbusy.dash = dash;
-        qbusy.itag = formats[0].itag;
-        qbusy.set('starting', 'Starting…');
+        qbusy.own = {id: 0, itag: formats[0].itag, dash};
+        qbusy.render();
         // the reply arrives when the whole job (download + merging) is over (Fix 2026)
         chrome.runtime.sendMessage({
           method: 'download',
@@ -97,6 +96,7 @@ function quickDownload() {
           filename,
           format: formats[0],
           dash,
+          quick: true,
           formats: info.formats
         }, r => resolve(r || {error: chrome.runtime.lastError ? chrome.runtime.lastError.message : ''}));
       }
@@ -147,12 +147,12 @@ document.addEventListener('click', e => {
   }
   else if (cmd === 'cancel-job') {
     const div = qbusy.div();
-    if (div.dataset.busy === 'true' && qbusy.itag) {
+    if (div.dataset.busy === 'true' && qbusy.own) {
       e.target.dataset.pending = 'true';
       chrome.runtime.sendMessage({
         method: 'cancel-job',
         videoId: videoIdOf(tab.url),
-        itag: qbusy.itag
+        itag: qbusy.own.itag
       }, () => {
         chrome.runtime.lastError;
         delete e.target.dataset.pending;
@@ -163,18 +163,15 @@ document.addEventListener('click', e => {
     if (qbusy.div().dataset.busy === 'true') {
       return;
     }
-    qbusy.jobId = 0;
+    qbusy.reset();
     qbusy.set('starting', locale.get('pp_7'));
     quickDownload().then(
       r => {
         if (r.busy) {
-          qbusy.sync(r.job);
+          qbusy.track(r.job);
         }
         else {
-          if (r.jobId) {
-            qbusy.jobId = r.jobId;
-          }
-          qbusy.end(r.error, r.cancelled, r.warning);
+          qbusy.ended(r.jobId || (qbusy.own && qbusy.own.id), r.error, r.cancelled, r.warning);
         }
       },
       error => {
@@ -182,7 +179,7 @@ document.addEventListener('click', e => {
           method: 'error',
           error: error.message || error
         });
-        qbusy.end(locale.get(error.message || String(error)));
+        qbusy.ended(0, locale.get(error.message || String(error)));
       }
     );
   }
@@ -207,36 +204,137 @@ const qbusy = {
     }
     div.querySelector('span').textContent = text;
   },
-  progress(current, total) {
-    if (current >= total) {
-      qbusy.set('finishing', qbusy.dash === 'v' ? 'Merging…' : 'Saving…', 100);
-    }
-    else {
-      const pc = Math.floor(current / total * 100);
-      qbusy.set('downloading', pc + '%', pc);
-    }
+  // Every download of this video is shown together (Fix 2026): one progress for all of them, weighted
+  // by size (the 10 MB ranges of every file are added up), with "· 2 downloads" when there are more;
+  // the tile ends when the last one does, with the worst result. Before, each progress message moved
+  // the tile to the download it came from, so with two downloads it jumped between their percentages.
+  running: new Map(), // job id -> {id, itag, dash, quick, progress}
+  results: new Map(), // job id -> {error, cancelled, warning}, of the downloads that ended meanwhile
+  own: null, // the download started by Quick Download: {id, itag, dash}; the only one "✕ Cancel" stops
+  // when one download has arrived while others are still downloading, "Merging…" or "Saving…" is
+  // shown for a moment before the common percentage comes back
+  flash: null, // {text, until}
+  FLASH: 3000,
+  reset() {
+    qbusy.running.clear();
+    qbusy.results.clear();
+    qbusy.own = null;
+    qbusy.flash = null;
   },
-  jobId: 0,
-  sync(job) {
-    const div = qbusy.div();
-    const over = ['done', 'error', 'warning', 'cancelled'].includes(div.dataset.state);
-    if (over && job.id === qbusy.jobId) {
+  track(job) {
+    if (!job || !job.id || qbusy.results.has(job.id)) {
       return;
     }
-    if (job.dash !== undefined) {
-      qbusy.dash = job.dash;
+    const old = qbusy.running.get(job.id) || {};
+    const entry = Object.assign({}, old, job, {progress: job.progress || old.progress || null});
+    const arrived = p => Boolean(p && p.total && p.current >= p.total);
+    // only when others are still downloading (otherwise "Merging…"/"Saving…" stays anyway): one
+    // timer per download that arrives, none for the progress messages that follow
+    if (arrived(entry.progress) && !arrived(old.progress) &&
+      [...qbusy.running.values()].some(j => j.id !== entry.id && !arrived(j.progress))) {
+      qbusy.flash = {
+        id: entry.id,
+        text: entry.dash === 'v' ? 'Merging…' : 'Saving…',
+        until: Date.now() + qbusy.FLASH
+      };
+      setTimeout(() => qbusy.render(), qbusy.FLASH + 50);
     }
-    if (job.itag) {
-      qbusy.itag = job.itag;
+    if (entry.quick || (qbusy.own && !qbusy.own.id && qbusy.own.itag === entry.itag)) {
+      qbusy.own = {id: entry.id, itag: entry.itag, dash: entry.dash};
     }
-    if (div.dataset.busy !== 'true' || over) {
-      qbusy.set('starting', 'Starting…', 0);
+    qbusy.running.set(job.id, entry);
+    qbusy.render();
+  },
+  render() {
+    const div = qbusy.div();
+    if (!div) {
+      return;
     }
-    if (job.id) {
-      qbusy.jobId = job.id;
+    if (['done', 'error', 'warning', 'cancelled'].includes(div.dataset.state)) {
+      if (qbusy.running.size === 0) {
+        return;
+      }
+      qbusy.results.clear(); // a new download after the last result: start over
     }
-    if (job.progress) {
-      qbusy.progress(job.progress.current, job.progress.total);
+    const jobs = [...qbusy.running.values()];
+    if (qbusy.own && !qbusy.own.id) {
+      jobs.push({dash: qbusy.own.dash, progress: null}); // Quick Download, before its first message
+    }
+    // "✕ Cancel" only while Quick Download's own download is still downloading (not while FFmpeg works)
+    const mine = qbusy.own && qbusy.own.id && qbusy.running.get(qbusy.own.id);
+    const own = Boolean(qbusy.own && (!qbusy.own.id ||
+      (mine && !(mine.progress && mine.progress.total && mine.progress.current >= mine.progress.total))));
+    if (own) {
+      div.dataset.own = 'true';
+    }
+    else {
+      delete div.dataset.own;
+    }
+    if (jobs.length === 0) {
+      return;
+    }
+    // the percentage and the number are those of the downloads still downloading: one that has
+    // arrived (being merged or saved) leaves them, after "Merging…"/"Saving…" for a moment
+    const fetching = jobs.filter(j => !(j.progress && j.progress.total && j.progress.current >= j.progress.total));
+    const more = fetching.length > 1 ? ' · ' + fetching.length + ' downloads' : '';
+    let current = 0;
+    let total = 0;
+    for (const j of fetching) {
+      if (j.progress && j.progress.total) {
+        current += j.progress.current;
+        total += j.progress.total;
+      }
+    }
+    const fetched = fetching.length === 0;
+    if (fetched) {
+      qbusy.set('finishing', jobs.some(j => j.dash === 'v') ? 'Merging…' : 'Saving…', 100);
+    }
+    else if (total === 0) {
+      qbusy.set('starting', 'Starting…' + more, 0);
+    }
+    else {
+      const pc = Math.min(99, Math.floor(current / total * 100));
+      const flash = qbusy.flash && qbusy.flash.until > Date.now() ? qbusy.flash.text : '';
+      // the number of downloads only next to the percentage, so the longer words still fit the tile
+      qbusy.set('downloading', flash || pc + '%' + more, pc);
+    }
+  },
+  // a download of this video ended: when it was the last one, the tile shows the worst result
+  // (an error, then a warning, then done; "Cancelled" only when every one was cancelled)
+  ended(id, error, cancelled, warning) {
+    if (id) {
+      qbusy.running.delete(id);
+      qbusy.results.set(id, {error, cancelled, warning});
+      if (qbusy.flash && qbusy.flash.id === id) {
+        qbusy.flash = null; // it has been merged or saved meanwhile
+      }
+    }
+    else {
+      qbusy.results.set('quick', {error, cancelled, warning}); // Quick Download failed before starting
+    }
+    if (qbusy.own && (!id || qbusy.own.id === id || !qbusy.own.id)) {
+      qbusy.own = null;
+    }
+    if (qbusy.running.size) {
+      return qbusy.render();
+    }
+    const all = [...qbusy.results.values()];
+    qbusy.results.clear();
+    const failed = all.find(r => r.error);
+    const warned = all.find(r => r.warning);
+    const done = all.some(r => !r.error && !r.cancelled);
+    delete qbusy.div().dataset.own;
+    if (failed) {
+      qbusy.end(failed.error);
+    }
+    else if (warned) {
+      qbusy.end(null, false, warned.warning);
+    }
+    else if (done || all.length === 0) {
+      qbusy.end();
+    }
+    else {
+      qbusy.end(null, true);
     }
   },
   // warning: the file is saved, but not merged/converted (no FFmpeg) or without sound (no audio on YouTube)
@@ -297,15 +395,15 @@ chrome.runtime.onMessage.addListener(request => {
     return;
   }
   if (request.method === 'progress') {
-    qbusy.sync({
+    qbusy.track({
       id: request.jobId,
+      itag: request.itag,
+      dash: request.dash,
       progress: request.progress
     });
   }
-  else if (request.method === 'job-end' && qbusy.div().dataset.busy === 'true' &&
-    (!qbusy.jobId || qbusy.jobId === request.jobId)) {
-    qbusy.jobId = request.jobId;
-    qbusy.end(request.error, request.cancelled, request.warning);
+  else if (request.method === 'job-end' && qbusy.running.has(request.jobId)) {
+    qbusy.ended(request.jobId, request.error, request.cancelled, request.warning);
   }
 });
 
@@ -384,18 +482,17 @@ chrome.tabs.query({
         if (chrome.runtime.lastError || !r) {
           return;
         }
-        const job = r.jobs && r.jobs[0];
         const div = qbusy.div();
         if (!div) { // the tile was turned off ("Live now")
           return;
         }
-        if (job) {
-          qbusy.sync(job);
-        }
-        else if (div.dataset.busy === 'true' && qbusy.jobId && !['done', 'error', 'warning', 'cancelled'].includes(div.dataset.state)) {
-          const e = (r.ended || []).find(e => e.id === qbusy.jobId);
-          if (e) {
-            qbusy.end(e.error, e.cancelled, e.warning);
+        const jobs = r.jobs || [];
+        jobs.forEach(job => qbusy.track(job));
+        // downloads that ended while no message reached the popup
+        for (const id of [...qbusy.running.keys()]) {
+          if (!jobs.some(j => j.id === id)) {
+            const e = (r.ended || []).find(e => e.id === id);
+            qbusy.ended(id, e && e.error, e && e.cancelled, e && e.warning);
           }
         }
       });

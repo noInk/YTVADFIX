@@ -10,6 +10,29 @@ affiliated with or endorsed by Feller or InBasic.
 It uses its own add-on ID `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with
 the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio Downloader (Fix 2026)".
 
+## 2026.12.13.1 — December 2026
+
+- Quick Download tile with several downloads of the same video running (e.g. Quick Download and
+  a format from the download panel, or two formats from the panel): every progress message moved
+  the tile to the download it came from, so it kept jumping between their percentages. It now shows
+  one progress for the downloads still downloading, weighted by size (the 10 MB ranges of their
+  files added up), with "· 2 downloads" next to the percentage when there is more than one. When
+  one of them has arrived, the tile says "Merging…" or "Saving…" for 3 seconds (less if it is
+  done sooner), then shows the percentage of the others; "Merging…" or "Saving…" once all of them
+  have arrived. It ends when the last one does, with the worst result (an error, then "⚠ Saved",
+  then "✓ Done"; "Cancelled" only when every one was cancelled). The toolbar button's tooltip still
+  lists each download with its own progress.
+- "✕ Cancel" on the Quick Download tile stops only the download that Quick Download started, and
+  is shown only while that one is downloading (not while FFmpeg merges it); before, it could stop whichever download of the
+  video had sent the last progress message. Downloads started from the panel are cancelled there.
+- Background: the map of running downloads' cancel controllers was called `controllers`, the same
+  name as `window.controllers`, a Firefox-only property that is deprecated ("Do not use it for UA
+  detection"); renamed to `jobControllers`, so that nothing can be mistaken for it.
+- The popup, the download panel and the native client setup page declared an XHTML 1.0
+  Transitional doctype, which puts Firefox in "almost standards" mode (with a warning in the
+  console); they now use `<!DOCTYPE html>`, like the options page. They look the same: the two modes
+  differ only for images in table cells, and these pages have none.
+
 ## 2026.12.11.1 — December 2026
 
 - `LICENSE` fixed: its final part (Exhibit A, the template of the notice for source files) was

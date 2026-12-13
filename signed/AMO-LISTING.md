@@ -35,7 +35,7 @@ Markdown as in the description.
 
 **Something not working?** Open the options, go to *6 · About*, click *Copy diagnostics* and paste the text in a new issue on GitHub (https://github.com/noInk/YTVADFIX/issues). The report contains no video titles or IDs, and your user name is hidden in file paths. Please do not use reviews for bug reports.
 
-**When YouTube changes something**, downloads can stop working for a while. Fixes come out on GitHub first and then here, a few days later.
+**When YouTube changes something**, downloads can stop working for a while. Fixes come out on GitHub first and then here.
 
 **Also on GitHub**: the same extension (same ID), updated from GitHub, with every change listed in CHANGES.md. Use one source: installing this listing over a GitHub copy replaces it, and from then on updates come from here.
 ```

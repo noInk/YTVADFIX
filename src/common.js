@@ -124,7 +124,7 @@ const jobs = new Map();
 const ended = new Map();
 let jobSeq = 0;
 // AbortController of every running job (kept apart: "jobs" entries are sent to the pages)
-const controllers = new Map();
+const jobControllers = new Map(); // not "controllers": that name is a deprecated, Firefox-only window property
 const broadcast = msg => chrome.runtime.sendMessage(msg, () => chrome.runtime.lastError);
 
 // the toolbar icon follows the "Theme" option: "auto" leaves it to Firefox, which picks the icon for
@@ -290,13 +290,14 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
     ended.delete(key);
     const jobId = jobSeq += 1;
     const controller = new AbortController();
-    controllers.set(key, controller);
+    jobControllers.set(key, controller);
     jobs.set(key, {
       id: jobId,
       videoId: request.videoId,
       itag: request.format.itag,
       dash: request.dash,
       name: String(request.filename || '').slice(0, 80),
+      quick: Boolean(request.quick), // started by Quick Download: the popup's "✕ Cancel" stops it
       state: 'starting',
       progress: null
     });
@@ -333,7 +334,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         }
         finished = true;
         jobs.delete(key);
-        controllers.delete(key);
+        jobControllers.delete(key);
         const cancelled = Boolean(error && error.cancelled);
         if (cancelled) {
           error = null;
@@ -391,7 +392,8 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
           progress,
           jobId,
           videoId: request.videoId,
-          itag: request.format.itag
+          itag: request.format.itag,
+          dash: request.dash
         };
         if (sender.tab) {
           chrome.tabs.sendMessage(sender.tab.id, msg, () => chrome.runtime.lastError);
@@ -545,7 +547,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
   else if (request.method === 'cancel-job') {
     const key = request.key || (request.videoId + ':' + request.itag);
     const job = jobs.get(key);
-    const controller = controllers.get(key);
+    const controller = jobControllers.get(key);
     if (job && controller && job.state !== 'finishing') {
       controller.abort();
       response({ok: true});
