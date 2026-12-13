@@ -26,7 +26,17 @@
     </template>
 
     <div id="titlebar" hbox pack="center" align="center">
-      <span hbox flex="1"></span>
+      <span hbox flex="1" align="center">
+        <span id="range" hbox align="center" title="Download only part of the video: start and end as YouTube shows them (e.g. 2:08:21 or 8:21), in seconds (7701), or a YouTube link with the time (&amp;t=7701 is 2:08:21); the clocks take the time the player is at. Empty start = from the beginning, empty end = to the end. Video-only and audio formats only.">
+          <label for="range-from">Only part:</label>
+          <input id="range-from" type="text" inputmode="numeric" placeholder="0:00" autocomplete="off" spellcheck="false">
+          <button id="range-now" class="range-now" type="button" data-field="range-from" title="Start from where the video is now (the player's current time)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4v4.4l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+          <span class="dash">–</span>
+          <input id="range-to" type="text" inputmode="numeric" placeholder="end" autocomplete="off" spellcheck="false">
+          <button id="range-now-end" class="range-now" type="button" data-field="range-to" title="End where the video is now (the player's current time)"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4v4.4l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        </span>
+      </span>
+      <span data-cmd="panel-side" hbox align="center" pack="center" title="Move the panel to the left half of the player, until it is closed (what you typed stays)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 2.5v11M13.5 8H5.5M9 4.5 5.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       <span data-cmd="close-me"></span>
     </div>
     <div id="content" hbox>

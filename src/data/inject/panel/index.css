@@ -145,6 +145,72 @@ body[data-loading=true] {
   background-repeat: no-repeat;
   background-size: 16px;
 }
+/* move the panel to the other half of the player (Fix 2026): the arrow points where it goes */
+#titlebar span[data-cmd="panel-side"] {
+  width: 20px;
+  color: var(--color);
+}
+#titlebar span[data-cmd="panel-side"] svg {
+  pointer-events: none;
+}
+body[data-side=left] #titlebar span[data-cmd="panel-side"] svg {
+  transform: scaleX(-1);
+}
+/* only part of the video (Fix 2026) */
+body:not([data-parts=true]) #range {
+  display: none;
+}
+#range {
+  gap: 6px;
+  font-size: 12px;
+}
+#range input {
+  width: 64px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--color);
+  background-color: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  outline: none;
+}
+#range input:focus {
+  border-color: var(--mark);
+}
+.range-now {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  margin-left: -3px;
+  padding: 0;
+  color: var(--color);
+  background-color: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  cursor: pointer;
+}
+/* the mouse over a clock only tints it, so that the clock last clicked (still under the mouse)
+   does not look different from the other one; the orange border is for the keyboard focus */
+.range-now:hover {
+  background-image: linear-gradient(var(--stripe), var(--stripe));
+}
+.range-now:focus-visible {
+  border-color: var(--mark);
+  outline: none;
+}
+#range input[data-invalid=true],
+.range-now[data-invalid=true] {
+  border-color: #b71c1c;
+  box-shadow: 0 0 0 1px #b71c1c;
+}
+body[data-range=true] .item[data-norange=true] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 #content {
   overflow: hidden;
   height: 100%;

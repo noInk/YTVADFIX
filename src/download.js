@@ -51,6 +51,197 @@ download.log = (...args) => {
   download.events.splice(0, download.events.length - 50);
 };
 
+/*
+ * Part of a file, from a start to an end time (Fix 2026). YouTube's adaptive formats (video-only and
+ * audio-only) come in pieces of a few seconds with an index of them: "initRange" is the header and
+ * "indexRange" the index.
+ *  - MP4/M4A: the header is ftyp + moov, the index a Segment Index box ("sidx"), the pieces are
+ *    fragments (moof + mdat).
+ *  - WebM (VP9, AV1, Opus): the header is the EBML header and the start of the Segment (SeekHead,
+ *    Info, Tracks), the index the Cues element, the pieces are Clusters.
+ * Only the header and the pieces that cover the chosen times are downloaded; FFmpeg then cuts at
+ * the exact times (see common.js). The 360p format with audio included has no index.
+ */
+download.clippable = format => Boolean(format && format.initRange && format.indexRange &&
+  /^(video|audio)\/(mp4|webm)/.test(format.mimeType || ''));
+
+// the fragments listed by a sidx box: [{start, end (seconds), from, to (bytes, inclusive)}].
+// `bytes` is the box itself, `offset` the position of its first byte in the file.
+download.sidx = (bytes, offset) => {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const size = v.getUint32(0);
+  const type = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
+  if (type !== 'sidx' || size > bytes.byteLength) {
+    throw new Error('error_range_index');
+  }
+  const version = bytes[8];
+  const timescale = v.getUint32(16);
+  let p = 20;
+  const big = (at) => v.getUint32(at) * 2 ** 32 + v.getUint32(at + 4);
+  const earliest = version ? big(p) : v.getUint32(p);
+  p += version ? 8 : 4;
+  const first = version ? big(p) : v.getUint32(p);
+  p += version ? 8 : 4;
+  p += 2; // reserved
+  const count = v.getUint16(p);
+  p += 2;
+  if (!timescale || p + count * 12 > size) {
+    throw new Error('error_range_index');
+  }
+  let time = earliest;
+  let pos = offset + size + first; // the fragments start right after the box (plus first_offset)
+  const out = [];
+  for (let i = 0; i < count; i += 1, p += 12) {
+    const ref = v.getUint32(p);
+    const duration = v.getUint32(p + 4);
+    if (ref & 0x80000000) { // a reference to another index: not used by YouTube
+      throw new Error('error_range_index');
+    }
+    const length = ref & 0x7fffffff;
+    out.push({start: time / timescale, end: (time + duration) / timescale, from: pos, to: pos + length - 1});
+    time += duration;
+    pos += length;
+  }
+  return out;
+};
+
+/*
+ * WebM: EBML elements are an ID and a size, both variable-length integers ("vint": the number of
+ * leading zero bits of the first byte says how many more bytes follow).
+ */
+download.ebml = (bytes, at) => {
+  const vint = (p, keepMarker) => {
+    const first = bytes[p];
+    let length = 1;
+    while (length <= 8 && !(first & (0x80 >> (length - 1)))) {
+      length += 1;
+    }
+    if (length > 8 || p + length > bytes.length) {
+      throw new Error('error_range_index');
+    }
+    let value = keepMarker ? first : first & (0xff >> length);
+    let unknown = value === (0xff >> length);
+    for (let i = 1; i < length; i += 1) {
+      value = value * 256 + bytes[p + i];
+      unknown = unknown && bytes[p + i] === 0xff;
+    }
+    return {value, length, unknown: !keepMarker && unknown};
+  };
+  const id = vint(at, true);
+  const size = vint(at + id.length, false);
+  const data = at + id.length + size.length;
+  return {id: id.value, at, sizeAt: at + id.length, sizeLength: size.length, data,
+    size: size.unknown ? Infinity : size.value, end: size.unknown ? Infinity : data + size.value};
+};
+const ebmlUint = (bytes, e) => {
+  let v = 0;
+  for (let i = e.data; i < e.end; i += 1) {
+    v = v * 256 + bytes[i];
+  }
+  return v;
+};
+// the children of an element (or of the bytes from `from` to `to`), stopping at the end of the bytes
+const ebmlChildren = (bytes, from, to) => {
+  const out = [];
+  for (let p = from; p < Math.min(to, bytes.length);) {
+    const e = download.ebml(bytes, p);
+    out.push(e);
+    if (e.end === Infinity) {
+      break;
+    }
+    p = e.end;
+  }
+  return out;
+};
+const EBML = {
+  HEADER: 0x1A45DFA3, SEGMENT: 0x18538067, SEEKHEAD: 0x114D9B74, INFO: 0x1549A966, TIMESCALE: 0x2AD7B1,
+  CUES: 0x1C53BB6B, CUEPOINT: 0xBB, CUETIME: 0xB3, POSITIONS: 0xB7, CLUSTERPOS: 0xF1, VOID: 0xEC
+};
+
+/*
+ * The clusters listed by the Cues of a WebM file: [{start, end (seconds), from, to (bytes,
+ * inclusive)}], like download.sidx. `head` is the file's header (initRange), `cues` the Cues
+ * element (indexRange), `length` the size of the file, `duration` its length in seconds (the end
+ * of the last cluster). Also returns the header made ready to be followed by only some clusters:
+ * the Segment of unknown size (it no longer holds the whole file) and the SeekHead blanked out
+ * (it points to the Cues, which are not downloaded).
+ */
+download.cues = (head, cues, length, duration) => {
+  const top = ebmlChildren(head, 0, head.length);
+  const segment = top.find(e => e.id === EBML.SEGMENT);
+  if (!top.length || top[0].id !== EBML.HEADER || !segment) {
+    throw new Error('error_range_index');
+  }
+  const children = ebmlChildren(head, segment.data, head.length);
+  const info = children.find(e => e.id === EBML.INFO);
+  const scale = info && info.end <= head.length ?
+    ebmlUint(head, ebmlChildren(head, info.data, info.end).find(e => e.id === EBML.TIMESCALE) || {data: 0, end: 0}) : 0;
+  const ns = scale || 1000000; // nanoseconds per time unit (1 ms by default)
+  const index = download.ebml(cues, 0);
+  if (index.id !== EBML.CUES || index.end > cues.length) {
+    throw new Error('error_range_index');
+  }
+  const points = [];
+  for (const point of ebmlChildren(cues, index.data, index.end)) {
+    if (point.id !== EBML.CUEPOINT) {
+      continue;
+    }
+    const items = ebmlChildren(cues, point.data, point.end);
+    const time = items.find(e => e.id === EBML.CUETIME);
+    const positions = items.find(e => e.id === EBML.POSITIONS);
+    const position = positions && ebmlChildren(cues, positions.data, positions.end).find(e => e.id === EBML.CLUSTERPOS);
+    if (time && position) {
+      points.push({time: ebmlUint(cues, time) * ns / 1e9, from: segment.data + ebmlUint(cues, position)});
+    }
+  }
+  points.sort((a, b) => a.from - b.from);
+  const list = points.filter((p, i) => i === 0 || p.from !== points[i - 1].from);
+  if (!list.length || list[0].from < head.length) {
+    throw new Error('error_range_index');
+  }
+  const fragments = list.map((p, i) => ({
+    start: p.time,
+    end: i + 1 < list.length ? list[i + 1].time : (duration || Infinity),
+    from: p.from,
+    to: (i + 1 < list.length ? list[i + 1].from : length) - 1
+  }));
+  // the header, ready for some clusters only
+  const out = head.slice();
+  out[segment.sizeAt] = 0xff >> (segment.sizeLength - 1); // unknown size: all value bits set
+  out.fill(0xff, segment.sizeAt + 1, segment.sizeAt + segment.sizeLength);
+  const seek = children.find(e => e.id === EBML.SEEKHEAD);
+  if (seek && seek.end <= head.length) {
+    const total = seek.end - seek.at;
+    out.fill(0, seek.at, seek.end);
+    out[seek.at] = EBML.VOID;
+    if (total - 2 < 0x7f) {
+      out[seek.at + 1] = 0x80 | (total - 2);
+    }
+    else { // 8-byte size
+      out[seek.at + 1] = 0x01;
+      let v = total - 9;
+      for (let i = 8; i >= 2; i -= 1, v = Math.floor(v / 256)) {
+        out[seek.at + i] = v % 256;
+      }
+    }
+  }
+  return {fragments, head: out};
+};
+
+// the fragments that cover [start, end] seconds: their bytes, and the time the first one starts
+download.pick = (fragments, start, end) => {
+  const list = fragments.filter(f => f.end > start && f.start < end);
+  if (!list.length) {
+    throw new Error('error_range_outside');
+  }
+  return {
+    from: list[0].from,
+    to: list[list.length - 1].to,
+    start: list[0].start,
+    count: list.length
+  };
+};
+
 const cancelledError = () => {
   const e = new Error('cancelled');
   e.cancelled = true;
@@ -225,6 +416,9 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
   const fetchRanges = async (ranges, format) => {
     const key = Math.random();
     const one = async range => {
+      if (range.data) { // already downloaded (the header of a part of a WebM file)
+        return new Blob([range.data]);
+      }
       const id = key + ':' + range.start;
       const chunks = [];
       let received = 0;
@@ -464,6 +658,39 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
     return src;
   };
 
+  // a few bytes of a file (its index), with the same retries and link renewal as the ranges
+  const head = async (src, from, to) => {
+    for (let attempt = 1; ; attempt += 1) {
+      check();
+      const href = src.url(from, to);
+      try {
+        const r = await fetch(href, {credentials: 'omit', signal: ctl.signal});
+        if (!r.ok) {
+          const e = Error('HTTP ' + r.status);
+          e.status = r.status;
+          throw e;
+        }
+        const b = new Uint8Array(await r.arrayBuffer());
+        if (b.length !== to - from + 1) {
+          throw Error('connection closed early');
+        }
+        return b;
+      }
+      catch (e) {
+        if (ctl.signal.aborted) {
+          throw cancelledError();
+        }
+        if ((e.status === 403 || e.status === 410) && await src.renew(href)) {
+          continue;
+        }
+        if ((e.status && e.status !== 429 && e.status < 500) || attempt >= 5) {
+          throw Error('Download failed (' + e.message + ')');
+        }
+        await sleep(download.BACKOFF * 2 ** (attempt - 1));
+      }
+    }
+  };
+
   const file = async (format, name, ask) => {
     const filename = name
       .replace(/[`~!@#$%^&*()|+=?;:'",<>{}[\]\\/]/gi, '_')
@@ -482,16 +709,48 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
         });
       }
     }
+    // only a part of the file: one placeholder now, the real ranges once the index is read
+    const clip = request.range && Array.isArray(urls) && download.clippable(format);
     // register the ranges before any await, so video and audio are both counted from the start
     // and the progress cannot reach 100% while one of them has not started
     if (Array.isArray(urls)) {
-      stat.total += urls.length;
+      stat.total += clip ? 1 : urls.length;
     }
     // YouTube may require waiting for the (unseen) pre-roll ad before the URLs work
     if (format.availableAt && format.availableAt > Date.now()) {
       await sleep(format.availableAt - Date.now());
     }
     check();
+    let clipStart;
+    if (clip) {
+      const src = urls[0].src;
+      const initEnd = Number(format.initRange.end);
+      const indexStart = Number(format.indexRange.start);
+      const indexEnd = Number(format.indexRange.end);
+      const index = await head(src, indexStart, indexEnd);
+      let fragments;
+      let header; // WebM: the header changed for some clusters only (see download.cues)
+      if (/webm/.test(format.mimeType)) {
+        const read = download.cues(await head(src, 0, initEnd), index, length,
+          Number(format.approxDurationMs) / 1000 || 0);
+        fragments = read.fragments;
+        header = read.head;
+      }
+      else {
+        fragments = download.sidx(index, indexStart);
+      }
+      const part = download.pick(fragments, request.range.start, request.range.end);
+      clipStart = part.start;
+      download.log('part itag ' + format.itag + ': ' + part.count + ' fragments from ' + part.start.toFixed(1) + ' s, ' +
+        Math.round((part.to - part.from + 1) / 1048576) + ' MB');
+      // the header, then the fragments (no index: it would list the whole file)
+      urls = [header ? {src, start: 0, end: initEnd, data: header} : {src, start: 0, end: initEnd}];
+      for (let start = part.from; start <= part.to; start += download.CHUNK) {
+        urls.push({src, start, end: Math.min(start + download.CHUNK - 1, part.to)});
+      }
+      stat.total += urls.length - 1;
+      report();
+    }
     // unknown size or not on googlevideo: let the download manager fetch it directly
     if (!Array.isArray(urls)) {
       const id = await download.save({url: urls, filename, saveAs: ask});
@@ -505,10 +764,13 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
     const perPart = Math.max(1, Math.floor(partMB * 1024 * 1024 / download.CHUNK));
     const big = prefs.diskParts && urls.length > perPart;
     const early = ask && urls.length > 1;
-    if ((big || early) && window.nativeFS && await window.nativeFS.ping()) {
-      return disk(urls, format, filename, big ? perPart : urls.length, ask);
+    const saved = (big || early) && window.nativeFS && await window.nativeFS.ping() ?
+      await disk(urls, format, filename, big ? perPart : urls.length, ask) :
+      await memory(urls, format, filename, ask);
+    if (clip) {
+      saved.clipStart = clipStart; // where this part starts in the video, for FFmpeg's cut
     }
-    return memory(urls, format, filename, ask);
+    return saved;
   };
 
   const jobs = [];
@@ -517,10 +779,16 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
     .replace('[video_resolution]', request.format.qualityLabel)
     .replace('[audio_bitrate]', request.format.audioBitrate) +
     (request.dash === 'v' ? ' - DASH_V' : '') +
+    // a part of a single file is cut by FFmpeg into "Title - 1m00s-2m30s.mp4" (Fix 2026)
+    (request.range && request.dash !== 'v' ? ' - PART' : '') +
     (request.format.container ? '.' + request.format.container : ''), saveAs));
   // no separate audio for this video: save the video alone, the caller warns (Fix 2026)
   let noAudio = false;
-  const aInfo = doMerge && request.dash === 'v' ? download.guessAudio(request, opusmixing) : undefined;
+  // a part of the video needs an audio with an index too: the usual one (Opus for WebM, AAC for MP4)
+  // if it has one, otherwise the first audio that has one (Fix 2026)
+  const guessed = doMerge && request.dash === 'v' ? download.guessAudio(request, opusmixing) : undefined;
+  const aInfo = guessed && request.range && !download.clippable(guessed) ?
+    request.formats.filter(f => f.mimeType.startsWith('audio/') && download.clippable(f))[0] : guessed;
   if (doMerge && request.dash === 'v' && !aInfo) {
     noAudio = true;
   }

@@ -302,6 +302,9 @@
   "opt_5143": {
     "message": "Dark"
   },
+  "opt_518": {
+    "message": "Download only part of a video (\"Only part:\" in the download panel, with a start and an end; video-only and audio formats)"
+  },
   "opt_5145": {
     "message": "Original orange popup and download panel (in every theme, instead of the light or dark greys)"
   },
@@ -367,6 +370,24 @@
   },
   "message_9": {
     "message": "Saved."
+  },
+  "message_17": {
+    "message": "Part saved."
+  },
+  "message_18": {
+    "message": "Saved from the nearest fragments, a few seconds longer than the chosen times: set the FFmpeg path in the options to cut it exactly."
+  },
+  "error_range_times": {
+    "message": "Only part of the video: the end must come after the start."
+  },
+  "error_range_format": {
+    "message": "Only part of the video: this format has no index of its pieces and can only be downloaded whole. Choose a video-only or audio format."
+  },
+  "error_range_index": {
+    "message": "Only part of the video: YouTube's index of this file could not be read. Try another format, or download the whole video."
+  },
+  "error_range_outside": {
+    "message": "Only part of the video: the chosen times are outside the video."
   },
   "message_10": {
     "message": "Click to show it in its folder."

@@ -1,4 +1,4 @@
-/* globals build, items, busy */
+/* globals build, items, busy, clip, clippable */
 'use strict';
 
 const args = new URLSearchParams(location.search);
@@ -52,6 +52,22 @@ document.addEventListener('click', e => {
     document.body.dataset.integration =
       item.dataset.toolbar === 'false';
     return;
+  }
+  else if (cmd === 'panel-side') {
+    // Fix 2026: ask the page (data/inject/button.js) to move this panel to the other half of the
+    // player. Only this panel, until it is closed: the panel is not reloaded, nothing is saved.
+    const left = document.body.dataset.side !== 'left';
+    window.parent.postMessage({
+      iaextractor: 'panel-side',
+      left
+    }, '*');
+    chrome.runtime.sendMessage({
+      method: 'panel-side',
+      left
+    }, () => chrome.runtime.lastError);
+    document.body.dataset.side = left ? 'left' : 'right';
+    e.target.title = left ? 'Move the panel back to the right half of the player' :
+      'Move the panel to the left half of the player, until it is closed (what you typed stays)';
   }
   else if (cmd === 'close-me') {
     // Fix 2026: ask the page's content script directly (works even if the background round trip
@@ -124,6 +140,11 @@ document.addEventListener('click', e => {
       if (a.dataset.busy === 'true') {
         return;
       }
+      // a part is set and this format cannot be downloaded in part (Fix 2026)
+      if (clip.range && !clippable(a.format)) {
+        return;
+      }
+      const range = clip.range;
       a.jobId = 0;
       busy.start(a);
 
@@ -146,6 +167,7 @@ document.addEventListener('click', e => {
           filename,
           format,
           dash,
+          range,
           formats: o.formats
         }, r => {
           const error = chrome.runtime.lastError;

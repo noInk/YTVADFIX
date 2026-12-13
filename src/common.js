@@ -2,8 +2,45 @@
 'use strict';
 
 // AAC post processing (Fix 2026): default re-encoding command, and lossless copy for audio that already is AAC
-const AAC_DEFAULT = '-loglevel error -i %input -map 0:a -c:a aac -b:a 215k %output';
+const AAC_DEFAULT = '-loglevel error -i %input -map 0:a -c:a aac -b:a 256k %output';
+// the default until 2026.12.13.1: settings that still have it, unchanged, get the new one
+const AAC_OLD = '-loglevel error -i %input -map 0:a -c:a aac -b:a 215k %output';
 const AAC_COPY = '-loglevel error -i %input -map 0:a -c:a copy %output';
+// a part of a single file, cut without re-encoding (the times are added by clipArgs)
+const CUT_COPY = '-loglevel error -i %input -map 0 -c copy %output';
+
+// "2h08m21s", "2m05s": the times of a part, in its file name (Fix 2026)
+const clipLabel = seconds => {
+  const s = Math.floor(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor(s % 3600 / 60);
+  const pad = n => String(n).padStart(2, '0');
+  return (h ? h + 'h' + pad(m) : m) + 'm' + pad(s % 60) + 's';
+};
+// FFmpeg arguments for a part: each input is read from the chosen start ("-ss" before "-i", counted
+// from the first fragment downloaded, which starts at or before it: FFmpeg goes back to the nearest
+// key frame, so nothing is re-encoded) and the output lasts until the chosen end ("-t").
+// MP4 and M4A outputs hide the frames before the start (an edit list), so they start at the exact
+// time. WebM and MKV cannot: the video would start at its key frame, a second or more before the
+// audio. For them (`matroska`) the part starts where the video's first fragment does (a key frame)
+// for every input, so that video and audio start together, up to a few seconds early.
+const clipArgs = (command, range, inputs, matroska = false) => {
+  const dictionary = {};
+  if (!range) {
+    return [command, dictionary];
+  }
+  const video = inputs['%video'] || (matroska ? inputs['%input'] : undefined);
+  const start = matroska && video && video.clipStart !== undefined ? Math.min(range.start, video.clipStart) : range.start;
+  for (const [token, item] of Object.entries(inputs)) {
+    const key = '%from_' + token.slice(1);
+    command = command.replace('-i ' + token, '-ss ' + key + ' -i ' + token);
+    dictionary[key] = Math.max(0, start - (item.clipStart || 0)).toFixed(3);
+  }
+  command = command.replace('%output', '-t %duration %output');
+  dictionary['%duration'] = (range.end - start).toFixed(3);
+  return [command, dictionary];
+};
+const MATROSKA = ['webm', 'mkv'];
 
 /*
  * InnerTube player requests (see data/inject/youtbe-dl/youtube.js) must look like they come
@@ -282,6 +319,21 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
     });
   }
   else if (request.method === 'download') {
+    // only a part of the video, from a start to an end time in seconds (Fix 2026)
+    if (request.range) {
+      const start = Number(request.range.start);
+      const end = Number(request.range.end);
+      if (!(start >= 0 && end > start)) {
+        response({error: locale.get('error_range_times')});
+        return;
+      }
+      if (!download.clippable(request.format)) {
+        response({error: locale.get('error_range_format')});
+        return;
+      }
+      request.range = {start, end};
+      request.filename += ' - ' + clipLabel(start) + '-' + clipLabel(end);
+    }
     const key = (request.videoId || '') + ':' + request.format.itag;
     if (jobs.has(key)) {
       response({busy: true, job: jobs.get(key)});
@@ -432,7 +484,8 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
             leafname = name;
           }
         }
-        leafname = leafname.replace(' - DASH_V', '').replace(' - DASH_A', '');
+        leafname = leafname.replace(' - DASH_V', '').replace(' - DASH_A', '').replace(' - PART', '');
+        const range = request.range;
         const audioOnly = request.dash === 'a' || (request.format.mimeType || '').startsWith('audio/');
 
         // audio and video muxing
@@ -458,11 +511,12 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
               file: output,
               detail: locale.get('message_7')
             };
-            return ffmpeg.convert(prefs.ffmpeg, prefs.commands.muxing, {
+            const [command, cut] = clipArgs(prefs.commands.muxing, range, {'%audio': ad, '%video': vd}, MATROSKA.includes(extension));
+            return ffmpeg.convert(prefs.ffmpeg, command, Object.assign({
               '%audio': ad.filename,
               '%video': vd.filename,
               '%output': output
-            });
+            }, cut));
           }).then(() => {
             if (prefs.remove) {
               return ffmpeg.remove([vd.filename, ad.filename]);
@@ -501,22 +555,57 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
             // (settings saved before this option existed have no "toAAC" command)
             else {
               ext = 'm4a';
-              command = isAAC && !prefs.aacReencode ? AAC_COPY : (prefs.commands.toAAC || AAC_DEFAULT);
+              command = isAAC && !prefs.aacReencode ? AAC_COPY :
+                (prefs.commands.toAAC && prefs.commands.toAAC !== AAC_OLD ? prefs.commands.toAAC : AAC_DEFAULT);
             }
             ffmpeg.resolve(root, leafname, ext).then(output => {
               result = {
                 file: output,
                 detail: locale.get('message_8') + ' ' + ext.toUpperCase() + '.'
               };
-              return ffmpeg.convert(prefs.ffmpeg, command, {
+              const [args, cut] = clipArgs(command, range, {'%input': vd});
+              return ffmpeg.convert(prefs.ffmpeg, args, Object.assign({
                 '%input': vd.filename,
                 '%output': output
-              });
+              }, cut));
             }).then(() => {
               if (prefs.remove) {
                 return ffmpeg.remove([vd.filename]);
               }
             }).then(() => finish(), failed);
+          }
+        }
+        // a part of a single file (not merged, not converted): cut at the chosen times with FFmpeg;
+        // without FFmpeg the downloaded fragments stay, a few seconds longer than asked (Fix 2026)
+        else if (range && ds.length === 1) {
+          const silent = ds.noAudio ? locale.get('message_11') : '';
+          if (!prefs.ffmpeg) {
+            result = {file: vd.filename, downloadId: vd.id, detail: locale.get('message_9')};
+            notify({message: 'message_18'});
+            finish(null, locale.get('message_18'));
+          }
+          else {
+            ffmpeg.resolve(root, leafname, extension).then(output => {
+              result = {
+                file: output,
+                detail: locale.get('message_17')
+              };
+              // a video alone in WebM starts at its key frame anyway; said here so the length is right
+              const [args, cut] = clipArgs(CUT_COPY, range, {'%input': vd}, !audioOnly && MATROSKA.includes(extension));
+              return ffmpeg.convert(prefs.ffmpeg, args, Object.assign({
+                '%input': vd.filename,
+                '%output': output
+              }, cut));
+            }).then(() => {
+              if (prefs.remove) {
+                return ffmpeg.remove([vd.filename]);
+              }
+            }).then(() => {
+              if (silent) {
+                notify({message: 'message_11'});
+              }
+              finish(null, silent);
+            }, failed);
           }
         }
         // "Combine" is on but YouTube offers no separate audio: the video is saved without sound
@@ -573,6 +662,17 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
     const id = request.tabId || sender.tab.id;
     close(id, response);
     return true;
+  }
+  // the panel's arrow (Fix 2026): left half of the player, or back to the right; the panel also
+  // asks the page directly (data/inject/button.js), this is the same thing from here
+  if (request.method === 'panel-side' && sender.tab) {
+    const left = request.left === true ? '0' : '';
+    chrome.tabs.executeScript(sender.tab.id, {
+      'runAt': 'document_start',
+      'code': `
+        [...document.querySelectorAll('.iaextractor-webx-iframe')].forEach(p => p.style.left = '${left}');
+      `
+    }, () => chrome.runtime.lastError);
   }
 });
 

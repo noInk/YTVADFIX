@@ -304,7 +304,7 @@
         <div class="card">
           <h3>Fast, reliable downloads</h3>
           <p>Files are fetched in 10 MB ranges, three at a time, so YouTube doesn't throttle them. A part that fails is fetched again from where it stopped,
-            and an expired YouTube link is renewed without starting over.</p>
+            and an expired YouTube link is renewed without starting over. From a long video you can also take only a part: just the fragments that cover it are downloaded.</p>
         </div>
         <div class="card">
           <h3>Video + audio merged</h3>
@@ -441,11 +441,15 @@
         <tr><th>Option</th><th>AAC audio (M4A)</th><th>Opus audio (WEBM)</th></tr>
         <tr><td>Extract audio</td><td><code>.m4a</code>, copied without loss</td><td><code>.opus</code>, copied without loss</td></tr>
         <tr><td>Convert to MP3</td><td><code>.mp3</code>, re-encoded</td><td><code>.mp3</code>, re-encoded</td></tr>
-        <tr><td>Convert to AAC</td><td><code>.m4a</code>, copied without loss (or re-encoded if "re-encode AAC audio too" is on)</td><td><code>.m4a</code>, re-encoded (215 kbps by default)</td></tr>
+        <tr><td>Convert to AAC</td><td><code>.m4a</code>, copied without loss (or re-encoded if "re-encode AAC audio too" is on)</td><td><code>.m4a</code>, re-encoded (256 kbps by default)</td></tr>
       </table>
       <p>Videos, with or without audio, are never post-processed. The converted file goes into the same folder as the download,
         or into "Save merged files in" if you set it; with "Remove the downloaded files after merging or conversion" on, the original audio is then deleted.
         The FFmpeg commands can be edited in the options.</p>
+      <p>"Without loss" means that the add-on adds no loss of its own: the audio is YouTube's, already compressed (AAC about 128 kbps, Opus up to about 160 kbps).
+        YouTube offers no lossless or high-resolution audio (24-bit, 96 kHz), even when the uploader sent a WAV or FLAC file,
+        and its AAC 128k usually has nothing above about 15–16 kHz. Converting to MP3 or to AAC at 256 kbps does not bring any of that back:
+        it only makes the file bigger.</p>
     </div>
   </section>
 
@@ -470,6 +474,15 @@
           If YouTube offers no separate audio for a video, the video is saved alone and you get a warning ("⚠ Saved" in the panel or on the Quick Download tile, and "Saved without sound").</p>
       </details>
       <details>
+        <summary>Is the audio lossless? Can I get 24-bit or hi-res audio?</summary>
+        <p>No, because YouTube does not have it. Every audio YouTube serves is compressed: AAC at about 128 kbps (256 kbps for some music),
+          and Opus up to about 160 kbps, the best of the two for most videos. Even when the uploader sent a WAV or FLAC file in 24-bit,
+          YouTube serves only these compressed versions, and its AAC 128k usually cuts everything above about 15–16 kHz.</p>
+        <p>"Extract audio (lossless)" means that the add-on copies that audio as it is, without compressing it again: it is as good as what YouTube streams, no better.
+          Converting to MP3, or to AAC at 256 kbps, re-encodes it: the file gets bigger, but what was lost on YouTube does not come back.
+          For the best audio, take the Opus format (♪ Opus with Quick Download) and keep it as <code>.opus</code>.</p>
+      </details>
+      <details>
         <summary>I selected MP3 or AAC but I can't find the converted file.</summary>
         <p>Conversion applies only to <b>audio-only</b> formats: the panel items with an audio codec badge such as "AAC 129k" or "Opus 140k",
           or Quick Download with the format set to "♪ M4A" or "♪ Opus". Videos are never converted. If FFmpeg is not set, the item shows
@@ -486,6 +499,34 @@
         <p>Click the "✕" on the busy item in the panel, or "✕ Cancel" on the Quick Download tile, which stops the download that Quick Download started
           (downloads started from the panel are cancelled from the panel). Everything saved so far is deleted.
           Once a download shows "Merging…" or "Saving…", FFmpeg is already working and it can no longer be cancelled.</p>
+      </details>
+      <details>
+        <summary>Can I download only part of a long video?</summary>
+        <p>Yes, with the video-only and audio formats (MP4, M4A and WebM, Opus included). Turn on "Download only part of a video" in the options (step 5, Misc; it is off by default):
+          the download panel then has "Only part:" at the top, with a field for the start and one for the end.</p>
+        <ol>
+          <li>Write the start and the end as YouTube shows them under the player (e.g. 2:08:21 and 2:10:00), or in seconds (2:08:21 is 7701).
+            The player's "2:08:21 / 2:13:01" pasted as it is, or a link copied with "Copy video URL at current time" (it has the time in seconds,
+            e.g. "…?t=7701", that is 2 × 3600 + 8 × 60 + 21), work too: they become 2:08:21 when you leave the field. An empty start means from the beginning, an empty end to the end of the video.</li>
+          <li>Or use the clocks next to the two fields: pause the video where the part begins and click the first clock, then where it ends and click the second.
+            They take the time the player is at, in whole seconds (the start rounded down, the end up, so the second you see is in the part).
+            A clock turns red if the time cannot be read, e.g. during an ad: then write the time.</li>
+          <li>If the panel covers the part of the progress bar you need, the arrow next to its "X" moves it to the left half of the player, and back.
+            It lasts until the panel is closed, and what you typed stays.</li>
+          <li>Click a video-only or audio format. The 360p format with audio included is greyed out while a part is set; times that are not valid (e.g. the end before the start) are shown in red,
+            and then the whole video is downloaded. The file name ends with the times, e.g. "… - 2h08m21s-2h10m00s".</li>
+        </ol>
+        <p><b>How it works.</b> YouTube serves the video-only and audio formats in pieces of a few seconds, with an index of where each one starts in the file
+          (in MP4 and M4A files a "sidx" box, in WebM files the Cues).
+          The add-on reads that index and downloads only the start of the file (what a player needs to read it) and the pieces that cover your times,
+          so a few minutes of a three-hour video take a few minutes' worth of data. With FFmpeg, the part is then cut to your times while video and audio are merged,
+          or while the audio is converted to MP3, without re-encoding.</p>
+        <p><b>Limits.</b> The 360p format with audio included has no index, so it can only be downloaded whole.
+          Without re-encoding, a video can only start on a key frame (every few seconds): .mp4 files still start playing at the exact time,
+          because FFmpeg hides the frames before it; .webm and .mkv files cannot hide them, so they start at the key frame before your start,
+          up to a few seconds earlier, with the audio from there too. Audio alone (.m4a, .opus, .mp3) starts at the exact time.
+          Without FFmpeg the pieces are saved as they are, a few seconds longer than your times, with a warning.
+          Quick Download always downloads the whole video.</p>
       </details>
       <details>
         <summary>What does "Large files: save on disk in parts" do?</summary>

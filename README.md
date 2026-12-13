@@ -24,6 +24,9 @@ Project page: <https://noink.github.io/YTVADFIX/extractor.html>
 - Busy/progress state synced between the in-page panel and the toolbar popup; no duplicate downloads;
   cancel button.
 - Quick Download of the audio only (M4A or Opus).
+- Only part of a long video (option, off by default): for the video-only and audio formats (MP4/M4A
+  and WebM), just the pieces that cover the chosen times are downloaded (from YouTube's index: sidx
+  or Cues), then cut by FFmpeg without re-encoding.
 - Optional mode for very large files: parts of up to 1-2 GB kept in memory, saved to disk one at a time
   and joined by the native client.
 - Options in their own tab, in numbered steps, instead of inside the add-ons manager, where they

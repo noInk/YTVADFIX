@@ -52,7 +52,7 @@ function background({prefs = {}, files = [], live, fullInfo, slow = 0} = {}) {
         g.chrome.runtime.lastError = null;
       }),
       executeScript: (id, o, cb) => {
-        log.push(o.file ? 'inject ' + o.file.split('/').pop() : 'check panel');
+        log.push(o.file ? 'inject ' + o.file.split('/').pop() : o.code.includes('style.left') ? 'panel left ' + JSON.stringify(/= '(.*?)'/.exec(o.code)[1]) + ' in tab ' + id : 'check panel');
         cb && cb([false]);
       },
       create: o => log.push('tab ' + o.url + (o.active ? ' (active)' : ' (background)'))
@@ -77,10 +77,14 @@ function background({prefs = {}, files = [], live, fullInfo, slow = 0} = {}) {
       return [s.join('.'), ext];
     },
     resolve: async (root, name, ext) => `${root}/${name}.${ext}`,
-    convert: async (bin, cmd, dict) => log.push((dict['%audio'] ? 'merge ' : 'convert ') + dict['%output'].split('/').pop()),
+    convert: async (bin, cmd, dict) => {
+      (g.ffmpegCalls = g.ffmpegCalls || []).push({cmd, dict});
+      log.push((dict['%audio'] ? 'merge ' : 'convert ') + dict['%output'].split('/').pop());
+    },
     remove: async f => log.push('remove ' + f.length + ' file(s)')
   };
   g.download = {
+    clippable: f => Boolean(f && f.initRange && f.indexRange && /^(video|audio)\/(mp4|webm)/.test(f.mimeType || '')),
     events: [],
     log: (...a) => g.download.events.push(a.join(' ')),
     get: async (req, p, progress, signal, refresh) => {
@@ -154,6 +158,20 @@ for (const [pp, prefs, file, out] of [
     const r = await download(b, {format: {itag: 251, container: 'webm', mimeType: 'audio/webm; codecs="opus"', codecs: 'opus'}, dash: 'a'});
     assert.ok(r.done, JSON.stringify(r));
     assert.deepEqual(b.log.filter(l => /^(convert|merge)/.test(l)), [out], 'merging options do not change post processing');
+  });
+}
+
+for (const [name, command, expect] of [
+  ['default', undefined, '-b:a 256k'],
+  ['the old default (215k), unchanged', '-loglevel error -i %input -map 0:a -c:a aac -b:a 215k %output', '-b:a 256k'],
+  ['a command of the user', '-loglevel error -i %input -map 0:a -c:a aac -b:a 160k %output', '-b:a 160k']
+]) {
+  test('AAC from Opus, command: ' + name, async () => {
+    const commands = command ? {toAAC: command} : {};
+    const b = background({prefs: {...FFMPEG, toAAC: true, commands}, files: [{id: 3, filename: '/dl/Song.webm', mime: 'audio/webm'}]});
+    const r = await download(b, {format: {itag: 251, container: 'webm', mimeType: 'audio/webm; codecs="opus"', codecs: 'opus'}, dash: 'a'});
+    assert.ok(r.done, JSON.stringify(r));
+    assert.ok(b.g.ffmpegCalls[0].cmd.includes(expect), b.g.ffmpegCalls[0].cmd);
   });
 }
 
@@ -314,3 +332,95 @@ for (const [theme, expect] of [['auto', []], ['light', ['icon /data/icons/16.png
     assert.deepEqual(b.log.filter(l => l.startsWith('icon ')), expect);
   });
 }
+
+// only a part of the video (Fix 2026): file name, FFmpeg's cut, refused formats
+const CLIP = {initRange: {start: '0', end: '700'}, indexRange: {start: '701', end: '2000'}};
+const range = {start: 62 * 60, end: 65 * 60 + 30};
+test('part: video + audio merged and cut, times counted from each file\'s first fragment', async () => {
+  const files = [
+    {id: 1, filename: '/dl/Clip - 1h02m00s-1h05m30s - DASH_V.mp4', mime: 'video/mp4', clipStart: 3718},
+    {id: 2, filename: '/dl/Clip - 1h02m00s-1h05m30s - DASH_A.m4a', mime: 'audio/mp4', clipStart: 3715.5}
+  ];
+  const b = background({prefs: FFMPEG, files});
+  const r = await download(b, {format: {...V(), ...CLIP}, dash: 'v', range});
+  assert.ok(r.done && !r.warning, JSON.stringify(r));
+  const [call] = b.g.ffmpegCalls;
+  assert.equal(call.dict['%output'], '/dl/Clip - 1h02m00s-1h05m30s.mp4');
+  assert.match(call.cmd, /-ss %from_audio -i %audio -ss %from_video -i %video .* -t %duration %output$/);
+  assert.equal(call.dict['%from_video'], '2.000');
+  assert.equal(call.dict['%from_audio'], '4.500');
+  assert.equal(call.dict['%duration'], '210.000');
+});
+
+for (const [name, prefs, vc, ac, out] of [
+  ['WebM video + Opus -> .webm', {}, 'webm', 'webm', '.webm'],
+  ['"Always save merged files as .mkv"', {mergeMkv: true}, 'mp4', 'mp4', '.mkv']
+]) {
+  test('part: ' + name + ' starts at the video\'s key frame for both streams (no edit list in WebM/MKV)', async () => {
+    const files = [
+      {id: 1, filename: '/dl/Clip - 1h02m00s-1h05m30s - DASH_V.' + vc, mime: 'video/' + vc, clipStart: 3718},
+      {id: 2, filename: '/dl/Clip - 1h02m00s-1h05m30s - DASH_A.' + ac, mime: 'audio/' + ac, clipStart: 3715.5}
+    ];
+    const b = background({prefs: {...FFMPEG, ...prefs}, files});
+    const r = await download(b, {format: {...V(vc), ...CLIP}, dash: 'v', range});
+    assert.ok(r.done && !r.warning, JSON.stringify(r));
+    const [call] = b.g.ffmpegCalls;
+    assert.ok(call.dict['%output'].endsWith(out), call.dict['%output']);
+    assert.equal(call.dict['%from_video'], '0.000');
+    assert.equal(call.dict['%from_audio'], '2.500');
+    assert.equal(call.dict['%duration'], '212.000', 'from 3718 s (the key frame) to 3930 s');
+  });
+}
+
+test('part: audio converted to MP3 is cut too', async () => {
+  const files = [{id: 1, filename: '/dl/Clip - 2m00s-2m30s - PART.m4a', mime: 'audio/mp4', clipStart: 118}];
+  const b = background({prefs: {...FFMPEG, toMP3: true}, files});
+  const r = await download(b, {format: {itag: 140, container: 'mp4', mimeType: 'audio/mp4; codecs="mp4a.40.2"', ...CLIP}, dash: 'a',
+    range: {start: 120, end: 150}});
+  assert.ok(r.done, JSON.stringify(r));
+  const [call] = b.g.ffmpegCalls;
+  assert.equal(call.dict['%output'], '/dl/Clip - 2m00s-2m30s.mp3');
+  assert.match(call.cmd, /^-loglevel error -ss %from_input -i %input .*-t %duration %output$/);
+  assert.equal(call.dict['%from_input'], '2.000');
+  assert.equal(call.dict['%duration'], '30.000');
+});
+
+test('part of a single file, nothing else to do: cut without re-encoding, the downloaded part removed', async () => {
+  const files = [{id: 1, filename: '/dl/Clip - 0m10s-0m40s - DASH_V.mp4', mime: 'video/mp4', clipStart: 8}];
+  const b = background({prefs: {...FFMPEG, doMerge: false}, files});
+  const r = await download(b, {format: {...V(), ...CLIP}, dash: 'v', range: {start: 10, end: 40}});
+  assert.ok(r.done && !r.warning, JSON.stringify(r));
+  const [call] = b.g.ffmpegCalls;
+  assert.equal(call.dict['%output'], '/dl/Clip - 0m10s-0m40s.mp4');
+  assert.match(call.cmd, /-c copy -t %duration %output$/);
+  assert.ok(b.log.includes('remove 1 file(s)'));
+});
+
+test('part without FFmpeg: the fragments are kept, with a warning', async () => {
+  const files = [{id: 1, filename: '/dl/Clip - 0m10s-0m40s - DASH_V.mp4', mime: 'video/mp4', clipStart: 8}];
+  const b = background({prefs: {...FFMPEG, ffmpeg: '', doMerge: false}, files});
+  const r = await download(b, {format: {...V(), ...CLIP}, dash: 'v', range: {start: 10, end: 40}});
+  assert.equal(r.warning, messages.message_18.message);
+  assert.equal((b.g.ffmpegCalls || []).length, 0);
+});
+
+test('part: formats without an index and wrong times are refused before anything starts', async () => {
+  const b = background({prefs: FFMPEG, files: []});
+  const muxed = await download(b, {format: {itag: 18, container: 'mp4', mimeType: 'video/mp4; codecs="avc1.42001E, mp4a.40.2"'}, dash: undefined, range});
+  assert.equal(muxed.error, messages.error_range_format.message);
+  const noIndex = await download(b, {format: V(), dash: 'v', range});
+  assert.equal(noIndex.error, messages.error_range_format.message);
+  const backwards = await download(b, {format: {...V(), ...CLIP}, dash: 'v', range: {start: 50, end: 40}});
+  assert.equal(backwards.error, messages.error_range_times.message);
+});
+
+test('panel arrow: moves the panel of the sender tab, and only with a tab', async () => {
+  const b = background({prefs: {}, files: []});
+  const tab = {tab: {id: 7, url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'}};
+  b.send({method: 'panel-side', left: true}, tab);
+  b.send({method: 'panel-side', left: false}, tab);
+  b.send({method: 'panel-side', left: 'yes'}, tab);
+  b.send({method: 'panel-side', left: true});
+  await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual(b.log.filter(l => l.startsWith('panel left')), ['panel left "0" in tab 7', 'panel left "" in tab 7', 'panel left "" in tab 7']);
+});

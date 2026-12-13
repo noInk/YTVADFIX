@@ -28,6 +28,7 @@ function save() {
   const aacReencode = document.getElementById('aacReencode').checked;
   const theme = document.getElementById('theme').value;
   const orangePanels = document.getElementById('orangePanels').checked;
+  const partDownload = document.getElementById('partDownload').checked;
   const notifyDone = document.getElementById('notifyDone').checked;
   const notifySummary = document.getElementById('notifySummary').checked;
   const diskParts = document.getElementById('diskParts').checked;
@@ -59,6 +60,7 @@ function save() {
     aacReencode,
     theme,
     orangePanels,
+    partDownload,
     notifyDone,
     notifySummary,
     diskParts,
@@ -96,6 +98,7 @@ function restore() {
     aacReencode: false,
     theme: 'auto',
     orangePanels: false,
+    partDownload: false,
     notifyDone: true,
     notifySummary: false,
     diskParts: false,
@@ -111,7 +114,7 @@ function restore() {
     faqs: false,
     commands: {
       toMP3: '-loglevel error -i %input -q:a 0 %output',
-      toAAC: '-loglevel error -i %input -map 0:a -c:a aac -b:a 215k %output',
+      toAAC: '-loglevel error -i %input -map 0:a -c:a aac -b:a 256k %output',
       toAudio: '-loglevel error -i %input -acodec copy -vn %output',
       muxing: '-loglevel error -i %audio -i %video -acodec copy -vcodec copy %output'
     }
@@ -126,6 +129,7 @@ function restore() {
     document.getElementById('aacReencode').checked = prefs.aacReencode;
     document.getElementById('theme').value = prefs.theme;
     document.getElementById('orangePanels').checked = prefs.orangePanels;
+    document.getElementById('partDownload').checked = prefs.partDownload;
     document.getElementById('notifyDone').checked = prefs.notifyDone;
     document.getElementById('notifySummary').checked = prefs.notifySummary;
     document.getElementById('diskParts').checked = prefs.diskParts;
@@ -135,8 +139,11 @@ function restore() {
     document.getElementById('saveAs').checked = prefs.saveAs;
     document.getElementById('toAudio').value = prefs.commands.toAudio;
     document.getElementById('toMP3').value = prefs.commands.toMP3;
-    // settings saved before this option existed have no "toAAC" command
-    document.getElementById('toAAC').value = prefs.commands.toAAC || '-loglevel error -i %input -map 0:a -c:a aac -b:a 215k %output';
+    // settings saved before this option existed have no "toAAC" command; the old default (215k,
+    // until 2026.12.13.1), unchanged, becomes the new one (256k)
+    const aac = '-loglevel error -i %input -map 0:a -c:a aac -b:a 256k %output';
+    document.getElementById('toAAC').value = !prefs.commands.toAAC ||
+      prefs.commands.toAAC === '-loglevel error -i %input -map 0:a -c:a aac -b:a 215k %output' ? aac : prefs.commands.toAAC;
     document.getElementById('muxing').value = prefs.commands.muxing;
     document.getElementById('notification').checked = prefs.notification;
     document.getElementById('statusInterval').value = prefs.statusInterval;

@@ -217,7 +217,7 @@
       <tr>
         <td data-i18n="opt_414"></td>
         <td><input type="text" id="toAAC"></td>
-        <td><input type="button" value="reset" data-cmd="reset" data-value="-loglevel error -i %input -map 0:a -c:a aac -b:a 215k %output"></td>
+        <td><input type="button" value="reset" data-cmd="reset" data-value="-loglevel error -i %input -map 0:a -c:a aac -b:a 256k %output"></td>
       </tr>
     </table>
   </fieldset>
@@ -270,6 +270,13 @@
           <label data-i18n="opt_5145" for="orangePanels"></label>
         </td>
         <td><input type="checkbox" id="orangePanels"></td>
+      </tr>
+      <!-- "Only part:" in the download panel: off by default -->
+      <tr>
+        <td>
+          <label data-i18n="opt_518" for="partDownload"></label>
+        </td>
+        <td><input type="checkbox" id="partDownload"></td>
       </tr>
       <!-- the project page (homepage_url) after an update: off by default -->
       <tr>

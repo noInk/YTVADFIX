@@ -223,6 +223,7 @@ function build(o) {
     item = items.appendChild(item);
   });
   items.o = o;
+  clip.update(); // times typed while the formats were loading
 
   page();
 
@@ -355,3 +356,148 @@ chrome.runtime.onMessage.addListener(request => {
     }
   }
 });
+
+// only part of the video (Fix 2026): start and end times, for the MP4/M4A formats that have
+// YouTube's index (video-only and audio-only); the others are greyed out while a part is set
+// same as download.clippable: the video-only and audio formats, which come with an index of their pieces
+const clippable = f => Boolean(f && f.initRange && f.indexRange && /^(video|audio)\/(mp4|webm)/.test(f.mimeType || ''));
+/*
+ * A time as YouTube shows it ("2:08:21", "8:21"), in seconds ("7701"), as in the file names and in
+ * YouTube's "t=" links ("2h08m21s", "7701s"), the player's "2:08:21 / 2:13:01" (its first time), or
+ * a link copied at the current time (its "t=" parameter). null when empty, NaN when not a time.
+ */
+const parseTime = text => {
+  let t = String(text || '').replace(/\s+/g, '');
+  if (!t) {
+    return null;
+  }
+  const link = /[?&#]t=([^&#]+)/.exec(t);
+  if (link) {
+    t = link[1];
+  }
+  else if (t.includes('/')) {
+    t = t.split('/')[0];
+  }
+  if (/^\d+(:[0-5]?\d){0,2}(\.\d+)?$/.test(t)) {
+    return t.split(':').reduce((sum, n) => sum * 60 + Number(n), 0);
+  }
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?$/i.exec(t);
+  if (m && (m[1] || m[2] || m[3])) {
+    return Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0);
+  }
+  return NaN;
+};
+const clip = {
+  range: null, // {start, end} in seconds, or null for the whole video
+  enabled: false, // "Download only part of a video" in the options (Misc), off by default
+  update() {
+    const from = document.getElementById('range-from');
+    const to = document.getElementById('range-to');
+    const length = Number(items.o && items.o.videoDetails.lengthSeconds) || Infinity;
+    // option off: no fields, and whatever was typed in them is not used
+    const start = clip.enabled ? parseTime(from.value) : null;
+    const end = clip.enabled ? parseTime(to.value) : null;
+    document.body.dataset.parts = clip.enabled;
+    from.dataset.invalid = Number.isNaN(start) || start >= length;
+    to.dataset.invalid = Number.isNaN(end);
+    clip.range = null;
+    if ((start !== null || end !== null) && !Number.isNaN(start) && !Number.isNaN(end)) {
+      const s = start === null ? 0 : start;
+      const e = end === null ? length : Math.min(end, length);
+      if (e > s && Number.isFinite(e)) {
+        clip.range = {start: s, end: e};
+      }
+      else if (s < length) {
+        to.dataset.invalid = true; // the end comes before the start
+      }
+    }
+    document.body.dataset.range = Boolean(clip.range);
+    for (const a of items.querySelectorAll('a.item')) {
+      const no = !clippable(a.format);
+      a.dataset.norange = no;
+      a.title = clip.range && no ? 'Only part of the video: available for the video-only and audio formats (this one has no index of its pieces)' :
+        (a.dataset.info || '');
+    }
+  }
+};
+chrome.storage.local.get({
+  partDownload: false
+}, prefs => {
+  clip.enabled = prefs.partDownload === true;
+  clip.update();
+});
+chrome.storage.onChanged.addListener(changes => {
+  if (changes.partDownload) {
+    clip.enabled = changes.partDownload.newValue === true;
+    clip.update();
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'range-from' || e.target.id === 'range-to') {
+    clip.update();
+  }
+  // typing in a field clears the red mark of its clock
+  const clock = document.querySelector('.range-now[data-field="' + e.target.id + '"]');
+  if (clock) {
+    delete clock.dataset.invalid;
+  }
+});
+// a time the way YouTube shows it: 2:08:21, 8:21, 0:05 (with tenths of a second if there are any)
+const formatTime = t => {
+  const s = Math.floor(t);
+  const pad = n => String(n).padStart(2, '0');
+  const ms = pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60) + (t % 1 ? String(t % 1).slice(1, 5) : '');
+  return s >= 3600 ? Math.floor(s / 3600) + ':' + ms : ms.replace(/^0/, '');
+};
+// on leaving the field, show a valid time the way YouTube does (a pasted link with "t=7701" becomes "2:08:21")
+document.addEventListener('change', e => {
+  if (e.target.id === 'range-from' || e.target.id === 'range-to') {
+    const t = parseTime(e.target.value);
+    if (t !== null && !Number.isNaN(t)) {
+      e.target.value = formatTime(t);
+    }
+  }
+});
+/* the clocks next to the start and the end: ask the YouTube page (data/inject/button.js) where the
+   player is and put that time in their field, in whole seconds as YouTube shows it: the start
+   rounded down and the end rounded up, so the second on screen is in the part. One question at a
+   time: the answer goes to the clock that asked last. */
+{
+  let asking; // the clock waiting for an answer
+  let timer;
+  const fail = button => {
+    button.dataset.invalid = true;
+    button.title = 'The player\'s time could not be read (an ad, or another video in the player). Type the time instead.';
+  };
+  for (const button of document.querySelectorAll('.range-now')) {
+    button.dataset.title = button.title;
+    button.addEventListener('click', () => {
+      clearTimeout(timer);
+      asking = button;
+      timer = setTimeout(() => { // no answer: the page was reloaded or the add-on updated
+        fail(button);
+        asking = undefined;
+      }, 1000);
+      window.parent.postMessage({
+        iaextractor: 'current-time'
+      }, '*');
+    });
+  }
+  window.addEventListener('message', e => {
+    if (e.source !== window.parent || !e.data || e.data.iaextractor !== 'current-time' || !asking) {
+      return;
+    }
+    const button = asking;
+    asking = undefined;
+    clearTimeout(timer);
+    const t = e.data.time;
+    if (typeof t !== 'number' || !Number.isFinite(t) || t < 0) {
+      return fail(button);
+    }
+    delete button.dataset.invalid;
+    button.title = button.dataset.title;
+    const field = document.getElementById(button.dataset.field);
+    field.value = formatTime(field.id === 'range-to' ? Math.ceil(t) : Math.floor(t));
+    clip.update();
+  });
+}

@@ -12,6 +12,32 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
 
 ## 2026.12.13.1 — December 2026
 
+- New: download only part of a video, turned on in the options (Misc, "Download only part of a
+  video"; off by default). The download panel then has "Only part:" with a start and an end, written
+  as YouTube shows them under the player (e.g. 2:08:21 or 8:21) or in seconds; the player's "2:08:21
+  / 2:13:01" pasted as it is, or a YouTube link with the time ("&t=" in seconds, e.g. "t=7701" for
+  2:08:21, from "Copy video URL at current time"), work too, and become 2:08:21 when you leave the
+  field. The clocks next to the start and the end put there the time the player is at (the start
+  rounded down, the end rounded up to the second; only for the video of the page, not during an ad).
+  An empty start is the beginning, an empty end is the end of the video. It works with the
+  video-only and audio formats, MP4/M4A (H.264, AV1, AAC) and WebM (VP9, AV1, Opus): YouTube serves
+  them in pieces of a few seconds with an index of them (a "sidx" box in MP4, the Cues in WebM); the
+  360p format with audio included has no index and is greyed out while a part is set. The add-on
+  reads that index, downloads only the file's header and the pieces that cover the chosen times, and
+  FFmpeg cuts them to the chosen times, without re-encoding, while it merges video and audio or
+  converts the audio. Without re-encoding a video can only start on a key frame: MP4 files still
+  start playing at the exact time (FFmpeg hides the frames before it), while WebM and MKV files
+  cannot hide them, so they start at the key frame before the chosen start, up to a few seconds
+  earlier, with the audio from there too (not a second later, as FFmpeg would otherwise do). Audio
+  alone (M4A, Opus, MP3) starts at the exact time. Without FFmpeg the fragments are saved as they
+  are, a few seconds longer than the chosen times, with a warning. The file name ends with the
+  times, e.g. "… - 2h08m21s-2h10m00s".
+- Download panel: an arrow next to its "X" moves it to the left half of the player, and back, so
+  that the other half of the video and of its progress bar can be seen and used. Only that panel
+  and until it is closed: nothing is saved, and what was typed in it stays.
+- "Convert to AAC": the default bitrate of the AAC Conversion command is now 256 kbps instead of
+  215 (`-b:a 256k`). Settings that still have the old default, unchanged, use the new one; a
+  command changed by hand is kept.
 - Quick Download tile with several downloads of the same video running (e.g. Quick Download and
   a format from the download panel, or two formats from the panel): every progress message moved
   the tile to the download it came from, so it kept jumping between their percentages. It now shows
@@ -23,8 +49,9 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
   then "✓ Done"; "Cancelled" only when every one was cancelled). The toolbar button's tooltip still
   lists each download with its own progress.
 - "✕ Cancel" on the Quick Download tile stops only the download that Quick Download started, and
-  is shown only while that one is downloading (not while FFmpeg merges it); before, it could stop whichever download of the
-  video had sent the last progress message. Downloads started from the panel are cancelled there.
+  is shown only while that one is downloading (not while FFmpeg merges it); before, it could stop
+  whichever download of the video had sent the last progress message. Downloads started from the
+  panel are cancelled there.
 - Background: the map of running downloads' cancel controllers was called `controllers`, the same
   name as `window.controllers`, a Firefox-only property that is deprecated ("Do not use it for UA
   detection"); renamed to `jobControllers`, so that nothing can be mistaken for it.

@@ -21,6 +21,16 @@
     if (e.origin === origin && e.data && e.data.iaextractor === 'close-panel') {
       removePanels();
     }
+    // the panel's arrow: the panel goes to the left half of the player or back to the right.
+    // There is only one panel per page (data/inject/panel.js removes the old one), so its window
+    // is not compared with e.source (in Firefox's content scripts the two can be different
+    // wrappers of the same window). Set on the element itself, so it does not depend on
+    // styles.css having been reloaded. The background does the same (common.js, "panel-side").
+    if (e.origin === origin && e.data && e.data.iaextractor === 'panel-side') {
+      for (const p of document.querySelectorAll('.iaextractor-webx-iframe')) {
+        p.style.left = e.data.left === true ? '0' : '';
+      }
+    }
   });
 }
 
@@ -58,6 +68,38 @@
   chrome.runtime.onMessage.addListener((request, sender, response) => {
     if (request.method === 'live-status') {
       response(liveStatus());
+    }
+  });
+
+  /* the download panel's "from the player" button: the time the player is at, in seconds, only
+     for this page's video and not during an ad; null otherwise. Asked and answered with
+     postMessage, and only our own extension pages get an answer. */
+  const currentTime = () => {
+    const videoId = pageVideoId();
+    const players = [document.getElementById('movie_player'), ...document.querySelectorAll('.html5-video-player')]
+      .filter((p, i, list) => p && list.indexOf(p) === i);
+    for (const p of players) {
+      try {
+        const api = p.wrappedJSObject || p;
+        const data = api.getVideoData();
+        if (data && videoId && data.video_id === videoId) {
+          const t = Number(api.getCurrentTime());
+          return Number.isFinite(t) && t >= 0 ? t : null;
+        }
+      }
+      catch (e) {}
+    }
+    // the player cannot tell: its <video>, unless it is showing an ad
+    const v = document.querySelector('.html5-video-player:not(.ad-showing) video.html5-main-video');
+    return v && Number.isFinite(v.currentTime) ? v.currentTime : null;
+  };
+  const origin = new URL(chrome.runtime.getURL('/')).origin;
+  window.addEventListener('message', e => {
+    if (e.origin === origin && e.source && e.data && e.data.iaextractor === 'current-time') {
+      e.source.postMessage({
+        iaextractor: 'current-time',
+        time: currentTime()
+      }, origin);
     }
   });
 }
