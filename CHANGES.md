@@ -59,6 +59,8 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
   Transitional doctype, which puts Firefox in "almost standards" mode (with a warning in the
   console); they now use `<!DOCTYPE html>`, like the options page. They look the same: the two modes
   differ only for images in table cells, and these pages have none.
+- `NOTICE`: removed the note about the `LICENSE` distributed up to 2026.12.10.2, as it announced;
+  the fix is described under 2026.12.11.1 below.
 
 ## 2026.12.11.1 — December 2026
 
