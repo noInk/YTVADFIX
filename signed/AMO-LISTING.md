@@ -46,6 +46,20 @@ Public notes of each listed version (Version Notes on AMO, Markdown as in the de
 version, a summary of what changed from the original 1.2.1; for the next ones, the sections of
 CHANGES.md released since the previous listing, in short.
 
+### 2026.12.14 (same code as 2026.12.13.1 on GitHub)
+
+```
+Same code as 2026.12.13.1 on [GitHub](https://github.com/noInk/YTVADFIX/releases/tag/v2026.12.13.1).
+
+- **Download only part of a long video** (Options › Misc, off by default): set a start and an end in the download panel, as YouTube shows them (e.g. 2:08:21), or paste a link with "t=". Only the pieces that cover them are downloaded, then FFmpeg cuts them without re-encoding. Works with the video-only and audio formats, MP4, M4A and WebM (VP9, Opus).
+- **Clocks** next to the two times take them from the player: pause where the part begins, click; then where it ends, click.
+- **An arrow** next to the panel's X moves the panel to the left half of the player, to reach the rest of the progress bar. What you typed stays.
+- **One progress on the Quick Download tile** when several downloads of the same video are running, instead of jumping between them. "✕ Cancel" stops only the Quick Download.
+- **AAC conversion at 256 kbps** by default (was 215). A command you changed is kept.
+
+Every change is listed in [CHANGES.md](https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md).
+```
+
 ### 2026.12.12 (first listed version, same code as 2026.12.11.1 on GitHub)
 
 ```
