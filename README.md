@@ -40,9 +40,15 @@ Project page: <https://noink.github.io/YTVADFIX/extractor.html>
 
 ## Install
 
-Get the signed `ytvadfix-<version>.xpi` from [Releases](https://github.com/noInk/YTVADFIX/releases/latest)
-and open it with Firefox. Updates are delivered through [`updates.json`](updates.json).
-For merging and conversion, see the project page (native client, extension ID, FFmpeg path).
+- From [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/video-audio-extractor-youtube/):
+  each version checked by Mozilla before it is published, updates delivered by addons.mozilla.org.
+- From GitHub: get the signed `ytvadfix-<version>.xpi` from
+  [Releases](https://github.com/noInk/YTVADFIX/releases/latest) and open it with Firefox. New
+  versions and fixes come out here first; updates are delivered through [`updates.json`](updates.json).
+
+Both have the same add-on ID: installing one replaces the other, and updates then come from where
+it was installed. For merging and conversion, see the project page (native client, extension ID,
+FFmpeg path).
 
 ## Repository layout
 

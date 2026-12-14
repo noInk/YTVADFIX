@@ -278,7 +278,8 @@
         <p class="lead">A Firefox extension based on <b>YouTube Video and Audio Downloader</b> 1.2.1 by Feller.
           It makes downloads from YouTube work again, merges video and audio with FFmpeg and converts audio to MP3 or AAC.</p>
         <div class="buttons">
-          <a class="btn primary" href="https://github.com/noInk/YTVADFIX/releases/latest">Download for Firefox</a>
+          <a class="btn primary" href="https://addons.mozilla.org/firefox/addon/video-audio-extractor-youtube/">Add to Firefox</a>
+          <a class="btn" href="https://github.com/noInk/YTVADFIX/releases/latest">Latest from GitHub</a>
           <a class="btn" href="https://github.com/noInk/YTVADFIX">Source on GitHub</a>
           <a class="btn" href="https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md">What changed</a>
         </div>
@@ -354,13 +355,16 @@
   <section id="install">
     <div class="wrap">
       <h2>Install</h2>
-      <ol class="steps">
-        <li>Download the latest <b>signed</b> <code>ytvadfix-&lt;version&gt;.xpi</code> from the
-          <a href="https://github.com/noInk/YTVADFIX/releases/latest">Releases page</a>.</li>
-        <li>Open it with Firefox, or drag it onto a Firefox window, and confirm the installation.</li>
-        <li>Open a YouTube video and click the download button next to Like/Share, or the toolbar button.</li>
-      </ol>
-      <p>Updates are automatic: Firefox checks this project's <code>updates.json</code>.</p>
+      <p>The same extension comes from two places, both signed by Mozilla:</p>
+      <ul>
+        <li><b><a href="https://addons.mozilla.org/firefox/addon/video-audio-extractor-youtube/">Firefox Add-ons</a></b>: click <i>Add to Firefox</i>.
+          Mozilla checks each version before publishing it, and the updates come from there.</li>
+        <li><b><a href="https://github.com/noInk/YTVADFIX/releases/latest">GitHub</a></b>: download the latest <code>ytvadfix-&lt;version&gt;.xpi</code>
+          and open it with Firefox, or drag it onto a Firefox window. New versions and fixes come out here first, then on Firefox Add-ons;
+          the updates come from this project's <code>updates.json</code>.</li>
+      </ul>
+      <p>Then open a YouTube video and click the download button next to Like/Share, or the toolbar button.
+        Choose one of the two: they have the same add-on ID, so installing one replaces the other, and the updates then come from where you installed it.</p>
       <div class="note">This extension has its own add-on ID, so it can sit next to the original without conflicts. If you still have the original
         or a test copy installed, remove it, otherwise you will see two download buttons on YouTube.</div>
     </div>
