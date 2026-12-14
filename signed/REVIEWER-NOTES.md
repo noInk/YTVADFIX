@@ -1,29 +1,29 @@
 # Notes to Reviewer (AMO)
 
 Text for the **Notes to Reviewer** field when submitting a new version on addons.mozilla.org
-(On your own, or On this site for a listing). Copy the block below; update the last paragraph,
-"Changes in …", with the version's main changes from `CHANGES.md`, and the rest if permissions
-or behaviour change. The Release workflow does not remove this file.
+(On your own, or On this site for a listing). AMO takes at most about 3,000 characters, so the
+permissions and how to test are in the Whiteboard (below), which reviewers see for every version,
+and this text has them only in short. Copy the block below and update its first sentence (the
+version and the channel) and the last paragraph, "Changes in this version", with the main changes
+from `CHANGES.md`. The Release workflow does not remove this file.
 
 ```
-"Video and Audio Extractor for YouTube" is based on version 1.2.1 of "YouTube Video and Audio Downloader" by Feller (listed on AMO as "YouTube Video and Audio Downloader (WebEx)", itself a rewrite of InBasic's add-on; MPL 1.1), with its own ID and name. The changes from 2026.12.5 use the same license, and the extension is not affiliated with or endorsed by Feller or InBasic. Self-distributed (unlisted), updates via update_url on GitHub (https://github.com/noInk/YTVADFIX). Source is not minified, transpiled or bundled; there is no build step (the XPI is a zip of src/ plus CHANGES.md, required by the MPL). Every change from the original is listed in CHANGES.md. The repository runs addons-linter and Node.js tests on every push (GitHub Actions).
+Listed version of "Video and Audio Extractor for YouTube", same code as 2026.12.13.1 distributed on GitHub (https://github.com/noInk/YTVADFIX); this file has no update_url. Based on version 1.2.1 of "YouTube Video and Audio Downloader" by Feller (MPL 1.1), with its own ID and name; not affiliated with Feller or InBasic. No build step, no minified or bundled code: the XPI is src/ plus CHANGES.md, where every change is listed. addons-linter and Node.js tests run on every push.
 
-Permissions:
-- youtube.com, m.youtube.com, googlevideo.com, activeTab: read the formats of the video on the page the user is on and download its streams.
-- webRequest/webRequestBlocking: one onBeforeSendHeaders listener, limited to https://www.youtube.com/youtubei/v1/player* (YouTube's player API). It acts only on requests made by the extension itself, marked with an internal header (X-Iaextractor-Ua): it removes that header and the browser's Cookie, Referer, Origin and User-Agent, and sets the User-Agent of the emulated client and Origin https://www.youtube.com (same approach as yt-dlp). Other requests are not touched.
-- nativeMessaging (com.add0n.node, andy-portmen/native-client): optional, only to run FFmpeg for merging video+audio / converting audio chosen by the user, to join downloaded parts of large files, and to check the FFmpeg path. The check asks the native client for the environment variables and path separator, checks that the given path exists and is a file (stat), then runs "<path> -version" and reads the version line. "Find FFmpeg" applies the same check to a fixed list of standard install locations (e.g. %LOCALAPPDATA%\Microsoft\WinGet\Links\ffmpeg.exe, /opt/homebrew/bin/ffmpeg, /usr/bin/ffmpeg), then to the results of "where ffmpeg" / "which ffmpeg"; no folder is listed or searched. It runs only when the user clicks it, and the first working path is saved.
-- downloads, notifications, storage: saving files, completion/error notices, settings.
+Permissions, network access and how to test: see the Whiteboard (unchanged). In short: youtube.com/googlevideo.com to read and download the chosen video; webRequestBlocking only on youtubei/v1/player requests made by the extension itself (tagged X-Iaextractor-Ua); optional nativeMessaging (andy-portmen/native-client) only to run the user's FFmpeg and simple file operations; no data collected or sent elsewhere.
 
-The YouTube extractor (data/inject/youtbe-dl/youtube.js) is also loaded in the background page, only to re-read a download link that expired during a long download. The content script reads the page player's getVideoData() (via wrappedJSObject) only to tell whether a live stream is still on air, and getCurrentTime() only when the user clicks a clock in the download panel (see below). "Copy diagnostics" in the options only writes a report to the clipboard when clicked; nothing is sent anywhere. No data is collected or sent anywhere except YouTube (to read/download the video the user chose) and the local native client.
+The content script reads the page player's getVideoData() (via wrappedJSObject) to tell whether a live stream is on air, and getCurrentTime() only when the user clicks a clock in the download panel.
 
 Changes in this version (CHANGES.md, 2026.12.13.1):
-- "Download only part of a video" (option, off by default): for the video-only and audio formats, the extension downloads with HTTP Range requests (as for any download) only the file's header (initRange), its index (indexRange: an MP4 "sidx" box or the WebM Cues) and the fragments that cover the times chosen by the user; the index is parsed locally (download.js: download.sidx, download.cues). FFmpeg then cuts the part with "-ss"/"-t" and stream copy, through the same native client as before.
-- Two clocks in the download panel (data/inject/panel/ui.js) ask the content script (data/inject/button.js) for the player's current time with window.postMessage; the content script answers only messages whose origin is the extension's own (moz-extension://) and replies only to that window, with a number. An arrow in the panel moves the panel's iframe to the left half of the player: the content script, and as a fallback the background with tabs.executeScript, set the iframe's style.left to a fixed value ("0" or ""); no other code is run.
-- Quick Download tile: one aggregated progress for several downloads; "Convert to AAC" default bitrate 256k; standard doctype for the popup, panel and native client page.
+- "Download only part of a video" (option, off by default): for video-only and audio formats it fetches with HTTP Range requests, as for any download, only the header (initRange), the index (indexRange: MP4 "sidx" or WebM Cues) and the fragments covering the chosen times. The index is parsed locally (download.js: download.sidx, download.cues). FFmpeg then cuts with -ss/-t and stream copy, via the same native client.
+- Two clocks in the panel (data/inject/panel/ui.js) ask the content script (data/inject/button.js) for the player's time with window.postMessage. The content script answers only messages from the extension's own origin, only to that window, with a number.
+- An arrow in the panel moves its iframe to the left half of the player: the content script, and as a fallback the background with tabs.executeScript, set the iframe's style.left to a fixed value ("0" or ""). No other code is run.
+- One aggregated progress on the Quick Download tile; "Convert to AAC" default 256k; standard doctype for the popup, panel and native client page.
 ```
 
-For a listing (On this site), replace "Self-distributed (unlisted), updates via update_url on
-GitHub" with "Listed version of the build distributed on GitHub; this file has no update_url".
+For a version distributed from GitHub (On your own), replace the first sentence with
+"Self-distributed (unlisted) version YYYY.M.D.N, updates via update_url on GitHub
+(https://github.com/noInk/YTVADFIX)."
 
 ## Whiteboard
 
