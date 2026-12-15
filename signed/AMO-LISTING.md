@@ -46,6 +46,25 @@ Public notes of each listed version (Version Notes on AMO, Markdown as in the de
 version, a summary of what changed from the original 1.2.1; for the next ones, the sections of
 CHANGES.md released since the previous listing, in short.
 
+Order: the GitHub release (YYYY.M.D.N) is always published first, the AMO version (YYYY.M.D) only
+after it, so the notes below can link to the GitHub tag. The GitHub notes therefore never say that
+the version is already on AMO, only that it follows there after review.
+
+### 2026.12.15 (same code as 2026.12.15.1 on GitHub)
+
+```
+Same code as 2026.12.15.1 on [GitHub](https://github.com/noInk/YTVADFIX/releases/tag/v2026.12.15.1).
+
+- **Its own helper program**: merging, conversion and large files now go through the [Video and Audio Extractor Helper](https://github.com/noInk/YTVADFIX-native), which answers only this add-on and can only run FFmpeg and the few file operations it needs. No extension ID to add to a list any more, no administrator rights. Install it from Options › 1 · FFmpeg Integration.
+- **Nothing breaks meanwhile**: the old native client keeps working until the Helper is installed; then the Helper is used by itself.
+- **Safer FFmpeg commands**: a command may only read the downloaded audio/video files and write one new file, with simple sound and picture filters at most. Other files, URLs and overwriting are refused.
+- **Simpler FFmpeg options**: choose the MP3 quality (VBR V0, V2, CBR 320/192/128), the AAC bitrate (256/192/160/128) and, if you want, Even out the volume (loudnorm). The commands are under "Advanced"; one you changed is kept.
+- **Large files, checked**: the parts are joined only into a video or audio file, and only after Firefox confirms every part is complete and in place. A name typed without a video/audio extension stops the download right away, with a message.
+- **About** lists what changed from the original and links to the project page, Firefox Add-ons, the changes, the source and the Helper.
+
+Every change is listed in [CHANGES.md](https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md).
+```
+
 ### 2026.12.14 (same code as 2026.12.13.1 on GitHub)
 
 ```
@@ -102,29 +121,30 @@ Download YouTube videos and audio in every format YouTube offers, from a button 
 
 - **Every format, clearly labelled**: codec (H.264, VP9, AV1), frame rate, HDR and size, so formats that look alike are easy to tell apart.
 - **Video and audio merged**: high resolutions come from YouTube as separate video and audio; with FFmpeg installed they are combined into one file automatically, with the best audio available, as .mp4, .webm or .mkv. Nothing is re-encoded.
-- **MP3 and AAC**: audio-only downloads are kept as they are (lossless) or converted to MP3 or AAC (.m4a). *Quick Download* in the toolbar can fetch just the audio.
+- **MP3 and AAC**: audio-only downloads are kept as they are (lossless) or converted to MP3 or AAC (.m4a), at the quality you choose (MP3 VBR V0 or V2, or CBR 320/192/128 kbps; AAC 256 to 128 kbps), optionally with the volume evened out. *Quick Download* in the toolbar can fetch just the audio.
+- **Only the part you want** (optional, off by default): set a start and an end in the download panel, as YouTube shows them (e.g. 2:08:21), or take them from the player with a click; only the pieces that cover them are downloaded, and FFmpeg cuts them without re-encoding.
 - **Reliable downloads**: files are fetched in parts; a part that fails is fetched again from where it stopped, and an expired YouTube link is renewed without starting over.
 - **Progress you can follow**: the toolbar button shows how many downloads are running (hover over it for their progress), and a download keeps going even if YouTube moves on to the next video.
-- **Big files, low memory**: an optional mode saves very large downloads (e.g. 4K) in parts and joins them at the end.
+- **Big files, low memory**: an optional mode saves very large downloads (e.g. 4K) in parts and joins them at the end, only after Firefox confirms every part is complete.
 - **Settings step by step**: the options open in their own tab, check Video and Audio Extractor Helper and FFmpeg for you and say what is missing. Light, dark or automatic theme, also for the popup, the download panel and the toolbar icon, or the original orange look.
 
 **What you need**
 
 Formats that already contain video and audio (usually up to 360p) and audio-only files download right away. For higher resolutions merged with their audio, and for MP3/AAC conversion, two free programs are needed on your computer:
 
-1. the **Video and Audio Extractor Helper** (https://github.com/noInk/YTVADFIX-native), a small open-source program made for this extension only: it lets it run FFmpeg, and nothing else, and join the parts of large files. The options download it for you; no administrator rights are needed. (The general-purpose native client by andy-portmen, used by the earlier versions, still works.)
+1. the **Video and Audio Extractor Helper** (https://github.com/noInk/YTVADFIX-native), a small open-source program made for this extension only: it answers no other add-on, runs FFmpeg and nothing else (only on the files you downloaded) and joins the parts of large files. The options download it for you; no administrator rights are needed. (The general-purpose native client by andy-portmen, used by the earlier versions, still works.)
 2. **FFmpeg** (https://ffmpeg.org/download.html): install a build for your system, then click *Find FFmpeg* in the options.
 
 The project page explains every step: https://noink.github.io/YTVADFIX/extractor.html
 
 **Privacy**
 
-The extension collects no data. It talks only to YouTube, to read and download the video you choose, and to Video and Audio Extractor Helper on your computer. *Copy diagnostics* in the options writes a report to your clipboard only when you click it; nothing is sent anywhere.
+The extension collects no data. It talks only to YouTube, to read and download the video you choose, to the Video and Audio Extractor Helper on your computer and, only when you click *Install* in the options, to GitHub, to download the Helper. *Copy diagnostics* in the options writes a report to your clipboard only when you click it; nothing is sent anywhere.
 
 **Permissions**
 
 - *youtube.com, googlevideo.com*: read the formats of the video you are watching and download them.
-- *Exchange messages with programs other than Firefox*: Video and Audio Extractor Helper, for merging and converting files with FFmpeg.
+- *Exchange messages with programs other than Firefox*: the Video and Audio Extractor Helper, for merging and converting files with FFmpeg.
 - *Download files*, *notifications*: save the files and say when a download ends or fails.
 
 **Credits**
