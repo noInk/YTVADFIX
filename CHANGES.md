@@ -49,6 +49,9 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
 - Tests: `native.test.mjs` (which host is used: Video and Audio Extractor Helper, the old client 1.x or 0.9.x, none, one
   installed or removed meanwhile); "Large files" with both. With `EXTRACTOR_HELPER` set to the
   Video and Audio Extractor Helper's `src/host.js`, it also runs the real Video and Audio Extractor Helper (and FFmpeg).
+- Options, 6 · About: the list of what changed from the original now has the partial downloads,
+  the themes and Video and Audio Extractor Helper, and is followed by links to the project page,
+  Firefox Add-ons, CHANGES.md, the source and the Helper's repository.
 
 ## 2026.12.13.1 — December 2026
 
