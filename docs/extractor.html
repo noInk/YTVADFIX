@@ -437,7 +437,11 @@
       </table>
       <p>Videos, with or without audio, are never post-processed. The converted file goes into the same folder as the download,
         or into "Save merged files in" if you set it; with "Remove the downloaded files after merging or conversion" on, the original audio is then deleted.
-        The FFmpeg commands can be edited in the options.</p>
+        In the options (4 · FFmpeg Commands) you choose the MP3 quality (VBR V0 by default, V2, or CBR 320, 192 or 128 kbps),
+        the AAC bitrate (256 kbps by default, 192, 160 or 128) and whether to even out the volume (loudnorm, off by default);
+        the commands themselves can be edited under "Advanced". With Video and Audio Extractor Helper a command may only read the downloaded audio and video files
+        and write one new file, with simple sound and picture filters at most (<code>-af volume</code>, <code>loudnorm</code>, <code>atempo</code>…, <code>-vf scale</code>, <code>crop</code>, <code>fps</code>…):
+        other files, URLs, other filters and overwriting are refused, so that nothing else on your computer can be touched through it.</p>
       <p>"Without loss" means that the add-on adds no loss of its own: the audio is YouTube's, already compressed (AAC about 128 kbps, Opus up to about 160 kbps).
         YouTube offers no lossless or high-resolution audio (24-bit, 96 kHz), even when the uploader sent a WAV or FLAC file,
         and its AAC 128k usually has nothing above about 15–16 kHz. Converting to MP3 or to AAC at 256 kbps does not bring any of that back:

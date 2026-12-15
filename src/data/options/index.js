@@ -145,6 +145,10 @@ function restore() {
     document.getElementById('toAAC').value = !prefs.commands.toAAC ||
       prefs.commands.toAAC === '-loglevel error -i %input -map 0:a -c:a aac -b:a 215k %output' ? aac : prefs.commands.toAAC;
     document.getElementById('muxing').value = prefs.commands.muxing;
+    // the MP3/AAC choices of step 4, read back from the commands (audio.js)
+    if (window.audioChoices) {
+      window.audioChoices.show();
+    }
     document.getElementById('notification').checked = prefs.notification;
     document.getElementById('statusInterval').value = prefs.statusInterval;
     document.getElementById('faqs').checked = prefs.faqs;

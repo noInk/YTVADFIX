@@ -125,8 +125,9 @@ test('no native host: clear errors; a host remembered and then removed is looked
 
 // the real host (YTVADFIX-native's src/host.js), one process per message like sendNativeMessage
 const REAL = process.env.EXTRACTOR_HELPER;
-const realHost = (msg, cb) => {
-  const p = spawn(process.execPath, [REAL]);
+// started as Firefox starts it: the manifest's path and the add-on's ID as arguments
+const realHost = (msg, cb, id = '{0db10920-c0eb-4351-9011-72d858fb35c2}') => {
+  const p = spawn(process.execPath, [REAL, '/path/to/manifest.json', id]);
   let buf = Buffer.alloc(0);
   p.stdout.on('data', d => {
     buf = Buffer.concat([buf, d]);
@@ -145,6 +146,12 @@ try {
   FFMPEG = execFileSync('which', ['ffmpeg']).toString().trim();
 }
 catch (e) {}
+
+test('real native host: refuses another add-on', {skip: !REAL && 'set EXTRACTOR_HELPER to host.js of YTVADFIX-native'}, async () => {
+  const r = await new Promise(resolve => realHost({cmd: 'version'}, resolve, 'other@example.org'));
+  assert.equal(r.code, -1009);
+  assert.match(r.error, /answers only the add-on/);
+});
 
 test('real native host: dir, stat, join, remove, FFmpeg', {skip: !REAL && 'set EXTRACTOR_HELPER to host.js of YTVADFIX-native'}, async () => {
   const dir = tmpdir('real');
@@ -171,9 +178,19 @@ test('real native host: dir, stat, join, remove, FFmpeg', {skip: !REAL && 'set E
   assert.ok(!fs.existsSync(path.join(dir, 'Other.webm')));
   await assert.rejects(ffmpeg.convert('/bin/sh', '-c true', {}), /only FFmpeg/);
   if (FFMPEG) {
-    const out = path.join(dir, 'Tone.m4a');
-    await ffmpeg.convert(FFMPEG, '-loglevel error -f lavfi -i sine=d=1 -c:a aac %output', {'%output': out});
-    assert.ok(fs.statSync(out).size > 1000);
+    // the commands the extension sends: a real AAC file converted to MP3, and to AAC
+    const src = path.join(dir, 'Tone.m4a');
+    execFileSync(FFMPEG, ['-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=d=1', '-c:a', 'aac', src]);
+    await ffmpeg.convert(FFMPEG, '-loglevel error -i %input -q:a 0 %output', {'%input': src, '%output': path.join(dir, 'Tone.mp3')});
+    assert.ok(fs.statSync(path.join(dir, 'Tone.mp3')).size > 1000);
+    await ffmpeg.convert(FFMPEG, '-loglevel error -i %input -map 0:a -c:a aac -b:a 256k %output', {'%input': src, '%output': path.join(dir, 'Tone-1.m4a')});
+    assert.ok(fs.statSync(path.join(dir, 'Tone-1.m4a')).size > 1000);
+    // what the Helper refuses: filters off its list, other inputs, an existing output
+    await ffmpeg.convert(FFMPEG, '-i %input -af volume=2 %output', {'%input': src, '%output': path.join(dir, 'Loud.m4a')});
+    assert.ok(fs.statSync(path.join(dir, 'Loud.m4a')).size > 1000, 'a sound filter from the list runs');
+    await assert.rejects(ffmpeg.convert(FFMPEG, '-i %input -af amovie=%input %output', {'%input': src, '%output': path.join(dir, 'Other.m4a')}), /filter not allowed in -af: amovie/);
+    await assert.rejects(ffmpeg.convert(FFMPEG, '-f lavfi -i sine %output', {'%output': path.join(dir, 'Sine.m4a')}), /format not allowed/);
+    await assert.rejects(ffmpeg.convert(FFMPEG, '-i %input %output', {'%input': src, '%output': path.join(dir, 'Tone.mp3')}), /exists already/);
     assert.ok((await nativeFS.whichFFmpeg('linux')).files.includes(FFMPEG));
     const v = await nativeFS.ffmpeg(FFMPEG, ['-version']);
     assert.match(v.stdout, /ffmpeg version/);

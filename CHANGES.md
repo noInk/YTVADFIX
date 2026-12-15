@@ -12,8 +12,8 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
 
 ## 2026.12.15.1 — December 2026
 
-- New: the extension has its own native messaging host, the [Video and Audio Extractor
-  Video and Audio Extractor Helper](https://github.com/noInk/YTVADFIX-native)
+- New: the extension has its own native messaging host, the
+  [Video and Audio Extractor Helper](https://github.com/noInk/YTVADFIX-native)
   (`io.github.noink.video_audio_extractor_helper`, MPL 2.0, derived from andy-portmen's
   native-client 2.0.0). It answers only this extension, so there is no extension ID to add to a list
   any more, and it can only do what the extension needs: run FFmpeg (only a program named `ffmpeg…`,
@@ -52,6 +52,17 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
 - Options, 6 · About: the list of what changed from the original now has the partial downloads,
   the themes and Video and Audio Extractor Helper, and is followed by links to the project page,
   Firefox Add-ons, CHANGES.md, the source and the Helper's repository.
+- Video and Audio Extractor Helper checks the add-on ID that Firefox passes when it starts it and
+  answers no other add-on, and runs FFmpeg only with commands that read the downloaded audio/video
+  files and write one new file, with simple sound and picture filters at most (no other files, URLs,
+  other filters or overwriting). Options, 4 · FFmpeg Commands, says so under the commands ("What can
+  a command do?"); a command outside those limits fails with the Helper's reason.
+- Options, 4 · FFmpeg Commands: simple choices instead of the commands. "MP3 quality" (VBR V0 as
+  before, V2, or CBR 320, 192 or 128 kbps), "AAC bitrate" (256 kbps as before, 192, 160 or 128) and
+  "Even out the volume (loudnorm)" (off) write the MP3 and AAC commands themselves. The four
+  commands are in "Advanced: edit the FFmpeg commands", closed; a command changed by hand stays as it
+  is, its choice shows "Custom command (see Advanced)" and Advanced opens, until a choice or "reset"
+  replaces it. Only the commands are saved, as before, so nothing changes for settings already saved.
 
 ## 2026.12.13.1 — December 2026
 

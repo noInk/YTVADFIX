@@ -17,6 +17,33 @@
   "opt_legend_4": {
     "message": "FFmpeg Commands"
   },
+  "opt_mp3q": {
+    "message": "MP3 quality"
+  },
+  "opt_mp3q_v0": {
+    "message": "VBR V0, best (~245 kbps)"
+  },
+  "opt_mp3q_v2": {
+    "message": "VBR V2 (~190 kbps)"
+  },
+  "opt_aacb": {
+    "message": "AAC bitrate (when re-encoded)"
+  },
+  "opt_loudnorm": {
+    "message": "Even out the volume (loudnorm) when converting to MP3 or AAC"
+  },
+  "opt_custom_cmd": {
+    "message": "Custom command (see Advanced)"
+  },
+  "opt_cmd_adv": {
+    "message": "Advanced: edit the FFmpeg commands"
+  },
+  "opt_cmd_how": {
+    "message": "What can a command do?"
+  },
+  "opt_cmd_hint": {
+    "message": "With Video and Audio Extractor Helper, a command may only read the downloaded audio/video files (%input, %audio, %video) and write one new file (%output), with simple sound and picture filters at most (-af volume, loudnorm, atempo…; -vf scale, crop, fps…): other files, URLs, other filters and overwriting are refused."
+  },
   "opt_legend_5": {
     "message": "Misc"
   },
