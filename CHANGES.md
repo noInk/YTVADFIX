@@ -10,6 +10,46 @@ affiliated with or endorsed by Feller or InBasic.
 It uses its own add-on ID `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with
 the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio Downloader (Fix 2026)".
 
+## 2026.12.15.1 — December 2026
+
+- New: the extension has its own native messaging host, the [Video and Audio Extractor
+  Video and Audio Extractor Helper](https://github.com/noInk/YTVADFIX-native)
+  (`io.github.noink.video_audio_extractor_helper`, MPL 2.0, derived from andy-portmen's
+  native-client 2.0.0). It answers only this extension, so there is no extension ID to add to a list
+  any more, and it can only do what the extension needs: run FFmpeg (only a program named `ffmpeg…`,
+  without a shell), list the names in the output folder that contain the new file's name, check a
+  path, join the parts of large downloads, delete downloaded media files, and list the FFmpeg files
+  on the PATH. It installs without administrator rights.
+- `native.js` asks Video and Audio Extractor Helper first. The general-purpose native client (`com.add0n.node`) used so
+  far still works, with this extension's ID in its list, until Video and Audio Extractor Helper is installed; from then on
+  Video and Audio Extractor Helper is used by itself, with nothing to change. `ffmpeg.js` and the options page go through
+  `native.js` too: FFmpeg runs with Video and Audio Extractor Helper's `ffmpeg` command (the old client's `exec` only with
+  the old client), and "Find FFmpeg" asks Video and Audio Extractor Helper for the FFmpeg files on the PATH instead of
+  running `where`/`which`.
+- Options, step 1: "Install Video and Audio Extractor Helper"; the line next to it says "Video and Audio Extractor Helper
+  1.0.0 found", or, with the old client, that it still works but Video and Audio Extractor Helper should be installed. The
+  instructions about `allowed_extensions` are shown only with the old client.
+- The setup page downloads Video and Audio Extractor Helper's package for the system (`windows.zip`, `linux.zip` or
+  `mac.zip`) from its latest release, and explains how to install and remove it; the step about the
+  extension ID is gone. "Check Connection" says whether Video and Audio Extractor Helper answers, and whether the old
+  client still does.
+- When a folder's names are listed to pick a file name that does not overwrite another, Video and Audio Extractor Helper
+  sends back only the names that contain the new file's name, not the whole folder.
+- "Large files": the parts are joined only into a file with a video or audio extension (`.mp4`,
+  `.webm`, `.m4a`, `.mkv`, `.opus`, `.mp3`…, the same list as Video and Audio Extractor Helper, which refuses any other)
+  and only from parts named `*.chunkNNN`. With "Always ask for download location", a name typed in
+  the dialog without such an extension (possible in the Linux dialog) now stops the download right
+  after its first 10 MB, with a message, instead of failing after the whole download; that first
+  piece is removed through Firefox, like any download that fails. Before joining, every file is
+  checked against Firefox's downloads list: still there, complete, at the same path and with the
+  size written; otherwise nothing is joined and Video and Audio Extractor Helper is not asked. With the old native client
+  nothing was checked: it appended the parts to whatever name had been chosen.
+- Texts: "Video and Audio Extractor Helper" instead of "the native client" in the options, the messages, the project page
+  and the README.
+- Tests: `native.test.mjs` (which host is used: Video and Audio Extractor Helper, the old client 1.x or 0.9.x, none, one
+  installed or removed meanwhile); "Large files" with both. With `EXTRACTOR_HELPER` set to the
+  Video and Audio Extractor Helper's `src/host.js`, it also runs the real Video and Audio Extractor Helper (and FFmpeg).
+
 ## 2026.12.13.1 — December 2026
 
 - New: download only part of a video, turned on in the options (Misc, "Download only part of a

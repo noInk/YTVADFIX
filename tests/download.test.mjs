@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {MB, delay, intact, tmpdir, downloadContext, googlevideo, format} from './lib.mjs';
+import {MB, delay, intact, tmpdir, downloadContext, googlevideo, format, messages} from './lib.mjs';
+import {hostLog} from './fakehost.mjs';
 
 const VSIZE = 45 * MB + 123;
 const ASIZE = 3 * MB + 7;
@@ -29,16 +30,18 @@ test('video + audio in memory: both files intact, progress never goes back', asy
   assert.equal(pcs.at(-1), 1);
 });
 
-test('large files: parts joined by the native client into one intact file, no parts left', async () => {
-  const dir = tmpdir('disk');
-  const {g, download, dl} = downloadContext(dir);
-  g.fetch = googlevideo().fetch;
-  const v = format(137, 250 * MB + 123);
-  const ds = await download.get({format: v, formats: [v], dash: 'a', filename: 'Big'}, prefs({diskParts: true, diskPartSize: 100}));
-  assert.ok(intact(ds[0].filename, 250 * MB + 123));
-  assert.deepEqual(files(dir), ['Big.mp4']);
-  assert.equal(Object.keys(dl.items).length, 1, 'only the final file stays in the downloads list');
-});
+for (const native of ['host', 'legacy']) {
+  test('large files: parts joined by the ' + (native === 'host' ? 'native host' : 'old native client 1.x') + ' into one intact file, no parts left', async () => {
+    const dir = tmpdir('disk-' + native);
+    const {g, download, dl} = downloadContext(dir, {native});
+    g.fetch = googlevideo().fetch;
+    const v = format(137, 250 * MB + 123);
+    const ds = await download.get({format: v, formats: [v], dash: 'a', filename: 'Big'}, prefs({diskParts: true, diskPartSize: 100}));
+    assert.ok(intact(ds[0].filename, 250 * MB + 123));
+    assert.deepEqual(files(dir), ['Big.mp4']);
+    assert.equal(Object.keys(dl.items).length, 1, 'only the final file stays in the downloads list');
+  });
+}
 
 test('cancel: rejected as cancelled, nothing left on disk or in the downloads list', async () => {
   const dir = tmpdir('cancel');
@@ -52,7 +55,7 @@ test('cancel: rejected as cancelled, nothing left on disk or in the downloads li
   assert.equal(Object.keys(dl.items).length, 0);
 });
 
-test('"Save as": one dialog per download, opened after the first 10 MB with the native client', async () => {
+test('"Save as": one dialog per download, opened after the first 10 MB with the native host', async () => {
   const dir = tmpdir('saveas');
   let requested = 0;
   let atDialog = -1;
@@ -70,7 +73,70 @@ test('"Save as": one dialog per download, opened after the first 10 MB with the 
   assert.deepEqual(fs.readdirSync(dl.chosen), ['Clip - DASH_V.mp4'], 'no parts left in the chosen folder');
 });
 
-test('"Save as" without native client: still one dialog, at the end', async () => {
+// "Large files" joins the parts only into a video or audio file, and only files Firefox saved as
+// they were saved (download.JOINABLE, the same list as the native host)
+for (const [name, ok] of [['Concerto', false], ['Concerto.txt', false], ['Concerto.mkv', true], ['Concerto.MP4', true]]) {
+  test('"Save as" + Large files, name typed in the dialog "' + name + '": ' + (ok ? 'joined' : 'stopped after the first 10 MB, nothing left'), async () => {
+    const dir = tmpdir('saveas-name');
+    let requested = 0;
+    const {g, download, dl} = downloadContext(dir, {saveAsName: name});
+    const gv = googlevideo();
+    g.fetch = async (...a) => {
+      requested += 1;
+      return gv.fetch(...a);
+    };
+    hostLog.length = 0;
+    const v = format(137, 250 * MB + 123);
+    const job = download.get({format: v, formats: [v], dash: 'a', filename: 'Big'}, prefs({saveAs: true, diskParts: true, diskPartSize: 100}));
+    if (ok) {
+      const ds = await job;
+      assert.ok(intact(ds[0].filename, 250 * MB + 123));
+      assert.deepEqual(fs.readdirSync(dl.chosen), [name]);
+      assert.deepEqual(files(dir), [], 'no parts left');
+      assert.ok(hostLog.some(m => m.cmd === 'join'));
+      return;
+    }
+    await assert.rejects(job, e => e.message === 'error_join_name');
+    assert.ok(requested <= 3, 'stopped after the first ranges, not the whole file (' + requested + ' requests)');
+    await delay(50);
+    assert.deepEqual(fs.readdirSync(dl.chosen), [], 'the first 10 MB removed (through Firefox)');
+    assert.deepEqual(files(dir), []);
+    assert.equal(Object.keys(dl.items).length, 0);
+    assert.ok(!hostLog.some(m => m.cmd === 'join'), 'the native host is never asked');
+    assert.ok(messages.error_join_name.message.includes('.mp4'));
+  });
+}
+
+for (const [what, change] of [
+  ['moved or renamed', item => item.filename = item.filename + '.moved'],
+  ['removed', item => item.exists = false],
+  ['of another size', item => item.fileSize += 1]
+]) {
+  test('Large files: a part ' + what + ' after Firefox saved it: nothing joined, the host never asked', async () => {
+    const dir = tmpdir('disk-check');
+    let saved = 0;
+    const {g, download, dl} = downloadContext(dir, {onDownload: (o, item) => {
+      saved += 1;
+      if (saved === 2) { // the second part: changed once Firefox has finished it
+        const t = setInterval(() => {
+          if (item.state === 'complete') {
+            clearInterval(t);
+            change(item);
+          }
+        }, 1);
+      }
+    }});
+    g.fetch = googlevideo().fetch;
+    hostLog.length = 0;
+    const v = format(137, 250 * MB + 123);
+    await assert.rejects(download.get({format: v, formats: [v], dash: 'a', filename: 'Big'}, prefs({diskParts: true, diskPartSize: 100})),
+      e => e.message === 'error_join_check');
+    assert.ok(!hostLog.some(m => m.cmd === 'join'));
+    assert.equal(Object.keys(dl.items).length, 0, 'what this download saved is removed through Firefox');
+  });
+}
+
+test('"Save as" without native host: still one dialog, at the end', async () => {
   const dir = tmpdir('saveas-nonative');
   const {g, download, dl} = downloadContext(dir, {native: false});
   g.fetch = googlevideo().fetch;

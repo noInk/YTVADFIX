@@ -58,7 +58,8 @@
       <tr>
         <td colspan="2" data-i18n="opt_ffmpeg"></td>
       </tr>
-      <tr>
+      <!-- only with the old native client (shown by ffmpeg.js) -->
+      <tr hidden>
         <td colspan="2" class="native-id">
           <span data-i18n="opt_native_id"></span>
           <code id="extension-id"></code>
@@ -305,7 +306,7 @@
     <ul>
       <li>Restored YouTube stream extraction (InnerTube "visionos" / "ios_producer" clients).</li>
       <li>Download button adapted to the current YouTube layout; 10&nbsp;MB chunked downloads.</li>
-      <li>Audio/video merging works again with native-client 1.x (and still with 0.9.x).</li>
+      <li>Audio/video merging and conversion through Video and Audio Extractor Helper, its own helper program, which runs only FFmpeg (the old native-client still works).</li>
       <li>Own name, extension ID, date-based version and icon, so it is never mistaken for the original.</li>
       <li>Downloads try failed parts again, resume cut connections and renew expired YouTube links.</li>
     </ul>

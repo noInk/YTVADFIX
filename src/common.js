@@ -424,7 +424,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         if (!e || !e.cancelled) {
           notify(e);
         }
-        // failed while merging or converting: the options page checks FFmpeg and the native client
+        // failed while merging or converting: the options page checks FFmpeg and the native host
         // again next time instead of showing their last results (Fix 2026)
         if (jobs.has(key) && jobs.get(key).state === 'finishing' && !(e && e.cancelled)) {
           chrome.storage.local.remove('setupCheck');

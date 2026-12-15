@@ -36,7 +36,7 @@ download.guessAudio = (request, opusmixing = false) => {
  *  - joined in memory and saved as one file (default), or
  *  - for files larger than the part size (option "Large files", e.g. 1024 MB): collected in memory
  *    up to one part, the first saved as "Title.mp4", the others as "Title.mp4.chunk002"... and
- *    appended to the first one by the native client at the end, so that memory never holds more than about one part and a 4 GB file
+ *    appended to the first one by the native host at the end, so that memory never holds more than about one part and a 4 GB file
  *    makes 4 files on disk instead of hundreds.
  */
 download.CHUNK = 10 << 20;
@@ -324,6 +324,18 @@ download.wait = (id, signal) => new Promise((resolve, reject) => {
   }
 });
 
+/*
+ * "Large files" (Fix 2026): the parts are joined only into a file with a video or audio extension,
+ * the same list as the Helper (YTVADFIX-native, src/host.js), which refuses any other target, and
+ * only from parts named "*.chunkNNN". So a name chosen in the "Save as" dialog without such an
+ * extension (possible in the Linux dialog) stops the download right after its first 10 MB,
+ * instead of after the whole download; that first piece is then removed through Firefox, like any
+ * download that fails (download.discard).
+ */
+download.JOINABLE = /\.(mp4|m4a|m4v|webm|weba|mkv|mka|opus|ogg|oga|mp3|aac|3gp|mov|flv|ts)$/i;
+download.PART_NAME = /\.chunk\d{3,}$/i;
+download.joinable = filename => download.JOINABLE.test(String(filename).split(/[\\/]/).pop());
+
 // cancel downloads, delete their files and drop them from the downloads list
 download.discard = ids => Promise.all(ids.map(id => new Promise(resolve => {
   chrome.downloads.cancel(id, () => {
@@ -542,7 +554,7 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
 
   // large files: collect the ranges in memory up to one part, save each part to disk, free the
   // memory, go on with the next part. The first part is saved under the final name (where the only
-  // "Save as" dialog appears, if enabled); the others as "<name>.chunk002"... and the native client
+  // "Save as" dialog appears, if enabled); the others as "<name>.chunk002"... and the native host
   // appends them to the first one at the end, so the first part is never copied again.
   // With "Always ask", the first part is a single 10 MB range, so that the dialog opens right away
   // instead of after the first (large) part.
@@ -555,9 +567,11 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
     if (ask) {
       bounds.unshift(0);
     }
+    const sizes = [];
     for (let k = 0, n = 1; k < bounds.length; k += 1, n += 1) {
       const blob = await fetchRanges(urls.slice(bounds[k], bounds[k + 1] === undefined ? urls.length : bounds[k + 1]), format);
       check();
+      sizes.push(blob.size);
       items.push(await saveBlob(blob, n === 1 ? {
         filename,
         saveAs: ask,
@@ -567,15 +581,34 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
         saveAs: false,
         conflictAction: 'uniquify'
       }));
+      // more parts to come: the first one must be a file they can be joined into (see JOINABLE)
+      if (n === 1 && bounds.length > 1 && !download.joinable(items[0].filename)) {
+        throw new Error('error_join_name');
+      }
     }
     check();
     const [first, ...rest] = items;
     if (rest.length) {
+      // only files that Firefox saved for this download, as they were saved: each one still in the
+      // downloads list, complete, at the same path, with the size written, and the parts named
+      // "*.chunkNNN"; otherwise nothing is joined (and the host is not asked)
+      const same = await Promise.all(items.map((d, i) => new Promise(resolve => {
+        chrome.downloads.search({id: d.id}, found => {
+          lastError();
+          const x = found && found[0];
+          const size = x && (typeof x.fileSize === 'number' && x.fileSize >= 0 ? x.fileSize : x.bytesReceived);
+          resolve(Boolean(x) && x.state === 'complete' && x.exists !== false && x.filename === d.filename &&
+            size === sizes[i] && (i === 0 ? download.joinable(x.filename) : download.PART_NAME.test(x.filename)));
+        });
+      })));
+      if (!same.every(Boolean)) {
+        throw new Error('error_join_check');
+      }
       const r = await window.nativeFS.join(rest.map(d => d.filename), first.filename);
       if (window.nativeFS.failed(r)) {
-        throw Error('Cannot join the downloaded parts (' + (r.error || 'native client') + ')');
+        throw Error('Cannot join the downloaded parts (' + (r.error || 'native host') + ')');
       }
-      // the appended parts are deleted by the native client; drop them from the downloads list
+      // the appended parts are deleted by the native host; drop them from the downloads list
       const ids = rest.map(d => d.id);
       await Promise.all(ids.map(id => new Promise(resolve => chrome.downloads.erase({id}, () => {
         lastError();
@@ -757,9 +790,9 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
       created.push(id);
       return download.wait(id, ctl.signal);
     }
-    // "Large files": files bigger than one part are saved in parts and joined (needs native client 1.x).
+    // "Large files": files bigger than one part are saved in parts and joined (needs the native host, or the old native client 1.x).
     // "Always ask": the first 10 MB are saved first, so the dialog opens right away; the rest follows
-    // in one part (or in parts of the chosen size for large files) and is appended by the native client.
+    // in one part (or in parts of the chosen size for large files) and is appended by the native host.
     const partMB = Math.min(2048, Math.max(100, Number(prefs.diskPartSize) || 1024));
     const perPart = Math.max(1, Math.floor(partMB * 1024 * 1024 / download.CHUNK));
     const big = prefs.diskParts && urls.length > perPart;

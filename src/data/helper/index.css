@@ -109,27 +109,6 @@ body[data-installed=true] .canhide {
   opacity: 0.5;
 }
 
-/* Fix 2026: extension ID step */
-.step-id {
-  margin-top: 6px;
-  line-height: 1.7em;
-}
-.step-id pre {
-  background-color: var(--code);
-  padding: 6px 10px;
-  margin: 4px 0;
-  line-height: 1.3em;
-}
-.step-id code.copy {
-  user-select: all;
-  background-color: var(--highlight);
-  color: var(--highlight-fg);
-  padding: 1px 4px;
-}
-input.small {
-  padding: 2px 8px;
-  font-size: 90%;
-}
 .platform-windows,
 .platform-mac,
 .platform-linux {

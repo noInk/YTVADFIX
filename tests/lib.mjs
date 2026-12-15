@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {handle} from './fakehost.mjs';
+import {handle, host} from './fakehost.mjs';
 
 export const SRC = process.env.YTVADFIX_SRC || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
 export const MB = 1 << 20;
@@ -24,7 +24,18 @@ export const intact = (file, size) => {
   return b.length === size && Buffer.compare(b, Buffer.from(content(0, size))) === 0;
 };
 
-export const tmpdir = name => fs.mkdtempSync(path.join(os.tmpdir(), 'ytvadfix-' + name + '-'));
+// a new temporary folder; all of them are deleted when the test file ends (some hold 250 MB files)
+const made = [];
+process.on('exit', () => made.forEach(d => fs.rmSync(d, {recursive: true, force: true})));
+// stopped (Ctrl+C, a CI timeout): clean up too, through 'exit'
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.once(signal, () => process.exit(130));
+}
+export const tmpdir = name => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ytvadfix-' + name + '-'));
+  made.push(d);
+  return d;
+};
 
 // a fresh global, like a background page; `extra` are its globals
 export function context(extra = {}) {
@@ -52,7 +63,9 @@ export function context(extra = {}) {
 export const load = (g, file) => vm.runInContext(fs.readFileSync(path.join(SRC, file), 'utf8'), g, {filename: file});
 
 // chrome.downloads writing into `dir`; with saveAs the file goes to dir/Chosen (the "Save as" dialog),
-// or the dialog is closed when options.closeDialog is set
+// under the name options.saveAsName if set (the user typed another one), or the dialog is closed
+// when options.closeDialog is set. A complete item has fileSize, bytesReceived and exists, as in
+// Firefox.
 export function downloads(dir, options = {}) {
   let listeners = [];
   let nid = 0;
@@ -79,9 +92,10 @@ export function downloads(dir, options = {}) {
       }
       const id = ++nid;
       const folder = o.saveAs ? chosen : dir;
-      let name = o.filename;
+      const wanted = o.saveAs && options.saveAsName ? options.saveAsName : o.filename;
+      let name = wanted;
       for (let i = 1; fs.existsSync(path.join(folder, name)); i += 1) {
-        name = o.filename.replace(/(\.\w+)?$/, `(${i})$1`);
+        name = wanted.replace(/(\.\w+)?$/, `(${i})$1`);
       }
       items[id] = {id, filename: path.join(folder, name), mime: 'x', state: 'in_progress'};
       if (options.onDownload) {
@@ -96,6 +110,7 @@ export function downloads(dir, options = {}) {
           return;
         }
         fs.writeFileSync(items[id].filename, data);
+        Object.assign(items[id], {fileSize: data.length, bytesReceived: data.length, exists: true});
         emit(id, 'complete');
       })();
     },
@@ -122,23 +137,34 @@ export function downloads(dir, options = {}) {
   return {api, items, dialogs, chosen};
 }
 
-// a context for download.js (+ native.js), with chrome.downloads and an optional native client
-export function downloadContext(dir, {native = true, closeDialog = false, onDownload} = {}) {
-  const g = context();
-  const dl = downloads(dir, {blobs: g.__blobs, closeDialog, onDownload});
+// chrome.runtime.sendNativeMessage with the native host `native`: true or 'host' (the extension's
+// own host), 'legacy' (only the old native client 1.x), 'legacy-0.9' (old client 0.9.x), false (none)
+export function nativeRuntime(native = true) {
   const runtime = {
     lastError: null,
     sendNativeMessage(name, msg, cb) {
-      if (!native) {
-        return setTimeout(() => {
-          runtime.lastError = {message: 'No such native application'};
-          cb(undefined);
-          runtime.lastError = null;
-        });
+      const answer = r => setTimeout(() => cb(JSON.parse(JSON.stringify(r))));
+      if ((native === true || native === 'host') && name === 'io.github.noink.video_audio_extractor_helper') {
+        return host(msg, answer);
       }
-      handle(msg, false, r => setTimeout(() => cb(JSON.parse(JSON.stringify(r)))));
+      if (String(native).startsWith('legacy') && name === 'com.add0n.node') {
+        return handle(msg, native === 'legacy-0.9', answer);
+      }
+      setTimeout(() => {
+        runtime.lastError = {message: 'No such native application ' + name};
+        cb(undefined);
+        runtime.lastError = null;
+      });
     }
   };
+  return runtime;
+}
+
+// a context for download.js (+ native.js), with chrome.downloads and an optional native host
+export function downloadContext(dir, {native = true, closeDialog = false, onDownload, saveAsName} = {}) {
+  const g = context();
+  const dl = downloads(dir, {blobs: g.__blobs, closeDialog, onDownload, saveAsName});
+  const runtime = nativeRuntime(native);
   // download.save reads chrome.runtime.lastError, the mock sets downloads.lastError
   Object.defineProperty(runtime, 'lastError', {
     get: () => dl.api.lastError || runtime._lastError || null,

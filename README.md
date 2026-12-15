@@ -18,8 +18,10 @@ Project page: <https://noink.github.io/YTVADFIX/extractor.html>
   no signature deciphering, no PO token.
 - Download button in the current YouTube layout; formats labelled with codec, fps, HDR and size.
 - Fast downloads: 10 MB `range` requests, 3 in parallel (requests without `range` are throttled).
-- Audio/video merging with native-client 1.x and 0.9.x, always with the best audio available (AAC 128k for MP4,
-  Opus for WebM), without re-encoding; optional Opus for MP4 videos and .mkv output; MP3 and AAC conversion
+- Audio/video merging through its own native host, the
+  [Video and Audio Extractor Helper](https://github.com/noInk/YTVADFIX-native), which answers only this extension and
+  runs only FFmpeg (the general-purpose native-client 1.x and 0.9.x still works), always with the best
+  audio available (AAC 128k for MP4, Opus for WebM), without re-encoding; optional Opus for MP4 videos and .mkv output; MP3 and AAC conversion
   of audio-only downloads.
 - Busy/progress state synced between the in-page panel and the toolbar popup; no duplicate downloads;
   cancel button.
@@ -28,15 +30,15 @@ Project page: <https://noink.github.io/YTVADFIX/extractor.html>
   and WebM), just the pieces that cover the chosen times are downloaded (from YouTube's index: sidx
   or Cues), then cut by FFmpeg without re-encoding.
 - Optional mode for very large files: parts of up to 1-2 GB kept in memory, saved to disk one at a time
-  and joined by the native client.
+  and joined by Video and Audio Extractor Helper.
 - Options in their own tab, in numbered steps, instead of inside the add-ons manager, where they
   could stay black after moving the window to another monitor; light, dark or automatic theme for
   the toolbar icon, the popup, the download panel and the options, or the original orange.
 - Quick Download and the download panel only on video pages.
-- The options check the native client (version, 1.x or older) and the FFmpeg path (`ffmpeg -version`)
-  on open and on Save, and say what is missing.
+- The options check Video and Audio Extractor Helper (or the old native client) and the FFmpeg path
+  (`ffmpeg -version`) on open and on Save, and say what is missing.
 - "Always ask for download location": one dialog per download, opened after the first 10 MB with
-  native-client 1.x.
+  Video and Audio Extractor Helper.
 
 ## Install
 
@@ -47,8 +49,7 @@ Project page: <https://noink.github.io/YTVADFIX/extractor.html>
   versions and fixes come out here first; updates are delivered through [`updates.json`](updates.json).
 
 Both have the same add-on ID: installing one replaces the other, and updates then come from where
-it was installed. For merging and conversion, see the project page (native client, extension ID,
-FFmpeg path).
+it was installed. For merging and conversion, see the project page (Video and Audio Extractor Helper, FFmpeg path).
 
 ## Repository layout
 
@@ -127,7 +128,9 @@ every push and pull request and keeps the unsigned XPI as a downloadable artifac
 - Original extension, up to 1.2.1: **Feller** — [YouTube Video and Audio Downloader (WebEx)](https://addons.mozilla.org/firefox/addon/youtube_downloader_webx/), <https://technologyto.com/extractor.html>; itself a rewrite of **InBasic**'s add-on
 - Changes after 1.2.1: **noInk**
 - Stream client details: [yt-dlp](https://github.com/yt-dlp/yt-dlp)
-- FFmpeg integration: [native-client](https://github.com/andy-portmen/native-client), [FFmpeg](https://ffmpeg.org)
+- FFmpeg integration: [FFmpeg](https://ffmpeg.org) through
+  [Video and Audio Extractor Helper](https://github.com/noInk/YTVADFIX-native), derived from andy-portmen's
+  [native-client](https://github.com/andy-portmen/native-client) (still supported)
 
 Please report problems here, not to Feller or InBasic.
 YouTube is a trademark of Google LLC; this project is not affiliated with or endorsed by YouTube or Google.

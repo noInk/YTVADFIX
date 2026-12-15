@@ -1,5 +1,5 @@
 /*
- * Fix 2026: light/dark theme for the options and native-client pages.
+ * Fix 2026: light/dark theme for the options and native host setup pages.
  * "Auto" (default) follows Firefox's appearance (prefers-color-scheme); data/theme.js sets
  * <html data-theme="light|dark"> when the user forces a theme in the options.
  * Colors follow Firefox's own light and dark palettes.

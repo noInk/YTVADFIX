@@ -34,16 +34,16 @@ document.addEventListener('click', e => {
 document.getElementById('extension-id').textContent = chrome.runtime.id;
 document.getElementById('build-version').textContent = chrome.runtime.getManifest().version;
 
-// Fix 2026: same for the native client: "Installed" plus its version, a warning for clients older
-// than 1.x (no sandboxed scripts: no "Large files", no early "Save as" dialog),
-// or why it does not answer. Checked when the page opens, on Save and when you come back to this tab
+// Fix 2026: same for the native host: "Installed" plus its version; with the old native client
+// (com.add0n.node) a warning that asks to install the native host (and, for clients older than
+// 1.x, says that "Large files" and the early "Save as" dialog need it); or why none answers. Checked when the page opens, on Save and when you come back to this tab
 // (e.g. after following the setup page in another tab).
 // Fix 2026: the results of these checks are kept in the add-on's storage ("setupCheck"). A result
-// that passed is shown at once, and the native client is asked again only when something may have
+// that passed is shown at once, and the native host is asked again only when something may have
 // changed: another FFmpeg path, "Find FFmpeg", "Check again", "Reset" in 5 · Misc, or a merge/conversion that failed
 // (the background page then forgets the results). A result that did not pass is checked again whenever it
 // is shown (page opened, Save, back to this tab during the setup), since it may have been fixed.
-// The checks are local messages to the native client, never network requests.
+// The checks are local messages to the native host, never network requests.
 const CACHE = 'setupCheck';
 const cached = () => new Promise(resolve => chrome.storage.local.get({[CACHE]: {}}, prefs => resolve(prefs[CACHE] || {})));
 const remember = async (key, value) => {
@@ -75,36 +75,33 @@ async function checkNative(force = false) {
     return show(last.state, last.text, last.installed);
   }
   show('busy', locale.get('opt_ff_checking'), button.value === locale.get('opt_014'));
-  const r = await new Promise(resolve => chrome.runtime.sendNativeMessage('com.add0n.node', {
-    cmd: 'version'
-  }, response => {
-    const lastError = chrome.runtime.lastError;
-    resolve(response || {missing: true, error: lastError ? lastError.message : ''});
-  }));
-  if (r.missing) {
+  // Fix 2026: the extension's own native host (Video and Audio Extractor Helper) first, then the old native client
+  const h = await window.nativeFS.host(true);
+  // the "allowed_extensions" instructions matter only for the old client
+  document.querySelector('.native-id').closest('tr').hidden = !h || !h.legacy;
+  if (!h) {
     return show('warn', locale.get('opt_nc_missing'), false);
   }
-  const version = r.version ? String(r.version) : '';
-  if (await window.nativeFS.ping()) {
-    return show('ok', version ? chrome.i18n.getMessage('opt_nc_ok', [version]) || 'Native client ' + version + ' found' :
+  const version = h.version;
+  if (!h.legacy) {
+    return show('ok', version ? chrome.i18n.getMessage('opt_nc_ok', [version]) || 'Video and Audio Extractor Helper ' + version + ' found' :
       locale.get('opt_nc_ok_plain'), true);
   }
-  show('warn', chrome.i18n.getMessage('opt_nc_old', [version || '?']) || 'Native client ' + version + ': 1.x needed', true);
+  // the old client works (1.x: everything; older: no Large files, no early Save dialog), but the
+  // button still says "Install" and the line says why, until the native host is installed
+  if (await window.nativeFS.ping()) {
+    return show('warn', chrome.i18n.getMessage('opt_nc_legacy', [version || '?']) || 'Old native client ' + version + ' found', false);
+  }
+  show('warn', chrome.i18n.getMessage('opt_nc_old', [version || '?']) || 'Old native client ' + version + ' found', false);
 }
 
-// runs "<path> -version" through the native client: {ok, version} (version '' if no output came back)
+// runs "<path> -version" through the native host: {ok, version} (version '' if no output came back)
 async function probe(path) {
   const r = await new Promise(resolve => {
     const timer = setTimeout(() => resolve({timeout: true}), 15000);
-    chrome.runtime.sendNativeMessage('com.add0n.node', {
-      cmd: 'exec',
-      kill: true,
-      command: path,
-      arguments: ['-version']
-    }, response => {
-      const lastError = chrome.runtime.lastError;
+    window.nativeFS.ffmpeg(path, ['-version']).then(response => {
       clearTimeout(timer);
-      resolve(response || {error: lastError ? lastError.message : 'no response'});
+      resolve(response);
     });
   });
   const output = String(r.stdout || '') + '\n' + String(r.stderr || '');
@@ -115,7 +112,7 @@ async function probe(path) {
     const date = /^\d{4}-\d{2}-\d{2}/.exec(version[1]);
     return {ok: true, version: date ? date[0] : /^\d/.test(version[1]) ? version[1].split('-')[0] : version[1].slice(0, 24)};
   }
-  // the native client ran it but did not return its output: no version to show
+  // the native host ran it but did not return its output: no version to show
   return {ok: r.code === 0 && !r.error, version: ''};
 }
 
@@ -154,12 +151,12 @@ async function check(path, force = false) {
     return show(last.state, last.text);
   }
   show('busy', locale.get('opt_ff_checking'));
-  // 1. is the native client there?
+  // 1. is the native host there?
   const spec = await window.nativeFS.spec();
   if (spec.missing) {
     return show('warn', locale.get('opt_ff_nonative'));
   }
-  // 2. is there a file at that path? (native-client 1.x; older clients go straight to step 3)
+  // 2. is there a file at that path? (the native host, or the old native client 1.x; older clients go straight to step 3)
   const st = await window.nativeFS.stat(path);
   if (!window.nativeFS.failed(st)) {
     if (!st.exists) {
@@ -240,17 +237,9 @@ async function find() {
       }
     }
     if (!found) {
-      // on the PATH of the native client
-      const r = await new Promise(resolve => chrome.runtime.sendNativeMessage('com.add0n.node', {
-        cmd: 'exec',
-        kill: true,
-        command: os === 'win' ? 'where' : 'which',
-        arguments: ['ffmpeg']
-      }, response => {
-        chrome.runtime.lastError;
-        resolve(response || {});
-      }));
-      for (const path of String(r.stdout || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)) {
+      // on the PATH of the native host (the new one lists them without running anything)
+      const r = await window.nativeFS.whichFFmpeg(os);
+      for (const path of r.files || []) {
         if (await works(path)) {
           found = path;
           break;
@@ -283,20 +272,20 @@ if (document.readyState === 'loading') {
 else {
   checkAll();
 }
-// "Check again" (under the FFmpeg row): asks the native client again, whatever was remembered
+// "Check again" (under the FFmpeg row): asks the native host again, whatever was remembered
 document.getElementById('recheck').addEventListener('click', e => {
   e.preventDefault();
   checkAll(true);
 });
 // 5 · Misc, "Reset": every setting back to its default (FFmpeg path and changed FFmpeg commands
-// included) and the remembered check results forgotten, so the native client and FFmpeg are
+// included) and the remembered check results forgotten, so the native host and FFmpeg are
 // checked again; after a confirmation, then the page reloads
 document.getElementById('reset-all').addEventListener('click', () => {
   if (window.confirm(locale.get('opt_517_confirm'))) {
     chrome.storage.local.clear(() => location.reload());
   }
 });
-// back to this tab (at most every 5 seconds) while a check had not passed: the native client or
+// back to this tab (at most every 5 seconds) while a check had not passed: the native host or
 // FFmpeg may have been installed meanwhile (e.g. following the setup page in another tab)
 let lastCheck = Date.now();
 document.addEventListener('visibilitychange', async () => {

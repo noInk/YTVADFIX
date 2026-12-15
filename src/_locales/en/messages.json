@@ -48,7 +48,7 @@
     "message": "Error"
   },
   "opt_l11": {
-    "message": "Install native client (1/2)"
+    "message": "Install Video and Audio Extractor Helper (1/2)"
   },
   "opt_l12": {
     "message": "Install FFmpeg (2/2)"
@@ -78,7 +78,7 @@
     "message": "When does the dialog open?"
   },
   "opt_214_hint": {
-    "message": "With native client 1.x the dialog opens right after the first 10 MB, and the rest is added to the file you chose. Without it, the dialog opens only when the whole file has been downloaded (for long videos this can take a while)."
+    "message": "With Video and Audio Extractor Helper the dialog opens right after the first 10 MB, and the rest is added to the file you chose. Without it, the dialog opens only when the whole file has been downloaded (for long videos this can take a while)."
   },
   "opt_215": {
     "message": "Post processing of audio-only downloads"
@@ -105,7 +105,7 @@
     "message": "AAC: re-encode AAC audio too (devices that need a higher bitrate)"
   },
   "opt_218": {
-    "message": "Large files: download in parts kept in memory, save each part to disk and join them with the native client (needs native client 1.x)"
+    "message": "Large files: download in parts kept in memory, save each part to disk and join them with Video and Audio Extractor Helper"
   },
   "opt_219": {
     "message": "… part size, i.e. memory used (files up to this size are saved in one piece)"
@@ -144,7 +144,7 @@
     "message": "Cannot connect to api.github.com server"
   },
   "error_3": {
-    "message": "Cannot find the native client. Follow the 4 steps to install the native client (including adding this extension's ID)"
+    "message": "Cannot find Video and Audio Extractor Helper. Install it from the options page (1 · FFmpeg Integration)."
   },
   "error_4": {
     "message": "No DASH audio is detected"
@@ -165,13 +165,13 @@
     "message": "Cannot detect the parent player or the parent player is too small"
   },
   "error_10": {
-    "message": "something went wrong/2; Are you sure the native client is installed? If not visit options page to install it."
+    "message": "something went wrong/2; Are you sure Video and Audio Extractor Helper is installed? If not, install it from the options page."
   },
   "error_11": {
-    "message": "something went wrong/3; Are you sure the native client is installed? If not visit options page to install it."
+    "message": "something went wrong/3; Are you sure Video and Audio Extractor Helper is installed? If not, install it from the options page."
   },
   "error_12": {
-    "message": "something went wrong/1; Are you sure the native client is installed? If not visit options page to install it."
+    "message": "something went wrong/1; Are you sure Video and Audio Extractor Helper is installed? If not, install it from the options page."
   },
   "message_1": {
     "message": "FFmpeg is installed successfully"
@@ -219,16 +219,16 @@
     "message": "Small"
   },
   "opt_native_id": {
-    "message": "This extension uses its own extension ID. The native client only answers IDs listed in its \"allowed_extensions\"; add this one:"
+    "message": "Only for the old native client (com.add0n.node), until you install Video and Audio Extractor Helper: it answers only the extension IDs listed in its \"allowed_extensions\"; add this one:"
   },
   "opt_native_how": {
     "message": "Where is that list?"
   },
   "opt_native_how_2": {
-    "message": "Add the ID above to \"allowed_extensions\" in that file, save, then restart Firefox. Re-installing the native client overwrites the file, so repeat this step afterwards."
+    "message": "Add the ID above to \"allowed_extensions\" in that file, save, then restart Firefox. Video and Audio Extractor Helper does not need this: it allows this extension by itself."
   },
   "error_13": {
-    "message": "Cannot talk to the native client. Install it from the options page; this extension also needs its extension ID added to the native client's \"allowed_extensions\" list (see options page)."
+    "message": "Cannot talk to Video and Audio Extractor Helper. Install it from the options page (1 · FFmpeg Integration), then restart Firefox."
   },
   "opt_l13_placeholder": {
     "message": "C:\\ffmpeg\\bin\\ffmpeg.exe"
@@ -252,7 +252,7 @@
     "message": "FFmpeg found"
   },
   "opt_ff_nonative": {
-    "message": "Not checked: the native client is not available"
+    "message": "Not checked: Video and Audio Extractor Helper is not available"
   },
   "opt_ff_missing": {
     "message": "File not found: check the path"
@@ -264,7 +264,7 @@
     "message": "Does not run as FFmpeg: check the path"
   },
   "opt_nc_ok": {
-    "message": "Native client $VERSION$ found",
+    "message": "Video and Audio Extractor Helper $VERSION$ found",
     "placeholders": {
       "version": {
         "content": "$1",
@@ -273,10 +273,10 @@
     }
   },
   "opt_nc_ok_plain": {
-    "message": "Native client found"
+    "message": "Video and Audio Extractor Helper found"
   },
   "opt_nc_old": {
-    "message": "Native client $VERSION$ found: update to 1.x for Large files and the early Save dialog",
+    "message": "Old native client $VERSION$ (com.add0n.node) found: install Video and Audio Extractor Helper, which Large files and the early Save dialog need",
     "placeholders": {
       "version": {
         "content": "$1",
@@ -284,8 +284,16 @@
       }
     }
   },
+  "opt_nc_legacy": {
+    "message": "Old native client $VERSION$ (com.add0n.node) found: it still works, but install Video and Audio Extractor Helper, made for this extension only",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
   "opt_nc_missing": {
-    "message": "Not found: install it, then add this extension's ID to its list (below)"
+    "message": "Not found: install it, then restart Firefox"
   },
   "opt_513": {
     "message": "Refresh download progress in the panel and popup every (1-10 seconds; lower = faster updates, more messages)"
@@ -351,7 +359,7 @@
     "message": "…and also say what had to be done again (parts retried, expired links renewed), only when it happened"
   },
   "opt_517": {
-    "message": "Reset all settings to their defaults (FFmpeg path and commands included); the native client and FFmpeg are then checked again"
+    "message": "Reset all settings to their defaults (FFmpeg path and commands included); Video and Audio Extractor Helper and FFmpeg are then checked again"
   },
   "opt_517_button": {
     "message": "Reset…"
@@ -389,6 +397,12 @@
   "error_range_outside": {
     "message": "Only part of the video: the chosen times are outside the video."
   },
+  "error_join_name": {
+    "message": "Large files: the parts can be joined only into a video or audio file. Download again and keep a name that ends in .mp4, .webm, .m4a, .mkv, .opus or .mp3 (the one proposed is fine)."
+  },
+  "error_join_check": {
+    "message": "Large files: the downloaded parts are not as Firefox saved them (moved, renamed, removed or changed), so they were not joined. Download again."
+  },
   "message_10": {
     "message": "Click to show it in its folder."
   },
@@ -405,7 +419,7 @@
     "message": "Report a problem on GitHub"
   },
   "opt_diag_hint": {
-    "message": "Copies a short report for a bug report: version, Firefox and system, native client and FFmpeg status, settings, and the last downloads, retries and errors since Firefox started. No video titles or IDs, and your user folder is hidden in paths; read it before posting. Nothing is sent anywhere."
+    "message": "Copies a short report for a bug report: version, Firefox and system, Video and Audio Extractor Helper and FFmpeg status, settings, and the last downloads, retries and errors since Firefox started. No video titles or IDs, and your user folder is hidden in paths; read it before posting. Nothing is sent anywhere."
   },
   "opt_diag_show": {
     "message": "What was copied"

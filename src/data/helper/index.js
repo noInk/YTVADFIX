@@ -1,7 +1,10 @@
 'use strict';
 
-const args = new URLSearchParams(location.search);
-const id = args.get('id') || 'com.add0n.node';
+// Fix 2026: the extension's own native host, Video and Audio Extractor Helper (https://github.com/noInk/YTVADFIX-native); it allows
+// this extension by itself, so there is no "allowed_extensions" step any more
+const HOST = 'io.github.noink.video_audio_extractor_helper';
+const LEGACY = 'com.add0n.node';
+const REPO = 'noInk/YTVADFIX-native';
 
 document.title = 'One Extra Step :: ' + chrome.runtime.getManifest().name;
 
@@ -13,14 +16,18 @@ else if (navigator.userAgent.indexOf('Linux') !== -1) {
   os = 'linux';
 }
 document.body.dataset.os = (os === 'mac' || os === 'linux') ? 'linux' : 'windows';
-// Fix 2026: this build's ID must be added to the native client's "allowed_extensions"
 document.body.dataset.platform = os;
-document.getElementById('extension-id').textContent = chrome.runtime.id;
-document.querySelector('.id-here').textContent = chrome.runtime.id;
 
 if (['Lin', 'Win', 'Mac'].indexOf(navigator.platform.substr(0, 3)) === -1) {
-  window.alert('Sorry! The "native client" only supports the following operating systems at the moment:\n\nWindows, Mac, and Linux');
+  window.alert('Sorry! Video and Audio Extractor Helper only supports Windows, macOS and Linux.');
 }
+
+const ask = name => new Promise(resolve => chrome.runtime.sendNativeMessage(name, {
+  cmd: 'version'
+}, response => {
+  const e = chrome.runtime.lastError;
+  resolve(response || {missing: true, error: e && e.message ? e.message : ''});
+}));
 
 const notify = (() => {
   const parent = document.getElementById('notify');
@@ -53,14 +60,24 @@ const notify = (() => {
 document.addEventListener('click', ({target}) => {
   if (target.dataset.cmd === 'download') {
     const next = () => {
-      notify.show('info', 'Looking for the latest version of the native-client', 60000);
+      notify.show('info', 'Looking for the latest version of Video and Audio Extractor Helper', 60000);
+      const manual = () => {
+        notify.show('error', 'Something went wrong! Please download the package from the releases page', 10000);
+        window.setTimeout(() => {
+          window.open('https://github.com/' + REPO + '/releases');
+        }, 3000);
+      };
       const req = new window.XMLHttpRequest();
-      req.open('GET', 'https://api.github.com/repos/andy-portmen/native-client/releases/latest');
+      req.open('GET', 'https://api.github.com/repos/' + REPO + '/releases/latest');
       req.responseType = 'json';
       req.onload = () => {
+        const asset = req.response && (req.response.assets || []).filter(a => a.name === os + '.zip')[0];
+        if (!asset) {
+          return manual();
+        }
         chrome.downloads.download({
-          filename: os + '.zip',
-          url: req.response.assets.filter(a => a.name === os + '.zip')[0].browser_download_url
+          filename: 'Video-Audio-Extractor-Helper-' + os + '.zip',
+          url: asset.browser_download_url
         }, () => {
           notify.show('success', 'Download is started. Extract and install when it is done');
           window.setTimeout(() => {
@@ -69,12 +86,7 @@ document.addEventListener('click', ({target}) => {
           }, 3000);
         });
       };
-      req.onerror = () => {
-        notify('error', 'Something went wrong! Please download the package manually');
-        window.setTimeout(() => {
-          window.open('https://github.com/andy-portmen/native-client/releases');
-        }, 5000);
-      };
+      req.onerror = manual;
       req.send();
     };
     if (chrome.downloads) {
@@ -93,47 +105,16 @@ document.addEventListener('click', ({target}) => {
       });
     }
   }
-  else if (target.dataset.cmd === 'copy-id') {
-    const copied = () => notify.show('success', 'Extension ID copied');
-    const fallback = () => {
-      // select the ID on the page and use the classic copy command
-      const range = document.createRange();
-      range.selectNodeContents(document.getElementById('extension-id'));
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      let ok = false;
-      try {
-        ok = document.execCommand('copy');
-      }
-      catch (e) {}
-      if (ok) {
-        copied();
-      }
-      else {
-        notify.show('error', 'Cannot copy; the ID is selected, press Ctrl+C (Cmd+C on Mac)');
-      }
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(chrome.runtime.id).then(copied, fallback);
-    }
-    else {
-      fallback();
-    }
-  }
   else if (target.dataset.cmd === 'check') {
-    chrome.runtime.sendNativeMessage(id, {
-      cmd: 'version'
-    }, response => {
-      if (response) {
-        notify.show('success', 'Native client version is ' + response.version);
+    ask(HOST).then(async r => {
+      if (!r.missing) {
+        document.body.dataset.installed = true;
+        return notify.show('success', 'Video and Audio Extractor Helper ' + (r.version || '') + ' found. You can close this page.', 8000);
       }
-      else {
-        const e = chrome.runtime.lastError;
-        notify.show('error', 'Cannot reach the native client. Make sure it is installed AND that this ' +
-          'extension\'s ID is in its "allowed_extensions" list (step 4), then restart Firefox.' +
-          (e && e.message ? ' [' + e.message + ']' : ''), 15000);
-      }
+      const old = await ask(LEGACY);
+      notify.show('error', 'Cannot reach Video and Audio Extractor Helper. Run the installer, then restart Firefox.' +
+        (old.missing ? '' : ' (The old native client answers: the extension still uses it until Video and Audio Extractor Helper is installed.)') +
+        (r.error ? ' [' + r.error + ']' : ''), 15000);
     });
   }
   else if (target.dataset.cmd === 'options') {
@@ -141,11 +122,9 @@ document.addEventListener('click', ({target}) => {
   }
 });
 
-chrome.runtime.sendNativeMessage(id, {
-  cmd: 'version'
-}, response => {
-  if (response) {
-    document.title = 'Native Client is installed!';
+ask(HOST).then(r => {
+  if (!r.missing) {
+    document.title = 'Video and Audio Extractor Helper is installed!';
     document.body.dataset.installed = true;
   }
 });

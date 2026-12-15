@@ -11,20 +11,20 @@ ffmpeg.convert = function(command, args, dictionary) {
       Object.keys(dictionary).forEach(key => s = s.replace(key, dictionary[key]));
       return s;
     });
-    chrome.runtime.sendNativeMessage('com.add0n.node', {
-      cmd: 'exec',
-      kill: true,
-      command,
-      arguments: args
-    }, obj => {
-      if (!obj || obj.error || (obj.code && obj.code !== 0)) {
-        console.warn('ffmpeg', obj, chrome.runtime.lastError);
-        reject(new Error(obj ? obj.error || obj.stderr || obj.stdout : 'error_13'));
+    // Fix 2026: through the native host (native.js): the new one runs only FFmpeg, without a shell
+    window.nativeFS.ffmpeg(command, args).then(obj => {
+      if (obj.missing) {
+        console.warn('ffmpeg', obj);
+        reject(new Error('error_13'));
+      }
+      else if (obj.error || (obj.code && obj.code !== 0)) {
+        console.warn('ffmpeg', obj);
+        reject(new Error(obj.error || obj.stderr || obj.stdout || 'error_13'));
       }
       else {
         resolve();
       }
-    });
+    }, reject);
   });
 };
 
@@ -56,7 +56,8 @@ ffmpeg.resolve = async (path, name, extension) => {
     return leafname;
   }
 
-  const obj = await window.nativeFS.dir(path);
+  // only the names that could clash with this one (Fix 2026: the new host filters them itself)
+  const obj = await window.nativeFS.dir(path, name.replace(/-\d+$/, ''));
   if (window.nativeFS.failed(obj)) {
     console.error(obj);
     throw new Error(ffmpeg.nativeError(obj, 'error_10'));
@@ -72,7 +73,8 @@ ffmpeg.remove = async files => {
   }
 };
 
-// explain the most common failure: the native client does not know this build's ID
+// explain the most common failure: no native host answers (not installed, or the old client
+// without this build's ID)
 ffmpeg.nativeError = (obj, fallback) => {
   if (obj && obj.missing) {
     return 'error_13';

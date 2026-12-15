@@ -8,7 +8,7 @@ Copy each block as it is.
 Other fields: categories *Download Management* and *Photos, Music & Videos*; support site
 https://github.com/noInk/YTVADFIX/issues; homepage https://noink.github.io/YTVADFIX/extractor.html;
 license: custom, the text of `LICENSE` (MPL 1.1); no privacy policy (no data is collected);
-compatible with Firefox for desktop only (the native client and FFmpeg do not exist on Android).
+compatible with Firefox for desktop only (Video and Audio Extractor Helper and FFmpeg do not exist on Android).
 
 ## Icon and screenshots
 
@@ -18,7 +18,7 @@ Screenshots, 1280×800 as AMO recommends, in `artwork/amo/`, in this order, with
 1. `1-download-panel.png`: Download panel on a YouTube video, in the light and dark themes: every format with its codec and size, and the progress of each download.
 2. `2-toolbar-popup.png`: Quick Download in the toolbar popup, light and dark: from start to finish, with warnings, cancel and errors.
 3. `3-original-orange.png`: The original orange look of the popup and the panel, kept as an option (Options → 5 · Misc).
-4. `4-options.png`: Options in numbered steps: the native client and FFmpeg are checked for you.
+4. `4-options.png`: Options in numbered steps: Video and Audio Extractor Helper and FFmpeg are checked for you.
 5. `5-toolbar-button.png`: The toolbar button counts running downloads and shows how they ended.
 
 ## Tags
@@ -31,7 +31,7 @@ Chosen from AMO's predefined list: `youtube`, `video downloader`, `download`, `m
 Markdown as in the description.
 
 ```
-**Before you start**: downloads of formats that already contain video and audio, and of audio-only files, work right away. Merging high resolutions with their audio and converting to MP3/AAC need the free native client and FFmpeg on your computer: the options (step 1) check both and say what is missing. After installing the native client, add this extension's ID to its list, as the options explain; re-installing the native client rewrites that list, so add the ID again afterwards.
+**Before you start**: downloads of formats that already contain video and audio, and of audio-only files, work right away. Merging high resolutions with their audio and converting to MP3/AAC need the free Video and Audio Extractor Helper and FFmpeg on your computer: the options (step 1) check both, say what is missing and download Video and Audio Extractor Helper for you.
 
 **Something not working?** Open the options, go to *6 · About*, click *Copy diagnostics* and paste the text in a new issue on GitHub (https://github.com/noInk/YTVADFIX/issues). The report contains no video titles or IDs, and your user name is hidden in file paths. Please do not use reviews for bug reports.
 
@@ -106,25 +106,25 @@ Download YouTube videos and audio in every format YouTube offers, from a button 
 - **Reliable downloads**: files are fetched in parts; a part that fails is fetched again from where it stopped, and an expired YouTube link is renewed without starting over.
 - **Progress you can follow**: the toolbar button shows how many downloads are running (hover over it for their progress), and a download keeps going even if YouTube moves on to the next video.
 - **Big files, low memory**: an optional mode saves very large downloads (e.g. 4K) in parts and joins them at the end.
-- **Settings step by step**: the options open in their own tab, check the native client and FFmpeg for you and say what is missing. Light, dark or automatic theme, also for the popup, the download panel and the toolbar icon, or the original orange look.
+- **Settings step by step**: the options open in their own tab, check Video and Audio Extractor Helper and FFmpeg for you and say what is missing. Light, dark or automatic theme, also for the popup, the download panel and the toolbar icon, or the original orange look.
 
 **What you need**
 
 Formats that already contain video and audio (usually up to 360p) and audio-only files download right away. For higher resolutions merged with their audio, and for MP3/AAC conversion, two free programs are needed on your computer:
 
-1. the **native client** (https://github.com/andy-portmen/native-client), a small helper that lets the extension run FFmpeg and join the parts of large files; the options show how to install it and how to allow this extension's ID;
+1. the **Video and Audio Extractor Helper** (https://github.com/noInk/YTVADFIX-native), a small open-source program made for this extension only: it lets it run FFmpeg, and nothing else, and join the parts of large files. The options download it for you; no administrator rights are needed. (The general-purpose native client by andy-portmen, used by the earlier versions, still works.)
 2. **FFmpeg** (https://ffmpeg.org/download.html): install a build for your system, then click *Find FFmpeg* in the options.
 
 The project page explains every step: https://noink.github.io/YTVADFIX/extractor.html
 
 **Privacy**
 
-The extension collects no data. It talks only to YouTube, to read and download the video you choose, and to the native client on your computer. *Copy diagnostics* in the options writes a report to your clipboard only when you click it; nothing is sent anywhere.
+The extension collects no data. It talks only to YouTube, to read and download the video you choose, and to Video and Audio Extractor Helper on your computer. *Copy diagnostics* in the options writes a report to your clipboard only when you click it; nothing is sent anywhere.
 
 **Permissions**
 
 - *youtube.com, googlevideo.com*: read the formats of the video you are watching and download them.
-- *Exchange messages with programs other than Firefox*: the native client, for merging and converting files with FFmpeg.
+- *Exchange messages with programs other than Firefox*: Video and Audio Extractor Helper, for merging and converting files with FFmpeg.
 - *Download files*, *notifications*: save the files and say when a download ends or fails.
 
 **Credits**

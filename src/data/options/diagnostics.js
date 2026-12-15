@@ -1,7 +1,7 @@
 'use strict';
 
 /* Fix 2026: "Copy diagnostics": a plain-text report to paste into a GitHub issue. It holds the
-   version, Firefox and system, native client and FFmpeg status (as the lines next to their buttons
+   version, Firefox and system, Helper and FFmpeg status (as the lines next to their buttons
    show them), the settings, and the last download errors, retries and link renewals kept in memory
    by the background page. No video titles or IDs; the user's folder name is hidden in paths. Nothing
    is sent anywhere: the text only goes to the clipboard, and is shown below the button. */
@@ -41,7 +41,7 @@
       'Build: ' + manifest.name + ' ' + manifest.version + ' (' + chrome.runtime.id + ')',
       'Browser: ' + navigator.userAgent,
       'System: ' + platform.os + ' ' + platform.arch,
-      'Native client: ' + status('native-status'),
+      'Video and Audio Extractor Helper: ' + status('native-status'),
       'FFmpeg: ' + status('ffmpeg-status') + ' | path ' + (prefs.ffmpeg ? hidePaths(prefs.ffmpeg) : '(not set)'),
       'Save merged files in: ' + (prefs.savein ? hidePaths(prefs.savein) : '(download folder)'),
       'Settings: ' + settings,

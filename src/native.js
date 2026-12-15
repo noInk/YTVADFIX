@@ -1,21 +1,28 @@
 /*
- * File-system helpers over the "com.add0n.node" native client.
+ * The native host: file operations and FFmpeg on the computer (Fix 2026 — not part of the original
+ * extension).
  *
- * native-client >= 1.0 dropped the "dir", "copy" and "remove" commands this extension used
- * ("The ... command is no longer supported", code -1005). Newer clients run small scripts
- * in a sandbox instead (only with the Node modules listed in "permissions"), so we try that
- * first and fall back to the legacy commands for old clients (<= 0.9.7).
- * Paths travel in "args", never inside the script text.
+ * Since 2026.12.15.1 the extension has its own host, the Video and Audio Extractor Helper
+ * ("io.github.noink.video_audio_extractor_helper", https://github.com/noInk/YTVADFIX-native):
+ * it answers only this extension and only has the commands it needs (version, spec, stat, dir,
+ * join, remove, ffmpeg, which-ffmpeg).
  *
- * Fix 2026 — not part of the original extension.
+ * Until it is installed, the general-purpose native client "com.add0n.node" (andy-portmen) used so
+ * far still works, with this extension's ID in its "allowed_extensions": 1.x runs small scripts in
+ * its sandbox (only with the Node modules listed in "permissions"), <= 0.9.7 has the legacy
+ * dir/remove commands. Paths travel as arguments, never inside a script's text.
+ *
+ * Which one answers is asked once ({cmd: 'version'}) and remembered while it keeps answering; the
+ * old client is never remembered, so the new host is used as soon as it is installed.
  */
 'use strict';
 
 {
-  const NAME = 'com.add0n.node';
+  const HOST = 'io.github.noink.video_audio_extractor_helper';
+  const LEGACY = 'com.add0n.node';
 
-  const send = msg => new Promise(resolve => {
-    chrome.runtime.sendNativeMessage(NAME, msg, response => {
+  const send = (name, msg) => new Promise(resolve => {
+    chrome.runtime.sendNativeMessage(name, msg, response => {
       const lastError = chrome.runtime.lastError;
       resolve(response || {
         error: lastError ? lastError.message : 'no response',
@@ -25,6 +32,45 @@
   });
   const failed = r => !r || Boolean(r.error) || (r.code !== undefined && r.code !== 0);
 
+  // {name, legacy, version} of the host that answers, or null
+  let known = null;
+  const detect = async () => {
+    const r = await send(HOST, {cmd: 'version'});
+    if (!r.missing) {
+      known = {name: HOST, legacy: false, version: r.version ? String(r.version) : ''};
+      return known;
+    }
+    known = null;
+    const o = await send(LEGACY, {cmd: 'version'});
+    return o.missing ? null : {name: LEGACY, legacy: true, version: o.version ? String(o.version) : ''};
+  };
+  const host = () => known ? Promise.resolve(known) : detect();
+  const MISSING = {error: 'no native host', missing: true};
+
+  // one command; if the remembered host no longer answers (uninstalled), ask again once
+  const call = async (msg, legacyMsg) => {
+    const h = await host();
+    if (!h) {
+      return MISSING;
+    }
+    if (!h.legacy) {
+      const r = await send(HOST, msg);
+      if (!r.missing) {
+        return r;
+      }
+      known = null;
+      const again = await host();
+      if (!again) {
+        return MISSING;
+      }
+      if (!again.legacy) {
+        return send(HOST, msg);
+      }
+    }
+    return legacyMsg();
+  };
+
+  // old client: a sandboxed script (1.x), or the legacy command of the same name (<= 0.9.7)
   const SCRIPTS = {
     dir: `
       const fs = require('fs');
@@ -49,105 +95,118 @@
       }
       push(errors.length ? {code: 1, error: errors.join('; ')} : {code: 0});
       close();
-    `
-  };
-
-  // disk mode (Fix 2026): append the downloaded parts to the target (the first part, already on
-  // disk), 16 MB at a time, then delete them. Needs native-client 1.x (sandboxed scripts).
-  const JOIN = `
-    const fs = require('fs');
-    try {
-      const out = fs.openSync(args.target, 'a');
-      const buffer = new Uint8Array(16 * 1024 * 1024);
+    `,
+    // disk mode: append the downloaded parts to the target (the first part, already on disk),
+    // 16 MB at a time, then delete them
+    join: `
+      const fs = require('fs');
       try {
-        for (const part of args.parts) {
-          const fd = fs.openSync(part, 'r');
-          try {
-            let n;
-            while ((n = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) {
-              fs.writeSync(out, buffer, 0, n);
+        const out = fs.openSync(args.target, 'a');
+        const buffer = new Uint8Array(16 * 1024 * 1024);
+        try {
+          for (const part of args.parts) {
+            const fd = fs.openSync(part, 'r');
+            try {
+              let n;
+              while ((n = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) {
+                fs.writeSync(out, buffer, 0, n);
+              }
+            }
+            finally {
+              fs.closeSync(fd);
             }
           }
-          finally {
-            fs.closeSync(fd);
+        }
+        finally {
+          fs.closeSync(out);
+        }
+        for (const part of args.parts) {
+          try {
+            fs.unlinkSync(part);
           }
+          catch (e) {}
         }
+        push({code: 0, target: args.target});
       }
-      finally {
-        fs.closeSync(out);
+      catch (e) {
+        push({code: 1, error: e.message});
       }
-      for (const part of args.parts) {
-        try {
-          fs.unlinkSync(part);
-        }
-        catch (e) {}
+      close();
+    `,
+    // what is at a path, to check the FFmpeg path before running it
+    stat: `
+      const fs = require('fs');
+      try {
+        const s = fs.statSync(args.path);
+        push({code: 0, exists: true, file: s.isFile(), dir: s.isDirectory()});
       }
-      push({code: 0, target: args.target});
-    }
-    catch (e) {
-      push({code: 1, error: e.message});
-    }
-    close();
-  `;
-
-  // options page (Fix 2026): what is at a path, to check the FFmpeg path before running it
-  const STAT = `
-    const fs = require('fs');
-    try {
-      const s = fs.statSync(args.path);
-      push({code: 0, exists: true, file: s.isFile(), dir: s.isDirectory()});
-    }
-    catch (e) {
-      push({code: 0, exists: false, error2: e.code || e.message});
-    }
-    close();
-  `;
-
-  const run = async (cmd, args) => {
-    const modern = await send({
-      permissions: ['fs'],
-      args,
-      script: SCRIPTS[cmd]
-    });
-    // the native client is not installed, or does not allow this extension's ID
-    if (modern.missing) {
+      catch (e) {
+        push({code: 0, exists: false, error2: e.code || e.message});
+      }
+      close();
+    `
+  };
+  const script = (name, args) => send(LEGACY, {permissions: ['fs'], args, script: SCRIPTS[name]});
+  const scriptOrLegacy = async (cmd, args) => {
+    const modern = await script(cmd, args);
+    if (modern.missing || failed(modern) === false) {
       return modern;
     }
-    if (failed(modern) === false) {
-      return modern;
-    }
-    // old native client (no sandbox support): use the legacy command
+    // old native client (no sandbox support): the legacy command
     if (modern.code === -1006 || modern.code === undefined) {
-      return send(Object.assign({cmd}, args));
+      return send(LEGACY, Object.assign({cmd}, args));
     }
     return modern;
   };
 
   window.nativeFS = {
-    NAME,
+    HOST,
+    LEGACY,
     failed,
-    // {code, files}
-    dir: path => run('dir', {path}),
-    remove: files => run('remove', {files}),
-    // {version, env, separator, tmpdir}; supported by every native client version
-    spec: () => send({cmd: 'spec'}),
-    // true when the native client answers and runs sandboxed scripts (native-client 1.x)
-    ping: () => send({
+    // {name, legacy, version} of the host that answers, or null; `fresh`: ask again
+    host: fresh => {
+      if (fresh) {
+        known = null;
+      }
+      return host();
+    },
+    // {code, files}; `contains` (optional): only the names that contain it (filtered by the new
+    // host itself, so it does not send back the whole folder)
+    dir: (path, contains = '') => call({cmd: 'dir', path, contains}, async () => {
+      const r = await scriptOrLegacy('dir', {path});
+      if (!failed(r) && contains) {
+        r.files = (r.files || []).filter(n => n.includes(contains));
+      }
+      return r;
+    }),
+    remove: files => call({cmd: 'remove', files}, () => scriptOrLegacy('remove', {files})),
+    // {version, env, separator, tmpdir}
+    spec: () => call({cmd: 'spec'}, () => send(LEGACY, {cmd: 'spec'})),
+    // true when the host can do everything (the new one, or the old one 1.x with sandboxed scripts)
+    ping: () => call({cmd: 'version'}, () => send(LEGACY, {
       permissions: [],
       args: {},
       script: 'push({code: 0}); close();'
-    }).then(r => failed(r) === false, () => false),
-    // {code, exists, file, dir}; native-client 1.x only (fails on older clients)
-    stat: path => send({
-      permissions: ['fs'],
-      args: {path},
-      script: STAT
-    }),
-    // {code, target}
-    join: (parts, target) => send({
-      permissions: ['fs'],
-      args: {parts, target},
-      script: JOIN
-    })
+    })).then(r => failed(r) === false, () => false),
+    // {code, exists, file, dir}; fails on the old client <= 0.9.7
+    stat: path => call({cmd: 'stat', path}, () => script('stat', {path})),
+    // {code, target}; fails on the old client <= 0.9.7
+    join: (parts, target) => call({cmd: 'join', parts, target}, () => script('join', {parts, target})),
+    // runs FFmpeg (the new host runs nothing else, and without a shell): {code, stdout, stderr}
+    ffmpeg: (command, args) => call({cmd: 'ffmpeg', command, arguments: args},
+      () => send(LEGACY, {cmd: 'exec', kill: true, command, arguments: args})),
+    // FFmpeg executables on the host's PATH: {code, files}
+    whichFFmpeg: async os => {
+      const r = await call({cmd: 'which-ffmpeg'}, () => send(LEGACY, {
+        cmd: 'exec',
+        kill: true,
+        command: os === 'win' ? 'where' : 'which',
+        arguments: ['ffmpeg']
+      }));
+      if (r.files) {
+        return r;
+      }
+      return {code: 0, files: String(r.stdout || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)};
+    }
   };
 }
