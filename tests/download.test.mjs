@@ -262,7 +262,7 @@ test('expired link that cannot be renewed: clear error, nothing left', async () 
     throw new Error('Sign in to confirm');
   };
   const {run, dir} = await trouble(() => http(403), {refresh});
-  await assert.rejects(run, /expired and could not be renewed \(Sign in to confirm\)/);
+  await assert.rejects(run, /refused the download link \(HTTP 403\) and a new one did not help \(Sign in to confirm\)/);
   await delay(50);
   assert.deepEqual(files(dir), []);
 });
@@ -292,4 +292,30 @@ test('cancel while waiting to try again', async () => {
   assert.ok(Date.now() - t < 2000, 'stops at once');
   await delay(50);
   assert.deepEqual(files(dir), []);
+});
+
+// Fix 2026.12.19.1: some links refuse every byte past a point of the file (HTTP 403 at once, also
+// for a tiny range); a new reading from YouTube gives a link that works
+test('a link that refuses part of the file is replaced by a new reading, not by the same link', async () => {
+  let readings = 0;
+  const refresh = async itag => {
+    readings += 1;
+    await delay(10);
+    // the first new reading is capped as well, the second works
+    return format(itag, SIZE, {url: 'https://r1.googlevideo.com/videoplayback?itag=140&expire=1&cap=' + (readings === 1 ? 1 : 0)});
+  };
+  const {run, download} = await trouble(({url, start}) => {
+    const capped = !url.searchParams.has('cap') || url.searchParams.get('cap') === '1';
+    return capped && start >= 10 * MB ? http(403) : null;
+  }, {refresh});
+  const ds = await run;
+  assert.ok(intact(ds[0].filename, SIZE));
+  assert.equal(readings, 2);
+  assert.ok(download.events.some(e => /link renewed itag 140 after HTTP 403 at 10\.0 MB/.test(e)), download.events.join(' | '));
+});
+
+test('a renewal that gives back the same link stops with a clear error', async () => {
+  const refresh = async itag => format(itag, SIZE);
+  const {run} = await trouble(({start}) => start >= 10 * MB ? http(403) : null, {refresh});
+  await assert.rejects(run, /refused the download link \(HTTP 403\) and a new one did not help \(YouTube gave the same link again\)/);
 });

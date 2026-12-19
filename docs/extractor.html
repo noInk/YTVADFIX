@@ -560,7 +560,9 @@
         <summary>A download failed or seems stuck.</summary>
         <p>Parts that fail are tried again by themselves (up to 5 times, keeping what already arrived), a connection that stops sending data is restarted after 30 seconds,
           and if YouTube's download link expires during a long download (they last a few hours) a new one is fetched and the download goes on.
-          If it still fails, the message says why. To report it, open the options, section 6, click <i>Copy diagnostics</i> and paste the text into a
+          The same happens when YouTube gives a link that stops partway through the file: the extension asks YouTube again, up to 3 times.
+          If YouTube still refuses (<i>YouTube refused the download link</i>), wait a few minutes and try again; if you started the download from a private window,
+          close that window, open a new one and try again. If it still fails, the message says why. To report it, open the options, section 6, click <i>Copy diagnostics</i> and paste the text into a
           <a href="https://github.com/noInk/YTVADFIX/issues">GitHub issue</a>: it holds versions, settings and the last errors, no video titles or IDs, your user name is hidden in file paths, and nothing is sent by itself.</p>
       </details>
       <details>

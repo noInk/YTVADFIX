@@ -350,6 +350,10 @@ download.discard = ids => Promise.all(ids.map(id => new Promise(resolve => {
   });
 })));
 
+// the error shown when YouTube keeps refusing a file's link (HTTP 403/410), also after renewing it
+download.refused = (status, failure) => 'YouTube refused the download link (HTTP ' + status +
+  ') and a new one did not help' + (failure ? ' (' + failure + ')' : '') + '; try again in a few minutes';
+
 // refresh(itag): optional, resolves with that format read again from YouTube (new link), used when
 // the link expires during a long download
 download.get = (request, prefs, progress = () => {}, signal, refresh) => {
@@ -419,9 +423,9 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
   //  - a range that fails is tried again up to 5 times (after 1, 2, 4, 8 s), and only for the
   //    bytes still missing: what arrived before the error is kept;
   //  - a connection that stops sending data for 30 s is dropped and tried again (it used to hang);
-  //  - HTTP 403/410 means YouTube's link has expired (they last a few hours): the link is read again
-  //    from YouTube (once for all the ranges in flight, at most 3 times per file) and the download
-  //    goes on from where it was;
+  //  - HTTP 403/410 means YouTube's link has expired (they last a few hours) or refuses that part
+  //    of the file (some links stop past a point): the link is read again from YouTube (once for
+  //    all the ranges in flight, at most 3 times per file) and the download goes on from where it was;
   //  - 404 and other client errors are not tried again.
   const ATTEMPTS = 5;
   const STALL = download.STALL;
@@ -500,14 +504,13 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
             throw cancelledError();
           }
           const error = stalled ? Error('no data for ' + Math.round(STALL / 1000) + ' s') : e;
-          // expired link: renew it, then go on (not counted as an attempt)
-          if ((e.status === 403 || e.status === 410) && await src.renew(href)) {
+          // expired or refused link: renew it, then go on (not counted as an attempt)
+          if ((e.status === 403 || e.status === 410) && await src.renew(href, e.status, range.start + received)) {
             attempt -= 1;
             continue;
           }
           if (e.status === 403 || e.status === 410) {
-            throw Error('The download link has expired and could not be renewed' +
-              (src.failure ? ' (' + src.failure + ')' : '') + '; try again');
+            throw Error(download.refused(e.status, src.failure));
           }
           if (e.status && e.status !== 429 && e.status < 500) {
             throw Error('Download failed (' + error.message + ')');
@@ -637,7 +640,8 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
         u.searchParams.set('range', from + '-' + to);
         return u.href;
       },
-      async renew(failedHref) {
+      // status and offset: only for the diagnostics
+      async renew(failedHref, status, offset) {
         if (typeof refresh !== 'function') {
           return false;
         }
@@ -658,14 +662,22 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
           src.renewals += 1;
           src.pending = (async () => {
             try {
+              const why = (status ? ' after HTTP ' + status : '') +
+                (offset >= 0 ? ' at ' + (offset / 1048576).toFixed(1) + ' MB' : '');
               const f = await refresh(src.format.itag);
               if (!f || !f.url || Number(f.contentLength) !== Number(src.format.contentLength)) {
                 src.failure = 'YouTube no longer offers the same file';
                 download.log('link renewal itag ' + src.format.itag + ' failed: ' + src.failure);
                 return false;
               }
+              // the same link again would fail the same way
+              if (base(f.url) === base(src.format.url)) {
+                src.failure = 'YouTube gave the same link again';
+                download.log('link renewal itag ' + src.format.itag + why + ' failed: ' + src.failure);
+                return false;
+              }
               src.format = Object.assign({}, src.format, {url: f.url});
-              download.log('link renewed itag ' + src.format.itag);
+              download.log('link renewed itag ' + src.format.itag + why);
               stat.renewals += 1;
               if (f.availableAt && f.availableAt > Date.now()) {
                 await sleep(f.availableAt - Date.now());
@@ -713,8 +725,11 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
         if (ctl.signal.aborted) {
           throw cancelledError();
         }
-        if ((e.status === 403 || e.status === 410) && await src.renew(href)) {
+        if ((e.status === 403 || e.status === 410) && await src.renew(href, e.status, from)) {
           continue;
+        }
+        if (e.status === 403 || e.status === 410) {
+          throw Error(download.refused(e.status, src.failure));
         }
         if ((e.status && e.status !== 429 && e.status < 500) || attempt >= 5) {
           throw Error('Download failed (' + e.message + ')');

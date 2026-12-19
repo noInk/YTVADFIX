@@ -308,13 +308,15 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
   }
   // Fix 2026: "Copy diagnostics" in the options; events from the extractor in the popup/panel
   else if (request.method === 'diag-log') {
-    download.log(String(request.text || '').slice(0, 300));
+    // from the panel or the popup: they read YouTube with the cookies of their own window
+    download.log(String(request.text || '').slice(0, 300) + (sender.tab && sender.tab.incognito ? ' (private window)' : ''));
   }
   else if (request.method === 'diagnostics') {
     response({
       events: download.events.slice(),
       ended: [...ended.values()].sort((a, b) => b.at - a.at).slice(0, 10).map(e =>
-        new Date(e.at).toISOString().slice(11, 19) + ' itag ' + e.itag + ' (' + (e.dash || 'single') + '): ' +
+        new Date(e.at).toISOString().slice(11, 19) + ' itag ' + e.itag + ' (' + (e.dash || 'single') + ')' +
+        (e.incognito ? ', private window' : '') + ': ' +
         (e.cancelled ? 'cancelled' : e.error ? 'error: ' + e.error : e.warning ? 'warning: ' + e.warning : 'done'))
     });
   }
@@ -391,11 +393,18 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         if (cancelled) {
           error = null;
         }
+        // Fix 2026.12.19.1: a download started from a private window that YouTube keeps refusing (the
+        // panel reads YouTube with the cookies of its own window; once, a new private session helped)
+        const incognito = Boolean(sender.tab && sender.tab.incognito);
+        if (error && incognito && /^YouTube refused the download link/.test(error.message || '')) {
+          error = Error(error.message + '. ' + locale.get('error_private_refused'));
+        }
         ended.set(key, {
           id: jobId,
           videoId: request.videoId,
           itag: request.format.itag,
           dash: request.dash,
+          incognito,
           error: error ? locale.get(error.message || String(error)) : '',
           warning: warning || '',
           cancelled,
@@ -456,14 +465,24 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
       };
 
       // Fix 2026: YouTube's links expire after a few hours; during a long download an expired link
-      // is read again (one request for video and audio together) and the download goes on
-      let renewing = null;
+      // is read again (one request for video and audio together) and the download goes on.
+      // A file that asks again gets a new reading from YouTube, not the link it was just given:
+      // YouTube sometimes hands out a link that refuses every byte past a point of the file, and
+      // only a new reading gives a different link (Fix 2026.12.19.1).
+      let renewing = null; // {info, used: itags that already took their link from it}
       const refresh = request.videoId && window.getFullInfo ? itag => {
-        if (!renewing) {
-          renewing = window.getFullInfo(request.videoId);
-          renewing.catch(() => {}).then(() => setTimeout(() => renewing = null, 10000));
+        if (!renewing || renewing.used.has(itag)) {
+          const r = {info: window.getFullInfo(request.videoId), used: new Set()};
+          renewing = r;
+          r.info.catch(() => {}).then(() => setTimeout(() => {
+            if (renewing === r) {
+              renewing = null;
+            }
+          }, 10000));
         }
-        return renewing.then(info => info.formats.find(f => f.itag === itag));
+        const r = renewing;
+        r.used.add(itag);
+        return r.info.then(info => info.formats.find(f => f.itag === itag));
       } : undefined;
       download.get(request, prefs, progress, controller.signal, refresh).then(ds => {
         trouble = ds.trouble;

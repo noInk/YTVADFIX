@@ -207,18 +207,23 @@ for (const [name, url, live, fullInfo, expect] of [
   });
 }
 
-test('expired links: video and audio renewed with one request to YouTube', async () => {
+test('expired links: video and audio renewed with one request to YouTube, a second renewal reads YouTube again', async () => {
   let calls = 0;
   const fullInfo = async () => {
     calls += 1;
+    const n = calls;
     await new Promise(r => setTimeout(r, 20));
-    return {formats: [{itag: 137, url: 'v2'}, {itag: 140, url: 'a2'}]};
+    return {formats: [{itag: 137, url: 'v' + (n + 1)}, {itag: 140, url: 'a' + (n + 1)}]};
   };
   const b = background({prefs: FFMPEG, files: parts('mp4', 'mp4'), fullInfo});
   await download(b, {format: V(), dash: 'v'});
-  const got = await Promise.all([b.g.refresh(137), b.g.refresh(140), b.g.refresh(137)]);
-  assert.deepEqual(got.map(f => f.url), ['v2', 'a2', 'v2']);
-  assert.equal(calls, 1);
+  const got = await Promise.all([b.g.refresh(137), b.g.refresh(140)]);
+  assert.deepEqual(got.map(f => f.url), ['v2', 'a2']);
+  assert.equal(calls, 1, 'video and audio together: one request');
+  // the same file asks again (its new link was refused too): a new reading, not the same link
+  const again = await b.g.refresh(140);
+  assert.equal(again.url, 'a3');
+  assert.equal(calls, 2);
 });
 
 test('diagnostics: last downloads and logged events, newest download first', async () => {
@@ -423,4 +428,28 @@ test('panel arrow: moves the panel of the sender tab, and only with a tab', asyn
   b.send({method: 'panel-side', left: true});
   await new Promise(r => setTimeout(r, 20));
   assert.deepEqual(b.log.filter(l => l.startsWith('panel left')), ['panel left "0" in tab 7', 'panel left "" in tab 7', 'panel left "" in tab 7']);
+});
+
+// Fix 2026.12.19.1: downloads and extractions from a private window are tagged in the diagnostics,
+// and a link YouTube keeps refusing there gets a hint
+test('private window: tagged in the diagnostics, refused link gets a hint', async () => {
+  const b = background({prefs: FFMPEG, files: parts('mp4', 'mp4')});
+  b.g.download.get = async () => {
+    throw Error('YouTube refused the download link (HTTP 403) and a new one did not help (renewed 3 times already); try again in a few minutes');
+  };
+  const priv = {tab: {id: 7, incognito: true, url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'}};
+  const r = await b.send({method: 'download', videoId: 'dQw4w9WgXcQ', filename: 'Clip', formats: [], format: V(), dash: 'a'}, priv);
+  assert.match(r.error, /refused the download link .*\. It was started from a private window: close that window, open a new one and try again$/);
+  await b.send({method: 'diag-log', text: 'extract ok via visionos'}, priv);
+  await b.send({method: 'diag-log', text: 'extract ok via visionos'}, {tab: {id: 8, incognito: false}});
+  const d = await b.send({method: 'diagnostics'});
+  assert.match(d.ended[0], /itag 399 \(a\), private window: error: YouTube refused/);
+  assert.deepEqual(d.events.slice(-2), ['extract ok via visionos (private window)', 'extract ok via visionos']);
+  // a normal window: no tag, no hint
+  const n = background({prefs: FFMPEG, files: parts('mp4', 'mp4')});
+  n.g.download.get = b.g.download.get;
+  const r2 = await n.send({method: 'download', videoId: 'dQw4w9WgXcQ', filename: 'Clip', formats: [], format: V(), dash: 'a'}, {tab: {id: 7, url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'}});
+  assert.doesNotMatch(r2.error, /private/);
+  const d2 = await n.send({method: 'diagnostics'});
+  assert.doesNotMatch(d2.ended[0], /private/);
 });

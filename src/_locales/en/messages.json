@@ -430,6 +430,9 @@
   "error_join_check": {
     "message": "Large files: the downloaded parts are not as Firefox saved them (moved, renamed, removed or changed), so they were not joined. Download again."
   },
+  "error_private_refused": {
+    "message": "It was started from a private window: close that window, open a new one and try again"
+  },
   "message_10": {
     "message": "Click to show it in its folder."
   },

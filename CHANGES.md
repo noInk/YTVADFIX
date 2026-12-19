@@ -10,6 +10,24 @@ affiliated with or endorsed by Feller or InBasic.
 It uses its own add-on ID `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with
 the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio Downloader (Fix 2026)".
 
+## 2026.12.19.1 — December 2026
+
+- Fixed: a download could stop with "The download link has expired and could not be renewed
+  (renewed 3 times already)" a few seconds after it started, typically with "Only a part" or a
+  long video. YouTube sometimes hands out a link that refuses every byte past a point of the file
+  (HTTP 403 at once): the link was "renewed" three times, but all three renewals reused the same
+  reading from YouTube, so the same refused link came back each time. Now every renewal of a file
+  reads YouTube again (video and audio failing together still share one reading), a renewal that
+  gives back the same link counts as failed, and "Copy diagnostics" says why each link was renewed
+  (e.g. "link renewed itag 140 after HTTP 403 at 20.0 MB").
+- When YouTube keeps refusing a link, the message now says so: "YouTube refused the download link
+  (HTTP 403) and a new one did not help (…); try again in a few minutes", instead of speaking of
+  an expired link.
+- Private windows: the download panel reads YouTube with the cookies of its own window. A download
+  started from a private window that YouTube keeps refusing now adds: "It was started from a
+  private window: close that window, open a new one and try again"; "Copy diagnostics" marks those
+  downloads and the panel's readings of YouTube with "private window".
+
 ## 2026.12.15.1 — December 2026
 
 - New: the extension has its own native messaging host, the
