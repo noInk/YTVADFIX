@@ -302,6 +302,31 @@
       }
     }
   },
+  "opt_ff_old": {
+    "message": "FFmpeg $VERSION$ found, but it is old: it still works, but a current build (\"How to install FFmpeg\") has years of fixes",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.3.1"
+      }
+    }
+  },
+  "opt_ff_old_year": {
+    "message": "FFmpeg $VERSION$ found, but it is from $YEAR$: it still works, but a current build (\"How to install FFmpeg\") has years of fixes",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "4.3.1"
+      },
+      "year": {
+        "content": "$2",
+        "example": "2020"
+      }
+    }
+  },
+  "opt_ff_age_unknown": {
+    "message": "Its age is unknown: this build does not print its copyright year."
+  },
   "opt_ff_ok_plain": {
     "message": "FFmpeg found"
   },
@@ -323,6 +348,24 @@
       "version": {
         "content": "$1",
         "example": "1.1.9"
+      }
+    }
+  },
+  "opt_nc_node_ok": {
+    "message": "Node.js $NODE$",
+    "placeholders": {
+      "node": {
+        "content": "$1",
+        "example": "26.15.1"
+      }
+    }
+  },
+  "opt_nc_node_old": {
+    "message": "its Node.js $NODE$ has a known security flaw: update Node.js to 26.15.1 or later, or install the latest Helper again",
+    "placeholders": {
+      "node": {
+        "content": "$1",
+        "example": "26.15.0"
       }
     }
   },

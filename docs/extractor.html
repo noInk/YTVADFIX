@@ -381,7 +381,7 @@
           or <code>./install.sh</code> (Linux, macOS), then restart Firefox. No administrator rights are needed.
           This small open-source program lets the extension run FFmpeg, and nothing else: it answers only this extension, runs only FFmpeg (without a shell),
           and can otherwise only read a folder's file names, check a path, join the parts of large downloads and delete downloaded media files.
-          Next to the button the options show whether it answers, e.g. <span class="ok">✓ Video and Audio Extractor Helper 1.0.0 found</span>.</li>
+          Next to the button the options show whether it answers, e.g. <span class="ok">✓ Video and Audio Extractor Helper 1.0.1 found</span>.</li>
         <li><b>FFmpeg.</b> Install it from one of the builds listed on ffmpeg.org (<a href="#install-ffmpeg">see below</a>), then click <i>Find FFmpeg</i> in the same step:
           it looks where the usual ways of installing it put the program, and on your system's PATH, and fills in the path.
           Or enter the full path to the <b>executable file</b> yourself, not its folder,
@@ -403,10 +403,12 @@
       <h3>What the lines next to the buttons mean</h3>
       <table>
         <tr><th>Message</th><th>What to do</th></tr>
-        <tr><td><span class="ok">✓ Video and Audio Extractor Helper 1.0.0 found</span></td><td>Nothing: merging, conversion, "Large files" and the early "Save as" dialog all work.</td></tr>
+        <tr><td><span class="ok">✓ Video and Audio Extractor Helper 1.0.1 found</span></td><td>Nothing: merging, conversion, "Large files" and the early "Save as" dialog all work. The tooltip of "Installed" shows the Node.js it runs with.</td></tr>
+        <tr><td><span class="warn">⚠ Video and Audio Extractor Helper 1.0.1 found, but its Node.js 26.15.0 has a known security flaw…</span></td><td>The Helper works, but the Node.js it runs with should be updated: update Node.js (26.15.1 or later), or, if the installer downloaded it, install the latest Helper again ("Installed" opens its page).</td></tr>
         <tr><td><span class="warn">⚠ Old native client 1.1.9 (com.add0n.node) found: it still works…</span></td><td>You set up the general-purpose native client that the earlier versions used. It still works, but install Video and Audio Extractor Helper (step 1): from then on the extension uses it by itself. The old client can then be removed with its own uninstaller, if no other add-on uses it.</td></tr>
         <tr><td><span class="warn">⚠ Not found: install it, then restart Firefox</span></td><td>Neither Video and Audio Extractor Helper nor the old client answers: install Video and Audio Extractor Helper (step 1) and restart Firefox.</td></tr>
         <tr><td><span class="ok">✓ FFmpeg … found</span></td><td>Nothing: the path is right.</td></tr>
+        <tr><td><span class="warn">⚠ FFmpeg 4.3.1 found, but it is from 2020…</span></td><td>It works, but its version is more than two years old (the year comes from FFmpeg's own copyright line): "How to install FFmpeg" leads to a current build. Then "Find FFmpeg", or enter its path.</td></tr>
         <tr><td><span class="warn">⚠ File not found</span></td><td>Check the path for typos.</td></tr>
         <tr><td><span class="warn">⚠ This is a folder</span></td><td>Add the executable at the end: <code>…\bin\ffmpeg.exe</code>, not <code>…\bin</code>.</td></tr>
         <tr><td><span class="warn">⚠ Does not run as FFmpeg</span></td><td>The file exists but is not FFmpeg (or does not start): point to <code>ffmpeg.exe</code> / <code>ffmpeg</code>.</td></tr>

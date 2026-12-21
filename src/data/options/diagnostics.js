@@ -42,6 +42,7 @@
       'Browser: ' + navigator.userAgent,
       'System: ' + platform.os + ' ' + platform.arch,
       'Video and Audio Extractor Helper: ' + status('native-status'),
+      'Node.js of the Helper: ' + (document.querySelector('[data-cmd=install-native]').title || '-'),
       'FFmpeg: ' + status('ffmpeg-status') + ' | path ' + (prefs.ffmpeg ? hidePaths(prefs.ffmpeg) : '(not set)'),
       // the pattern as saved (tokens and the text typed around them), not a name built from it (Fix 2026.12.21.1)
       'File-name pattern: ' + (prefs.pattern ? JSON.stringify(prefs.pattern) : '"[file_name].[extension]" (default)'),

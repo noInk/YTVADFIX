@@ -22,6 +22,30 @@ if (['Lin', 'Win', 'Mac'].indexOf(navigator.platform.substr(0, 3)) === -1) {
   window.alert('Sorry! Video and Audio Extractor Helper only supports Windows, macOS and Linux.');
 }
 
+// the list of Node.js versions with a known flaw is in native.js
+const oldNode = v => window.nativeFS.oldNode(v);
+
+// Fix 2026.12.21.2: the options page keeps the last result of its Helper check ("setupCheck") and
+// shows it without asking again. What this page finds replaces it, so Options › 1 shows the new
+// Helper or the new Node.js (e.g. installed by hand) without asking the Helper once more (it used
+// to stay "Video and Audio Extractor Helper 1.0.0 found" until "Check again"). Resolves to what
+// changed since that last result: [] or lines such as "Node.js 26.15.0 → 26.15.1".
+const seenOnOpen = [];
+const updateCheck = r => new Promise(resolve => chrome.storage.local.get({setupCheck: {}}, prefs => {
+  const c = prefs.setupCheck || {};
+  const before = c.native || {};
+  const d = window.nativeFS.describe({version: r.version ? String(r.version) : '', node: r.node ? String(r.node) : ''});
+  const changed = [];
+  if (before.version && d.version && before.version !== d.version) {
+    changed.push('Video and Audio Extractor Helper ' + before.version + ' → ' + d.version);
+  }
+  if (before.node && d.node && before.node !== d.node) {
+    changed.push('Node.js ' + before.node + ' → ' + d.node);
+  }
+  c.native = {...d, ext: chrome.runtime.getManifest().version, by: 'setup'};
+  chrome.storage.local.set({setupCheck: c}, () => resolve(changed));
+}));
+
 const ask = name => new Promise(resolve => chrome.runtime.sendNativeMessage(name, {
   cmd: 'version'
 }, response => {
@@ -109,7 +133,18 @@ document.addEventListener('click', ({target}) => {
     ask(HOST).then(async r => {
       if (!r.missing) {
         document.body.dataset.installed = true;
-        return notify.show('success', 'Video and Audio Extractor Helper ' + (r.version || '') + ' found. You can close this page.', 8000);
+        // what changed, also if already seen when this page was opened
+        const changed = [...new Set([...seenOnOpen.splice(0), ...await updateCheck(r)])];
+        // Fix 2026.12.21.2: also the Node.js it runs with (the portable one the installer downloaded,
+        // or the system one), and a warning for a Node.js 26 older than 26.15.1 (critical JSON.parse flaw)
+        const node = r.node ? String(r.node) : '';
+        const found = 'Video and Audio Extractor Helper ' + (r.version || '') + ' found' + (node ? ' (Node.js ' + node + ')' : '') + '.' +
+          (changed.length ? ' Updated since the last check: ' + changed.join(', ') + '; the options show it too.' : '');
+        if (oldNode(node)) {
+          return notify.show('info', found + ' This Node.js 26 has a known security flaw: update Node.js to 26.15.1 or later, or, ' +
+            'if the installer downloaded it, run the installer of the latest Video and Audio Extractor Helper again.', 30000);
+        }
+        return notify.show('success', found + ' You can close this page.', 8000);
       }
       const old = await ask(LEGACY);
       notify.show('error', 'Cannot reach Video and Audio Extractor Helper. Run the installer, then restart Firefox.' +
@@ -126,5 +161,6 @@ ask(HOST).then(r => {
   if (!r.missing) {
     document.title = 'Video and Audio Extractor Helper is installed!';
     document.body.dataset.installed = true;
+    updateCheck(r).then(changed => seenOnOpen.push(...changed));
   }
 });

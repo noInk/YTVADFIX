@@ -133,6 +133,11 @@ main td:first-child {
   width: 50%;
   padding-right: 16px;
 }
+/* Fix 2026.12.21.2: a status that runs over several lines (e.g. a warning) keeps the row's name on
+   its first line, next to the button, instead of in the middle */
+main tr.status-row > td {
+  vertical-align: baseline;
+}
 .next {
   text-align: right;
   margin: 10px 0 0;

@@ -37,7 +37,7 @@
   const detect = async () => {
     const r = await send(HOST, {cmd: 'version'});
     if (!r.missing) {
-      known = {name: HOST, legacy: false, version: r.version ? String(r.version) : ''};
+      known = {name: HOST, legacy: false, version: r.version ? String(r.version) : '', node: r.node ? String(r.node) : ''};
       return known;
     }
     known = null;
@@ -159,7 +159,33 @@
     return modern;
   };
 
+  // Fix 2026.12.21.2: Node.js versions with a known critical flaw, for the warnings of Options › 1
+  // and of the setup page (data/helper). Node.js 26 before 26.15.1: JSON.parse (fixed in 26.15.1);
+  // Node.js 22 and 24 are not affected. A new entry here reaches users with the next update.
+  const oldNode = v => {
+    const [major, minor, patch] = String(v || '').split('.').map(Number);
+    return major === 26 && (minor < 15 || (minor === 15 && patch < 1));
+  };
+
+  // the line of Options › 1 for the extension's own host ({state, text, installed, version}), and
+  // the Node.js it runs with ({node, nodeText}), shown in the tooltip of its button; a Node.js with
+  // a known flaw also turns the line into a warning. Also written by the setup page after its
+  // check, so that both pages say the same
+  const describe = ({version = '', node = ''}) => {
+    const t = (key, args, plain) => (chrome.i18n && chrome.i18n.getMessage(key, args)) || plain;
+    const found = version ? t('opt_nc_ok', [version], 'Video and Audio Extractor Helper ' + version + ' found') :
+      t('opt_nc_ok_plain', undefined, 'Video and Audio Extractor Helper found');
+    const nodeText = node ? t('opt_nc_node_ok', [node], 'Node.js ' + node) : '';
+    if (node && oldNode(node)) {
+      return {state: 'warn', installed: true, version, node, nodeText,
+        text: found + ', but ' + t('opt_nc_node_old', [node], 'its Node.js ' + node + ' has a known security flaw')};
+    }
+    return {state: 'ok', installed: true, version, node, nodeText, text: found};
+  };
+
   window.nativeFS = {
+    oldNode,
+    describe,
     HOST,
     LEGACY,
     failed,

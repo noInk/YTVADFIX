@@ -10,6 +10,38 @@ affiliated with or endorsed by Feller or InBasic.
 It uses its own add-on ID `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with
 the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio Downloader (Fix 2026)".
 
+## 2026.12.21.2 — December 2026
+
+- The Video and Audio Extractor Helper setup page ("Check Connection") also shows the Node.js the
+  Helper runs with ("Video and Audio Extractor Helper 1.0.1 found (Node.js 26.15.1)"), and warns
+  about a Node.js 26 older than 26.15.1, which has a critical flaw in JSON.parse: update Node.js, or
+  run the latest Helper's installer again if it downloaded Node.js itself (Helper 1.0.1 pins
+  26.15.1).
+- Fixed: after installing a new Helper, Options › 1 kept showing the old version ("Video and Audio
+  Extractor Helper 1.0.0 found") until "Check again": the options show their last check without
+  asking the Helper again. Now the setup page writes what it finds (on opening or with "Check
+  Connection") as that last check, so Options › 1 shows the new Helper or a Node.js updated by
+  hand at once, also in an options tab already open, and "Check Connection" says what changed
+  ("Updated since the last check: Node.js 26.15.0 → 26.15.1"). The options also ask again the
+  first time they are opened after an update of the extension. Only when a page is opened: the
+  extension never asks the Helper by itself, in the background.
+- Options › 1: the tooltip of the Helper's "Installed" button shows the Node.js it runs with
+  ("Node.js 26.15.1"); the line stays "Video and Audio Extractor Helper 1.0.1 found", and becomes a
+  warning only for a Node.js with a known flaw. "Copy diagnostics" includes it. A status that runs
+  over several lines keeps "Install Video and Audio Extractor Helper (1/2)" (and the FFmpeg row's
+  name) on its first line, next to the button.
+- Options › 1 warns about an old FFmpeg: one whose copyright year, in the "-version" output already
+  read, is more than two years ago (in 2026: 2023 or before), e.g. 4.3.1, the build the original
+  add-on pointed to: "FFmpeg 4.3.1 found, but it is from 2020: it still works, but a current build
+  ("How to install FFmpeg") has years of fixes". This works for numbered releases and "N-…" git
+  builds alike, with no list of versions to keep up to date: a current FFmpeg is pointed out by
+  itself once it gets old. It is still used; "How to install FFmpeg" and "Find FFmpeg" are shown
+  again. A build that prints neither a copyright year nor a date stays "✓ FFmpeg … found", and the
+  tooltip of "Installed" says that its age is unknown. The project page's table of messages has
+  both new warnings. The list of
+  those versions is in native.js, shared with the setup page: a new entry reaches users with the
+  update that brings it, at their next opening of the options.
+
 ## 2026.12.21.1 — December 2026
 
 Updates:

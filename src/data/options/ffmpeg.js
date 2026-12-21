@@ -52,27 +52,44 @@ const remember = async (key, value) => {
   chrome.storage.local.set({[CACHE]: c});
 };
 
+// Fix 2026.12.21.2: the Node.js the Helper runs with, in the tooltip of the "Installed" button
+// (none when unknown: old native client, Helper missing, check in progress)
+function showNode({nodeText} = {}) {
+  const button = document.querySelector('[data-cmd=install-native]');
+  if (nodeText) {
+    button.title = nodeText;
+  }
+  else {
+    button.removeAttribute('title');
+  }
+}
+
 let checkingNative = 0;
 async function checkNative(force = false) {
   const button = document.querySelector('[data-cmd=install-native]');
   const status = document.getElementById('native-status');
   const id = checkingNative += 1;
-  const show = (state, text, installed) => {
+  const show = (state, text, installed, extra = {}) => {
     if (id !== checkingNative) {
       return;
     }
+    showNode(state === 'busy' ? {} : extra);
     status.dataset.state = state;
     status.textContent = text;
     status.title = text;
     button.value = locale.get(installed ? 'opt_014' : 'opt_017');
     if (state !== 'busy') {
-      remember('native', {state, text, installed});
+      // with the extension's version: after an update the Helper is asked again (Fix 2026.12.21.2)
+      remember('native', {state, text, installed, ext: chrome.runtime.getManifest().version, ...extra});
     }
   };
   const last = (await cached()).native;
-  // a result that passed is shown as it is; one that did not is checked again (it may be fixed now)
-  if (!force && last && last.state === 'ok') {
-    return show(last.state, last.text, last.installed);
+  // a result that passed is shown as it is; one that did not is checked again (it may be fixed now).
+  // Fix 2026.12.21.2: also checked again the first time the options are opened after an update of
+  // the extension (when the page is opened, never in the background), to show the Helper's
+  // current version and its Node.js, and to warn about a Node.js with a known flaw
+  if (!force && last && last.state === 'ok' && last.ext === chrome.runtime.getManifest().version) {
+    return show(last.state, last.text, last.installed, last);
   }
   show('busy', locale.get('opt_ff_checking'), button.value === locale.get('opt_014'));
   // Fix 2026: the extension's own native host (Video and Audio Extractor Helper) first, then the old native client
@@ -84,8 +101,9 @@ async function checkNative(force = false) {
   }
   const version = h.version;
   if (!h.legacy) {
-    return show('ok', version ? chrome.i18n.getMessage('opt_nc_ok', [version]) || 'Video and Audio Extractor Helper ' + version + ' found' :
-      locale.get('opt_nc_ok_plain'), true);
+    // the Helper's version and its Node.js, or a warning for a Node.js with a known flaw (native.js)
+    const d = window.nativeFS.describe(h);
+    return show(d.state, d.text, d.installed, {version: d.version, node: d.node, nodeText: d.nodeText});
   }
   // the old client works (1.x: everything; older: no Large files, no early Save dialog), but the
   // button still says "Install" and the line says why, until the native host is installed
@@ -95,7 +113,9 @@ async function checkNative(force = false) {
   show('warn', chrome.i18n.getMessage('opt_nc_old', [version || '?']) || 'Old native client ' + version + ' found', false);
 }
 
-// runs "<path> -version" through the native host: {ok, version} (version '' if no output came back)
+// runs "<path> -version" through the native host: {ok, version, year} (version '' if no output came
+// back; year: the last year of "Copyright (c) 2000-2025", from FFmpeg's sources, so the year of that
+// FFmpeg in every kind of build, numbered releases and "N-…" git builds included)
 async function probe(path) {
   const r = await new Promise(resolve => {
     const timer = setTimeout(() => resolve({timeout: true}), 15000);
@@ -106,31 +126,46 @@ async function probe(path) {
   });
   const output = String(r.stdout || '') + '\n' + String(r.stderr || '');
   const version = /ffmpeg version (\S+)/i.exec(output);
+  const copyright = /Copyright \(c\) \d{4}-(\d{4})/i.exec(output);
+  const year = copyright ? +copyright[1] : 0;
   if (version) {
     // "7.1.1-full_build-www.gyan.dev" -> "7.1.1"; "2026-11-30-git-…" (git builds) -> "2026-11-30";
     // other git builds ("N-1234-g…") are shown as they are
     const date = /^\d{4}-\d{2}-\d{2}/.exec(version[1]);
-    return {ok: true, version: date ? date[0] : /^\d/.test(version[1]) ? version[1].split('-')[0] : version[1].slice(0, 24)};
+    return {ok: true, year, version: date ? date[0] : /^\d/.test(version[1]) ? version[1].split('-')[0] : version[1].slice(0, 24)};
   }
   // the native host ran it but did not return its output: no version to show
   return {ok: r.code === 0 && !r.error, version: ''};
 }
 
+// Fix 2026.12.21.2: an old FFmpeg, e.g. 4.3.1 (2020, the build the original add-on pointed to): its
+// copyright year more than two years ago (in 2026: 2023 or before), so that every FFmpeg, also a
+// later one, is pointed out by itself once it gets old, with no list of versions to keep. Without
+// that line, a build dated in its version ("2026-12-03") is judged by that date; others are not.
+const ffmpegOld = ({version = '', year = 0}, now = new Date()) => {
+  if (year) {
+    return now.getFullYear() - year > 2;
+  }
+  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(version);
+  return Boolean(date) && now - Date.UTC(+date[1], date[2] - 1, +date[3]) > 2 * 365.25 * 24 * 3600 * 1000;
+};
+
 // Fix 2026: check the FFmpeg path when the page opens and every time the options are saved:
 // the line next to the buttons says whether the file is there and runs as FFmpeg, or why not.
 // When it does, "How to install FFmpeg" reads "Installed" (it still opens ffmpeg.org, e.g. to update)
 // and "Find FFmpeg" is hidden; otherwise both are there.
-const buttons = installed => {
+// note: an extra line for the tooltip of "Installed" (Fix 2026.12.21.2: an FFmpeg whose age is unknown)
+const buttons = (installed, note) => {
   const howto = document.querySelector('[data-cmd=ffmpeg-howto]');
   howto.value = locale.get(installed ? 'opt_014' : 'opt_ff_howto');
-  howto.title = installed ? locale.get('opt_ff_update') : '';
+  howto.title = installed ? locale.get('opt_ff_update') + (note ? '\n' + note : '') : '';
   document.querySelector('[data-cmd=find-ffmpeg]').hidden = installed;
 };
 let checking = 0;
 async function check(path, force = false) {
   const status = document.getElementById('ffmpeg-status');
   const id = checking += 1;
-  const show = (state, text) => {
+  const show = (state, text, note = '') => {
     if (id !== checking) {
       return;
     }
@@ -138,8 +173,8 @@ async function check(path, force = false) {
     status.textContent = text;
     status.title = text;
     if (state !== 'busy') { // no flicker while checking again (e.g. on Save)
-      buttons(state === 'ok');
-      remember('ffmpeg', {path, state, text});
+      buttons(state === 'ok', note);
+      remember('ffmpeg', {path, state, text, note});
     }
   };
   path = (path || '').trim();
@@ -148,7 +183,7 @@ async function check(path, force = false) {
   }
   const last = (await cached()).ffmpeg;
   if (!force && last && last.path === path && last.state === 'ok') {
-    return show(last.state, last.text);
+    return show(last.state, last.text, last.note);
   }
   show('busy', locale.get('opt_ff_checking'));
   // 1. is the native host there?
@@ -171,7 +206,14 @@ async function check(path, force = false) {
   if (r.ok && r.version) {
     // the version goes in through i18n substitutions: Firefox already replaces "$1" itself
     // (with "null" when no value is given), so it cannot be replaced afterwards
-    return show('ok', chrome.i18n.getMessage('opt_ff_ok', [r.version]) || 'FFmpeg ' + r.version + ' found');
+    if (ffmpegOld(r)) {
+      // still used: the warning, and "How to install FFmpeg" / "Find FFmpeg" shown again
+      return show('warn', (r.year ? chrome.i18n.getMessage('opt_ff_old_year', [r.version, String(r.year)]) :
+        chrome.i18n.getMessage('opt_ff_old', [r.version])) || 'FFmpeg ' + r.version + ' found, but it is old');
+    }
+    // no copyright year and no date in the version: its age cannot be told, said in the tooltip only
+    const unknown = !r.year && !/^\d{4}-\d{2}-\d{2}$/.test(r.version) ? locale.get('opt_ff_age_unknown') : '';
+    return show('ok', chrome.i18n.getMessage('opt_ff_ok', [r.version]) || 'FFmpeg ' + r.version + ' found', unknown);
   }
   if (r.ok) {
     return show('ok', locale.get('opt_ff_ok_plain'));
@@ -322,6 +364,21 @@ document.getElementById('reset-all').addEventListener('click', () => {
     chrome.storage.local.clear(() => location.reload());
   }
 });
+// the setup page (data/helper) writes its own check here when it finds the Helper: shown at once,
+// without asking the Helper again (Fix 2026.12.21.2)
+chrome.storage.onChanged.addListener(changes => {
+  const c = changes.setupCheck && changes.setupCheck.newValue;
+  const n = c && c.native;
+  const status = document.getElementById('native-status');
+  if (n && n.by === 'setup' && status && status.dataset.state !== 'busy') {
+    status.dataset.state = n.state;
+    status.textContent = n.text;
+    status.title = n.text;
+    document.querySelector('[data-cmd=install-native]').value = locale.get(n.installed ? 'opt_014' : 'opt_017');
+    showNode(n);
+  }
+});
+
 // back to this tab (at most every 5 seconds) while a check had not passed: the native host or
 // FFmpeg may have been installed meanwhile (e.g. following the setup page in another tab)
 let lastCheck = Date.now();

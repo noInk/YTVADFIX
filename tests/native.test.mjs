@@ -196,3 +196,30 @@ test('real native host: dir, stat, join, remove, FFmpeg', {skip: !REAL && 'set E
     assert.match(v.stdout, /ffmpeg version/);
   }
 });
+
+// the version shown in Options › 1 ("Video and Audio Extractor Helper X found") is the installed
+// meta.json's; the Node.js it runs with comes in the same answer (shown on the setup page)
+test('real native host: the version shown is meta.json\'s, with the Node.js version', {skip: !REAL && 'set EXTRACTOR_HELPER to host.js of YTVADFIX-native'}, async () => {
+  const meta = JSON.parse(fs.readFileSync(path.join(path.dirname(REAL), 'meta.json'), 'utf8'));
+  const r = await new Promise(resolve => realHost({cmd: 'version'}, resolve));
+  assert.equal(r.version, meta.version);
+  assert.equal(r.node, process.versions.node);
+  const g = context({navigator: {platform: 'Linux x86_64'}});
+  g.chrome = {runtime: {lastError: null, sendNativeMessage: (name, msg, cb) => name === HOST ? realHost(msg, cb) :
+    setTimeout(() => cb(undefined))}};
+  load(g, 'native.js');
+  assert.equal((await g.nativeFS.host(true)).version, meta.version);
+});
+
+test('Node.js with a known flaw: 26 before 26.15.1 only', () => {
+  const g = context({navigator: {platform: 'Linux x86_64'}});
+  g.chrome = {runtime: {lastError: null, sendNativeMessage: (n, m, cb) => setTimeout(() => cb(undefined))}};
+  load(g, 'native.js');
+  const {oldNode} = g.nativeFS;
+  for (const v of ['26.0.0', '26.14.9', '26.15.0']) {
+    assert.equal(oldNode(v), true, v);
+  }
+  for (const v of ['26.15.1', '26.16.0', '27.0.0', '24.12.0', '22.23.5', '', undefined]) {
+    assert.equal(oldNode(v), false, String(v));
+  }
+});
