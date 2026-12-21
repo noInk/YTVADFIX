@@ -7,14 +7,66 @@ document.addEventListener('click', e => {
     e.target.parentNode.parentNode.querySelector('input').value = e.target.dataset.value;
   }
 });
-document.addEventListener('change', e => {
-  if (e.target.dataset.cmd === 'insert') {
-    const patern = document.getElementById('pattern');
-    const {value, selectionStart, selectionEnd} = patern;
-    patern.value = value.substr(0, selectionStart) + e.target.value + value.substr(selectionEnd);
-    patern.focus();
+// the Insert… menu: with the mouse a choice is inserted at once; with the keyboard the arrows only
+// move through the menu (Firefox reports each step as a change) and Enter inserts (Fix 2026.12.21.1)
+let insertByKeys = false;
+document.addEventListener('keydown', e => {
+  if (e.target.dataset.cmd !== 'insert') {
+    return;
+  }
+  if (e.key === 'Enter' && insertByKeys) {
+    e.preventDefault();
+    insertByKeys = false;
+    insertToken(e.target);
+  }
+  else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== 'Escape' && !e.ctrlKey && !e.metaKey) {
+    insertByKeys = true;
   }
 });
+// back to the mouse: its choice is inserted again
+document.addEventListener('mousedown', e => {
+  if (e.target.closest && e.target.closest('[data-cmd=insert]')) {
+    insertByKeys = false;
+  }
+});
+document.addEventListener('focusout', e => {
+  if (e.target.dataset && e.target.dataset.cmd === 'insert') {
+    insertByKeys = false;
+    e.target.value = '';
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.dataset.cmd === 'insert' && !insertByKeys) {
+    insertToken(e.target);
+  }
+});
+function insertToken(menu) {
+  if (menu.value) {
+    const e = {target: menu};
+    const patern = document.getElementById('pattern');
+    // "Clear": back to the title alone (Fix 2026.12.21.1)
+    if (e.target.value === 'clear') {
+      e.target.value = '';
+      patern.value = '[file_name]';
+      patern.focus();
+      patern.setSelectionRange(patern.value.length, patern.value.length);
+      patern.dispatchEvent(new Event('input', {bubbles: true}));
+      return;
+    }
+    // where the cursor is; the extension is not in the field, it always comes last (Fix 2026.12.21.1)
+    const {value, selectionStart, selectionEnd} = patern;
+    // next to another token or a word: " - " between them, as in "[author] - [file_name]"
+    const before = value.substr(0, selectionStart);
+    const after = value.substr(selectionEnd);
+    const token = (before && !/[\s\-_,.(]$/.test(before) ? ' - ' : '') + e.target.value;
+    patern.value = before + token + (/^[[\w]/.test(after) ? ' - ' : '') + after;
+    // back to "Insert…", so that any token, the same one too, can be inserted again (Fix 2026.12.21.1)
+    e.target.value = '';
+    patern.focus();
+    patern.setSelectionRange(selectionStart + token.length, selectionStart + token.length);
+    patern.dispatchEvent(new Event('input', {bubbles: true}));
+  }
+}
 
 function save() {
   // trim spaces and the quotes Windows adds with "Copy as path"
@@ -36,8 +88,14 @@ function save() {
   document.getElementById('diskPartSize').value = diskPartSize;
   const opusmixing = document.getElementById('opusmixing').checked;
   const mergeMkv = document.getElementById('mergeMkv').checked;
-  const pattern = document.getElementById('pattern').value;
-  const savein = document.getElementById('savein').value;
+  // the field holds the name without the extension, which is fixed and always last; an empty
+  // pattern means [file_name] (Fix 2026.12.21.1)
+  const name = document.getElementById('pattern').value.replace(/\.?\[extension\]/g, '').replace(/\s{2,}/g, ' ').trim() || '[file_name]';
+  document.getElementById('pattern').value = name;
+  const pattern = name + '.[extension]';
+  // like the FFmpeg path: no spaces around, no quotes from Windows' "Copy as path" (Fix 2026.12.21.1)
+  const savein = document.getElementById('savein').value.trim().replace(/^"(.*)"$/, '$1').trim();
+  document.getElementById('savein').value = savein;
   const saveAs = document.getElementById('saveAs').checked;
   const faqs = document.getElementById('faqs').checked;
   const notification = document.getElementById('notification').checked;
@@ -78,9 +136,9 @@ function save() {
     const status = document.getElementById('status');
     status.textContent = locale.get('opt_013');
     setTimeout(() => status.textContent = '', 2000);
-    // check the FFmpeg path again (data/options/ffmpeg.js)
+    // check the FFmpeg path and the folder for merged files again (data/options/ffmpeg.js)
     document.dispatchEvent(new CustomEvent('options-saved', {
-      detail: {ffmpeg}
+      detail: {ffmpeg, savein}
     }));
   });
 }
@@ -134,7 +192,8 @@ function restore() {
     document.getElementById('notifySummary').checked = prefs.notifySummary;
     document.getElementById('diskParts').checked = prefs.diskParts;
     document.getElementById('diskPartSize').value = prefs.diskPartSize;
-    document.getElementById('pattern').value = prefs.pattern;
+    // the extension is shown after the field, not in it (Fix 2026.12.21.1)
+    document.getElementById('pattern').value = prefs.pattern.replace(/\.?\[extension\]/g, '').replace(/\s{2,}/g, ' ').trim() || '[file_name]';
     document.getElementById('savein').value = prefs.savein;
     document.getElementById('saveAs').checked = prefs.saveAs;
     document.getElementById('toAudio').value = prefs.commands.toAudio;

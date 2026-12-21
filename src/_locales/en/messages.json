@@ -105,7 +105,7 @@
     "message": "When does the dialog open?"
   },
   "opt_214_hint": {
-    "message": "With Video and Audio Extractor Helper the dialog opens right after the first 10 MB, and the rest is added to the file you chose. Without it, the dialog opens only when the whole file has been downloaded (for long videos this can take a while)."
+    "message": "With Video and Audio Extractor Helper the dialog opens right after the first 10 MB, and the rest is added to the file you chose. Without it, the dialog opens only when the whole file has been downloaded (for long videos this can take a while). Merged and converted files go to the folder you chose, also when \"Save merged and converted files in\" is set. Leave \" - DASH_V\" or \" - PART\" at the end of the name you type: it is removed from the final file; without it, the final file is saved as \"name-1\", because \"name\" is still taken by the downloaded file in that folder."
   },
   "opt_215": {
     "message": "Post processing of audio-only downloads"
@@ -141,7 +141,34 @@
     "message": "File-name pattern"
   },
   "opt_312": {
-    "message": "Save merged files in"
+    "message": "Save merged and converted files in"
+  },
+  "opt_insert": {
+    "message": "Insert…"
+  },
+  "opt_insert_clear": {
+    "message": "Clear: back to [file_name]"
+  },
+  "opt_31_how": {
+    "message": "How are the names and the folder chosen?"
+  },
+  "opt_31_hint": {
+    "message": "The pattern builds the name of every saved file; the extension (.mp4, .webm, .m4a, .mp3…) is fixed and always added at the end, and Insert… puts a detail where the cursor is. [format] is the codecs of the file (e.g. VP9-Opus), [part] the times of \"Only a part\" (without it, they are added at the end). A detail that YouTube does not give (e.g. [published_date]) or that the file does not have (the bitrate of a video without sound) is left out, with the space or \"-\" before it. \"/\" does not make a subfolder. Empty pattern: [file_name]. \"Save merged and converted files in\" takes a full path of an existing folder (e.g. C:\\Videos or /home/me/Videos); merged videos, MP3/AAC conversions and cut parts go there. Empty: in Firefox's download folder (Settings › General › Downloads), not the last folder used. With \"Always ask for download location\" on, they go to the folder chosen in the dialog, which opens in the last folder you chose there."
+  },
+  "opt_savein_ok": {
+    "message": "Folder found"
+  },
+  "opt_savein_relative": {
+    "message": "Use a full path (e.g. C:\\Videos or /home/me/Videos)"
+  },
+  "opt_savein_missing": {
+    "message": "This folder does not exist: merged files cannot be saved there"
+  },
+  "opt_savein_file": {
+    "message": "This is a file, not a folder"
+  },
+  "opt_savein_unchecked": {
+    "message": "Not checked: Video and Audio Extractor Helper is not installed"
   },
   "opt_411": {
     "message": "Audio Extraction"
@@ -340,6 +367,12 @@
   "opt_518": {
     "message": "Download only part of a video (\"Only part:\" in the download panel, with a start and an end; video-only and audio formats)"
   },
+  "opt_518_how": {
+    "message": "How long do the times stay?"
+  },
+  "opt_518_hint": {
+    "message": "The start and the end you set stay while the download panel is open, also if you move it with the arrow. They are lost when the panel is closed, when YouTube goes to another video, and when the extension is updated: an update closes the open panels (a download already running goes on, and the update waits for it). Set them again after reopening the panel."
+  },
   "opt_5145": {
     "message": "Original orange popup and download panel (in every theme, instead of the light or dark greys)"
   },
@@ -449,7 +482,7 @@
     "message": "Report a problem on GitHub"
   },
   "opt_diag_hint": {
-    "message": "Copies a short report for a bug report: version, Firefox and system, Video and Audio Extractor Helper and FFmpeg status, settings, and the last downloads, retries and errors since Firefox started. No video titles or IDs, and your user folder is hidden in paths; read it before posting. Nothing is sent anywhere."
+    "message": "Copies a short report for a bug report: version, Firefox and system, Video and Audio Extractor Helper and FFmpeg status, settings (with the file-name pattern), and the last downloads, retries and errors since Firefox started. No video titles or IDs, and your user folder is hidden in paths; read it before posting. Nothing is sent anywhere."
   },
   "opt_diag_show": {
     "message": "What was copied"

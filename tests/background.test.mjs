@@ -37,6 +37,7 @@ function background({prefs = {}, files = [], live, fullInfo, slow = 0} = {}) {
   g.chrome = {
     i18n: {getMessage: i18n},
     runtime: {lastError: null, onMessage: {addListener: f => listener = f}, onInstalled: {addListener: f => g.onInstalled = f},
+      onUpdateAvailable: {addListener: f => g.onUpdateAvailable = f}, reload: () => log.push('reload'),
       getManifest: () => ({version: 'test', homepage_url: 'https://example.invalid/'}),
       sendMessage: (m, cb) => cb && cb(), openOptionsPage: noop},
     webRequest: {onBeforeSendHeaders: ev()},
@@ -452,4 +453,34 @@ test('private window: tagged in the diagnostics, refused link gets a hint', asyn
   assert.doesNotMatch(r2.error, /private/);
   const d2 = await n.send({method: 'diagnostics'});
   assert.doesNotMatch(d2.ended[0], /private/);
+});
+
+// Fix 2026.12.21.1: "Always ask" and "Save merged and converted files in"
+test('merge after "Save as": the chosen folder and name win over "Save merged and converted files in"', async () => {
+  const asked = [{id: 1, filename: '/chosen/My concert, full - DASH_V.mp4', mime: 'video/mp4', asked: true},
+    {id: 2, filename: '/dl/Clip - DASH_A.mp4', mime: 'audio/mp4'}];
+  const b = background({prefs: {...FFMPEG, savein: '/merged', saveAs: true}, files: asked});
+  const r = await download(b, {format: V(), dash: 'v'});
+  assert.ok(r.done, JSON.stringify(r));
+  assert.equal(b.g.ffmpegCalls[0].dict['%output'], '/chosen/My concert, full.mp4');
+  // no dialog: "Save merged and converted files in", with the pattern's name
+  const n = background({prefs: {...FFMPEG, savein: '/merged'}, files: parts('mp4', 'mp4')});
+  await download(n, {format: V(), dash: 'v'});
+  assert.equal(n.g.ffmpegCalls[0].dict['%output'], '/merged/Clip.mp4');
+});
+
+// Fix 2026.12.21.1: an update does not stop running downloads
+test('update available: installed at once when idle, after the last download otherwise', async () => {
+  const idle = background({prefs: FFMPEG, files: parts('mp4', 'mp4')});
+  idle.g.onUpdateAvailable();
+  assert.ok(idle.log.includes('reload'), 'nothing running: installed now');
+
+  const b = background({prefs: FFMPEG, files: parts('mp4', 'mp4'), slow: 3});
+  const run = download(b, {format: V(), dash: 'v'});
+  await new Promise(r => setTimeout(r, 30));
+  b.g.onUpdateAvailable();
+  assert.ok(!b.log.includes('reload'), 'a download is running: the update waits');
+  await run;
+  await new Promise(r => setTimeout(r, 3200));
+  assert.ok(b.log.includes('reload'), 'installed after the download');
 });

@@ -8,18 +8,19 @@ version and the channel) and the last paragraph, "Changes in this version", with
 from `CHANGES.md`. The Release workflow does not remove this file.
 
 ```
-Listed version of "Video and Audio Extractor for YouTube", same code as 2026.12.15.1 distributed on GitHub (https://github.com/noInk/YTVADFIX); this file has no update_url. Based on version 1.2.1 of "YouTube Video and Audio Downloader" by Feller (MPL 1.1), with its own ID and name; not affiliated with Feller or InBasic. No build step, no minified or bundled code: the XPI is src/ plus CHANGES.md, where every change is listed. addons-linter and Node.js tests run on every push.
+Listed version of "Video and Audio Extractor for YouTube", same code as 2026.12.21.1 distributed on GitHub (https://github.com/noInk/YTVADFIX); this file has no update_url. Based on version 1.2.1 of "YouTube Video and Audio Downloader" by Feller (MPL 1.1), with its own ID and name; not affiliated with Feller or InBasic. No build step, no minified or bundled code: the XPI is src/ plus CHANGES.md, where every change is listed. addons-linter and Node.js tests run on every push.
 
 Permissions, network access and how to test: see the Whiteboard. In short: youtube.com/googlevideo.com to read and download the chosen video; webRequestBlocking only on youtubei/v1/player requests made by the extension itself (tagged X-Iaextractor-Ua); optional nativeMessaging only to run the user's FFmpeg and a few file operations; no data collected or sent elsewhere.
 
 The content script reads the page player's getVideoData() (via wrappedJSObject) to tell whether a live stream is on air, and getCurrentTime() only when the user clicks a clock in the download panel.
 
-Changes in this version (CHANGES.md, 2026.12.15.1):
-- The extension now has its own native messaging host, "Video and Audio Extractor Helper" ("io.github.noink.video_audio_extractor_helper", https://github.com/noInk/YTVADFIX-native, MPL 2.0, derived from andy-portmen/native-client 2.0.0). Its manifest allows only this add-on, and it has only fixed commands: version, spec, stat, dir, join, remove (media files only), ffmpeg (runs only an executable named ffmpeg*, without a shell), which-ffmpeg. No scripts, no exec of other programs. It also checks the add-on ID Firefox passes as argument, and runs FFmpeg only with arguments that read existing local audio/video files and write one new one (fixed option list, a few sound/picture filters only, no URLs or overwriting).
-- native.js asks that host first; the general-purpose client "com.add0n.node" used so far is still supported as a fallback until the user installs the new host (sandboxed scripts or legacy commands, paths only as arguments, as before).
-- The setup page (data/helper) downloads the host's release zip from github.com/noInk/YTVADFIX-native, found through api.github.com, only when the user clicks it.
-- "Large files": parts are joined only into a file with a media extension, only after chrome.downloads.search confirms every part is complete, exists, has the same path and the expected size; a non-media name chosen in "Save as" cancels the download through Firefox.
-- Options, FFmpeg commands: simple MP3 quality / AAC bitrate / loudnorm choices that write the same saved command strings; the raw commands moved under "Advanced".
+Changes in this version (CHANGES.md, 2026.12.21.1), Options › 3 · Saving Options and updates; no new permissions or network access:
+- New data/pattern.js (loaded by the background, the download panel and the popup): fills the file-name pattern; the panel and the popup now send the pattern and the video's details, the background builds the names.
+- ffmpeg.js resolve(): free output name compared on the whole name; no longer strips a "-digits" ending from titles.
+- Options: the "Save merged and converted files in" path is trimmed and, on Save only, checked once with the native host's existing "stat" command (that one path, no folder listing).
+- common.js: after a "Save as" download, merged/converted files are written next to the chosen file (download.js marks it), with its name.
+- button.js: on re-injection after an update, removes the previous version's panel iframe and page button (dead) and adds the button again. common.js: runtime.onUpdateAvailable postpones the update while downloads run, then runtime.reload().
+- diagnostics.js: the clipboard report ("Copy diagnostics", sent nowhere) also shows the saved file-name pattern.
 ```
 
 For a version distributed from GitHub (On your own), replace the first sentence with

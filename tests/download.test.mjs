@@ -319,3 +319,13 @@ test('a renewal that gives back the same link stops with a clear error', async (
   const {run} = await trouble(({start}) => start >= 10 * MB ? http(403) : null, {refresh});
   await assert.rejects(run, /refused the download link \(HTTP 403\) and a new one did not help \(YouTube gave the same link again\)/);
 });
+
+test('"Save as": the video is marked as saved where the user chose, its audio is not', async () => {
+  const dir = tmpdir('asked');
+  const {g, download} = downloadContext(dir);
+  g.fetch = googlevideo().fetch;
+  const ds = await download.get(merge(), prefs({saveAs: true}));
+  assert.deepEqual(Array.from(ds, d => d.asked), [true, false]);
+  const plain = await download.get(merge(), prefs());
+  assert.deepEqual(Array.from(plain, d => d.asked), [false, false]);
+});

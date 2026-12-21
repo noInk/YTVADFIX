@@ -1,5 +1,12 @@
 'use strict';
 
+/* Fix 2026.12.21.1: after an update (or a reload of the extension), Firefox runs this script again
+   in the YouTube tabs already open, while what the previous version had added to the page stays:
+   its download panel and its page button no longer work (their scripts are gone), so a click on a
+   format stayed on "Starting…" until the panel was closed. They are removed here; the button is
+   added again below, and the panel opens again from it. */
+document.querySelectorAll('.iaextractor-webx-iframe, .iaextractor-new-button').forEach(e => e.remove());
+
 /* close panel on reload */
 {
   // Fix 2026: remove the panel right here, without depending on a round trip through the background
@@ -166,6 +173,10 @@ function prepare(button, ...cnames) {
   window.addEventListener('yt-navigate-finish', observe);
   window.addEventListener('yt-page-data-updated', observe);
   document.addEventListener('DOMContentLoaded', observe);
+  // run again in a page already loaded (after an update): put the button back now
+  if (document.readyState !== 'loading') {
+    observe();
+  }
 }
 // mobile
 {
@@ -180,4 +191,7 @@ function prepare(button, ...cnames) {
     }
   };
   window.addEventListener('state-navigateend', () => setTimeout(observe, 500));
+  if (document.readyState !== 'loading') {
+    setTimeout(observe, 500);
+  }
 }

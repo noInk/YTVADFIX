@@ -803,7 +803,8 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
     if (!Array.isArray(urls)) {
       const id = await download.save({url: urls, filename, saveAs: ask});
       created.push(id);
-      return download.wait(id, ctl.signal);
+      // where the user chose (Fix 2026.12.21.1), as for the other files below
+      return Object.assign(await download.wait(id, ctl.signal), {asked: Boolean(ask)});
     }
     // "Large files": files bigger than one part are saved in parts and joined (needs the native host, or the old native client 1.x).
     // "Always ask": the first 10 MB are saved first, so the dialog opens right away; the rest follows
@@ -818,18 +819,11 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
     if (clip) {
       saved.clipStart = clipStart; // where this part starts in the video, for FFmpeg's cut
     }
+    // saved where the user chose in the "Save as" dialog: merged and converted files go there too
+    saved.asked = Boolean(ask);
     return saved;
   };
 
-  const jobs = [];
-  // also used by data/options/ffmpeg.js to get FFmpeg's executable
-  jobs.push(file(request.format, request.filename
-    .replace('[video_resolution]', request.format.qualityLabel)
-    .replace('[audio_bitrate]', request.format.audioBitrate) +
-    (request.dash === 'v' ? ' - DASH_V' : '') +
-    // a part of a single file is cut by FFmpeg into "Title - 1m00s-2m30s.mp4" (Fix 2026)
-    (request.range && request.dash !== 'v' ? ' - PART' : '') +
-    (request.format.container ? '.' + request.format.container : ''), saveAs));
   // no separate audio for this video: save the video alone, the caller warns (Fix 2026)
   let noAudio = false;
   // a part of the video needs an audio with an index too: the usual one (Opus for WebM, AAC for MP4)
@@ -840,10 +834,32 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
   if (doMerge && request.dash === 'v' && !aInfo) {
     noAudio = true;
   }
+  // the same name for the video and its audio: the resolution of the video, the bitrate of the
+  // audio, and no "undefined" when one of them is missing (Fix 2026.12.21.1)
+  const vInfo = request.dash === 'a' ? null : request.format;
+  const sound = request.dash === 'v' ? aInfo : request.format;
+  const formatValues = {
+    video_resolution: vInfo && vInfo.qualityLabel,
+    audio_bitrate: sound && sound.audioBitrate,
+    format: self.filePattern.codecs(request.format, request.dash === 'v' ? aInfo : null),
+    download_date: self.filePattern.today(),
+    part: request.clipLabel || ''
+  };
+  // the times of a part go where [part] is, or at the end of the name as before
+  const partAtEnd = request.details && request.clipLabel && !/\[part\]/.test(request.pattern || '') ?
+    ' - ' + request.clipLabel : '';
+  const name = ((request.details ? self.filePattern.fill(request.pattern, {...request.details, ...formatValues}) :
+    self.filePattern.fill(request.filename, formatValues)).trim() || request.videoId || 'video') + partAtEnd;
+
+  const jobs = [];
+  // also used by data/options/ffmpeg.js to get FFmpeg's executable
+  jobs.push(file(request.format, name +
+    (request.dash === 'v' ? ' - DASH_V' : '') +
+    // a part of a single file is cut by FFmpeg into "Title - 1m00s-2m30s.mp4" (Fix 2026)
+    (request.range && request.dash !== 'v' ? ' - PART' : '') +
+    (request.format.container ? '.' + request.format.container : ''), saveAs));
   if (aInfo) {
-    jobs.push(file(aInfo, request.filename
-      .replace('[video_resolution]', aInfo.qualityLabel)
-      .replace('[audio_bitrate]', aInfo.audioBitrate) + ' - DASH_A.' + aInfo.container, false));
+    jobs.push(file(aInfo, name + ' - DASH_A.' + aInfo.container, false));
   }
 
   return Promise.all(jobs).then(ds => {

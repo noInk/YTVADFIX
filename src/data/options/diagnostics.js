@@ -43,7 +43,9 @@
       'System: ' + platform.os + ' ' + platform.arch,
       'Video and Audio Extractor Helper: ' + status('native-status'),
       'FFmpeg: ' + status('ffmpeg-status') + ' | path ' + (prefs.ffmpeg ? hidePaths(prefs.ffmpeg) : '(not set)'),
-      'Save merged files in: ' + (prefs.savein ? hidePaths(prefs.savein) : '(download folder)'),
+      // the pattern as saved (tokens and the text typed around them), not a name built from it (Fix 2026.12.21.1)
+      'File-name pattern: ' + (prefs.pattern ? JSON.stringify(prefs.pattern) : '"[file_name].[extension]" (default)'),
+      'Save merged and converted files in: ' + (prefs.savein ? hidePaths(prefs.savein) : '(download folder)'),
       'Settings: ' + settings,
       'Changed FFmpeg commands: ' + (commands.length ? '\n' + commands.join('\n') : 'none'),
       'Last downloads (newest first):',

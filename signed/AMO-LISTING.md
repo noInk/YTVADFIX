@@ -50,6 +50,23 @@ Order: the GitHub release (YYYY.M.D.N) is always published first, the AMO versio
 after it, so the notes below can link to the GitHub tag. The GitHub notes therefore never say that
 the version is already on AMO, only that it follows there after review.
 
+### 2026.12.21 (same code as 2026.12.21.1 on GitHub)
+
+```
+Same code as 2026.12.21.1 on [GitHub](https://github.com/noInk/YTVADFIX/releases/tag/v2026.12.21.1).
+
+- **Updates no longer break an open YouTube page** (the download panel stayed on "Starting…"), and an update waits for running downloads. Times set in Only part must be set again after an update.
+
+Fixes in Options › 3 · Saving Options:
+
+- **Titles keep their ending**: "Concert-2024" no longer becomes "Concert" in merged and converted files.
+- **No more "undefined" in file names**: with [video_resolution] and [audio_bitrate], a merged video gets both; a missing detail is left out.
+- **The pattern works as expected**: every token is replaced, an empty pattern means [file_name], the Insert… menu can insert any token; new tokens [format] (codecs), [duration], [part] and [download_date]; [published_date] is the day only, without "NA".
+- **"Save merged and converted files in"** is checked when you save: a wrong or missing folder is pointed out right away. With "Always ask for download location", merged and converted files go to the folder and name you choose.
+
+Every change is listed in [CHANGES.md](https://github.com/noInk/YTVADFIX/blob/main/CHANGES.md).
+```
+
 ### 2026.12.15 (same code as 2026.12.15.1 on GitHub)
 
 ```

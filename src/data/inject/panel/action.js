@@ -103,15 +103,14 @@ document.addEventListener('click', e => {
       }, prefs => {
         const o = document.getElementById('items').o;
         const {format} = item;
-        const filename = prefs.pattern
-          .replace('[file_name]', o.videoDetails.title)
-          .replace('.[extension]', '.' + format.container)
-          .replace('[extension]', format.container)
-          .replace('[author]', o.videoDetails.author.name)
-          .replace('[video_id]', o.videoDetails.videoId)
-          .replace('[video_resolution]', format.qualityLabel)
-          .replace('[audio_bitrate]', format.audioBitrate)
-          .replace('[published_date]', o.videoDetails.publishDate);
+        const filename = (filePattern.fill(prefs.pattern, {
+          ...filePattern.details(o.videoDetails),
+          download_date: filePattern.today(),
+          part: '',
+          video_resolution: format.qualityLabel,
+          audio_bitrate: format.audioBitrate,
+          format: filePattern.codecs(format)
+        }).trim() || o.videoDetails.videoId) + '.' + format.container;
         const job = {
           threads: 3,
           filename
@@ -154,17 +153,18 @@ document.addEventListener('click', e => {
         pattern: '[file_name].[extension]'
       }, prefs => {
         const {format, dash} = a;
-        const filename = prefs.pattern
-          .replace('[file_name]', o.videoDetails.title)
-          .replace('.[extension]', '')
-          .replace('[extension]', '')
-          .replace('[author]', o.videoDetails.author.name)
-          .replace('[video_id]', o.videoDetails.videoId)
-          .replace('[published_date]', o.videoDetails.publishDate);
+        // the name is built by the background from the pattern, with the resolution and the bitrate
+        // of the files it saves (Fix 2026.12.21.1); `filename` is only shown in the lists
+        const details = filePattern.details(o.videoDetails);
+        const filename = filePattern.fill(prefs.pattern, {...details, download_date: filePattern.today(), part: '',
+          video_resolution: format.qualityLabel,
+          audio_bitrate: format.audioBitrate, format: filePattern.codecs(format)}).trim() || o.videoDetails.videoId;
         chrome.runtime.sendMessage({
           method: 'download',
           videoId: o.videoDetails.videoId,
           filename,
+          pattern: prefs.pattern,
+          details,
           format,
           dash,
           range,

@@ -258,7 +258,44 @@ async function find() {
   }
 }
 // Save: FFmpeg is checked again only if its path changed (check() compares it with the last one)
-document.addEventListener('options-saved', e => check(e.detail.ffmpeg));
+document.addEventListener('options-saved', e => {
+  check(e.detail.ffmpeg);
+  checkSaveIn(e.detail.savein);
+});
+
+// "Save merged and converted files in": looked at once, when the options are saved, and only that
+// path (no listing of the folder): a missing folder used to show up only when merging, after the
+// whole download (Fix 2026.12.21.1)
+let saveInCheck = 0;
+async function checkSaveIn(path) {
+  const status = document.getElementById('savein-status');
+  const mine = saveInCheck += 1;
+  const show = (state, text) => {
+    // a later Save has started its own check
+    if (mine !== saveInCheck) {
+      return;
+    }
+    status.dataset.state = state || '';
+    status.textContent = text || '';
+    status.title = text || '';
+  };
+  if (!path) {
+    return show();
+  }
+  if (!/^([A-Za-z]:[\\/]|\\\\|\/)/.test(path)) {
+    return show('error', locale.get('opt_savein_relative'));
+  }
+  const host = window.nativeFS ? await window.nativeFS.host() : null;
+  if (!host) {
+    return show('warn', locale.get('opt_savein_unchecked'));
+  }
+  const s = await window.nativeFS.stat(path);
+  if (window.nativeFS.failed(s)) {
+    return show('warn', locale.get('opt_savein_unchecked'));
+  }
+  show(...(s.exists && s.dir ? ['ok', locale.get('opt_savein_ok')] : s.exists ? ['error', locale.get('opt_savein_file')] :
+    ['error', locale.get('opt_savein_missing')]));
+}
 const checkAll = (force = false) => {
   checkNative(force);
   chrome.storage.local.get({

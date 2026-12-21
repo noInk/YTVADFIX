@@ -157,6 +157,20 @@ function notify(request) {
 // running downloads, keyed by "videoId:itag" (Fix 2026). Lives in the background so that the
 // popup (which closes) and the in-page panel both see the same state and cannot start duplicates.
 const jobs = new Map();
+// Fix 2026.12.21.1: an update that arrives while downloads are running waits for them (installing it
+// restarts the extension and stops every download); it is installed once none is left
+let updateWaiting = false;
+const installUpdate = () => {
+  if (updateWaiting && jobs.size === 0) {
+    chrome.runtime.reload();
+  }
+};
+if (chrome.runtime.onUpdateAvailable) {
+  chrome.runtime.onUpdateAvailable.addListener(() => {
+    updateWaiting = true;
+    installUpdate();
+  });
+}
 // finished jobs are kept for a minute so a page that missed the "job-end" message still learns the result
 const ended = new Map();
 let jobSeq = 0;
@@ -334,7 +348,8 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         return;
       }
       request.range = {start, end};
-      request.filename += ' - ' + clipLabel(start) + '-' + clipLabel(end);
+      request.clipLabel = clipLabel(start) + '-' + clipLabel(end);
+      request.filename += ' - ' + request.clipLabel;
     }
     const key = (request.videoId || '') + ':' + request.format.itag;
     if (jobs.has(key)) {
@@ -389,6 +404,10 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         finished = true;
         jobs.delete(key);
         jobControllers.delete(key);
+        // a waiting update, once the last download is over (after its notification)
+        if (updateWaiting) {
+          setTimeout(installUpdate, 3000);
+        }
         const cancelled = Boolean(error && error.cancelled);
         if (cancelled) {
           error = null;
@@ -492,17 +511,12 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
           badge.update();
         }
         const vd = ds.length === 1 ? ds[0] : (ds.filter(o => o.mime.startsWith('video')).shift() || ds[0]);
-        const root = prefs.savein || ffmpeg.parent(vd.filename);
+        // Fix 2026.12.21.1: a file saved through the "Save as" dialog: merged and converted files go
+        // to the folder chosen there ("Save merged and converted files in" is for the other
+        // downloads), and keep the name typed there (the audio's name, when shorter, used to win)
+        const root = vd.asked ? ffmpeg.parent(vd.filename) : prefs.savein || ffmpeg.parent(vd.filename);
         let [leafname, extension] = ffmpeg.extract(vd.filename);
-        let ad;
-        // if audio leafname is smaller than video one, use it as the leafname
-        if (ds.length > 1) {
-          ad = ds.filter(d => d !== vd).shift();
-          const [name] = ffmpeg.extract(ad.filename);
-          if (name.length < leafname.length) {
-            leafname = name;
-          }
-        }
+        const ad = ds.length > 1 ? ds.filter(d => d !== vd).shift() : undefined;
         leafname = leafname.replace(' - DASH_V', '').replace(' - DASH_A', '').replace(' - PART', '');
         const range = request.range;
         const audioOnly = request.dash === 'a' || (request.format.mimeType || '').startsWith('audio/');

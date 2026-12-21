@@ -78,13 +78,12 @@ function quickDownload() {
         else if (quality === 'small') {
           formats = formats.reverse();
         }
-        const filename = prefs.pattern
-          .replace('[file_name]', info.videoDetails.title)
-          .replace('.[extension]', '')
-          .replace('[extension]', '')
-          .replace('[author]', info.videoDetails.author.name)
-          .replace('[video_id]', info.videoDetails.videoId)
-          .replace('[published_date]', info.videoDetails.publishDate);
+        // the name is built by the background from the pattern, with the resolution and the bitrate
+        // of the files it saves (Fix 2026.12.21.1); `filename` is only shown in the lists
+        const details = filePattern.details(info.videoDetails);
+        const filename = filePattern.fill(prefs.pattern, {...details, download_date: filePattern.today(), part: '',
+          video_resolution: formats[0].qualityLabel,
+          audio_bitrate: formats[0].audioBitrate, format: filePattern.codecs(formats[0])}).trim() || info.videoDetails.videoId;
 
         const dash = audio ? 'a' : (formats[0].audioBitrate ? '' : 'v');
         qbusy.own = {id: 0, itag: formats[0].itag, dash};
@@ -94,6 +93,8 @@ function quickDownload() {
           method: 'download',
           videoId: info.videoDetails.videoId,
           filename,
+          pattern: prefs.pattern,
+          details,
           format: formats[0],
           dash,
           quick: true,

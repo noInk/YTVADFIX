@@ -45,24 +45,25 @@ ffmpeg.extract = path => {
   }
 };
 
+// a free name for FFmpeg's output in `path`: "name.ext", else "name-1.ext", "name-2.ext"…
+// Fix 2026.12.21.1: the whole name is compared (it used to be only its end, so "My Concert.mp4"
+// made "Concert" become "Concert-1"), case aside (Windows and macOS), and a title that ends with
+// "-" and digits keeps them ("Concert-2024" used to become "Concert").
 ffmpeg.resolve = async (path, name, extension) => {
-  function check(files, name, extension, index = 0) {
-    const leafname = name.replace(/-\d+$/, '') + (index ? '-' + index : '') + '.' + extension;
-    for (const n of files) {
-      if (n.endsWith(leafname)) {
-        return check(files, name, extension, index + 1);
-      }
-    }
-    return leafname;
-  }
-
   // only the names that could clash with this one (Fix 2026: the new host filters them itself)
-  const obj = await window.nativeFS.dir(path, name.replace(/-\d+$/, ''));
+  const obj = await window.nativeFS.dir(path, name);
   if (window.nativeFS.failed(obj)) {
     console.error(obj);
     throw new Error(ffmpeg.nativeError(obj, 'error_10'));
   }
-  return path + ffmpeg.sep + check(obj.files || [], name, extension);
+  const taken = new Set((obj.files || []).map(n => n.split(/[\\/]/).pop().toLowerCase()));
+  let leafname = name + '.' + extension;
+  for (let i = 1; taken.has(leafname.toLowerCase()); i += 1) {
+    leafname = name + '-' + i + '.' + extension;
+  }
+  // "C:\Videos\" or "/home/me/Videos/": no doubled separator (a drive or "/" alone keeps its own)
+  const folder = /^([A-Za-z]:)?[\\/]$/.test(path) ? path.slice(0, -1) : path.replace(/[\\/]+$/, '');
+  return folder + ffmpeg.sep + leafname;
 };
 
 ffmpeg.remove = async files => {

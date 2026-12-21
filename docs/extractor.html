@@ -436,7 +436,7 @@
         <tr><td>Convert to AAC</td><td><code>.m4a</code>, copied without loss (or re-encoded if "re-encode AAC audio too" is on)</td><td><code>.m4a</code>, re-encoded (256 kbps by default)</td></tr>
       </table>
       <p>Videos, with or without audio, are never post-processed. The converted file goes into the same folder as the download,
-        or into "Save merged files in" if you set it; with "Remove the downloaded files after merging or conversion" on, the original audio is then deleted.
+        or into "Save merged and converted files in" if you set it; with "Remove the downloaded files after merging or conversion" on, the original audio is then deleted.
         In the options (4 · FFmpeg Commands) you choose the MP3 quality (VBR V0 by default, V2, or CBR 320, 192 or 128 kbps),
         the AAC bitrate (256 kbps by default, 192, 160 or 128) and whether to even out the volume (loudnorm, off by default);
         the commands themselves can be edited under "Advanced". With Video and Audio Extractor Helper a command may only read the downloaded audio and video files
@@ -509,6 +509,8 @@
             A clock turns red if the time cannot be read, e.g. during an ad: then write the time.</li>
           <li>If the panel covers the part of the progress bar you need, the arrow next to its "X" moves it to the left half of the player, and back.
             It lasts until the panel is closed, and what you typed stays.</li>
+          <li>The times you set are lost when the panel is closed, when YouTube goes to another video and when the extension is updated:
+            an update closes the open panels (a download already running goes on, and the update waits for it to end). Set them again after reopening the panel.</li>
           <li>Click a video-only or audio format. The 360p format with audio included is greyed out while a part is set; times that are not valid (e.g. the end before the start) are shown in red,
             and then the whole video is downloaded. The file name ends with the times, e.g. "… - 2h08m21s-2h10m00s".</li>
         </ol>
@@ -535,11 +537,47 @@
           and only if they are still as Firefox saved them. With "Always ask for download location", keep the extension in the name you choose:
           without it the download stops after its first 10 MB and says so, and nothing is left on disk.</p>
       </details>
+      <details id="names">
+        <summary>How do I choose the names of the saved files?</summary>
+        <p>In <i>Options › 3 · Saving Options</i>, "File-name pattern" builds the name; pick the details from the <i>Insert…</i> menu, or type them.
+          The extension (<code>.mp4</code>, <code>.webm</code>, <code>.mkv</code>, <code>.m4a</code>, <code>.mp3</code>…) depends on the format and on what FFmpeg makes of it (you do not choose it),
+          and is always added at the end.</p>
+        <table>
+          <tr><th>Detail</th><th>What it writes</th><th>Example</th></tr>
+          <tr><td><code>[file_name]</code></td><td>the title of the video</td><td>Live at Wembley</td></tr>
+          <tr><td><code>[author]</code></td><td>the channel</td><td>Queen</td></tr>
+          <tr><td><code>[published_date]</code></td><td>the day the video was published</td><td>2024-05-01</td></tr>
+          <tr><td><code>[duration]</code></td><td>the length of the video</td><td>2h08m21s</td></tr>
+          <tr><td><code>[video_id]</code></td><td>the ID of the video on YouTube</td><td>dQw4w9WgXcQ</td></tr>
+          <tr><td><code>[video_resolution]</code></td><td>the resolution, with the frame rate and HDR when there are</td><td>1080p, 2160p60 HDR</td></tr>
+          <tr><td><code>[audio_bitrate]</code></td><td>the bitrate of the audio, in kbps</td><td>128</td></tr>
+          <tr><td><code>[format]</code></td><td>the codecs of the file (of the video and of its audio, once merged)</td><td>VP9-Opus, H.264-AAC, AAC</td></tr>
+          <tr><td><code>[part]</code></td><td>the start and the end chosen with <i>Only a part</i></td><td>1m00s-2m30s</td></tr>
+          <tr><td><code>[download_date]</code></td><td>the day of the download</td><td>2026-12-21</td></tr>
+        </table>
+        <ul>
+          <li>For example, <code>[author] - [file_name] - [video_resolution]</code> gives <i>Queen - Live at Wembley - 1080p.mp4</i>.</li>
+          <li>A detail that YouTube does not give (often <code>[published_date]</code>), or that the file does not have (the resolution of an audio file, the bitrate of a video
+            saved without sound, <code>[part]</code> for a whole video), is left out, with the space or "-" before it.</li>
+          <li>Without <code>[part]</code> in the pattern, the times of a part are added at the end of the name: <i>Live at Wembley - 1m00s-2m30s.mp4</i>.</li>
+          <li><code>[format]</code> gives the codecs of what is downloaded: an audio then converted to MP3 still says <i>AAC</i> or <i>Opus</i>.</li>
+          <li>Characters that some systems do not allow in names, and a few more (<code>/ \ : * ? " &lt; &gt; | ( ) [ ] { } + = &amp; ! # $ % @ ^ ; ' , ~ `</code>), become <code>_</code>:
+            "/" does not make a subfolder.</li>
+          <li><i>Clear</i>, at the end of the <i>Insert…</i> menu, brings the pattern back to <code>[file_name]</code>; an empty pattern means the same.</li>
+          <li>"Save merged and converted files in" chooses the folder of merged videos, conversions and parts (a full path, e.g. <code>C:\Videos</code>).
+            Empty, they go to Firefox's download folder (<i>Settings › General › Downloads</i>), not to the last folder used: Firefox lets extensions save only there.
+            With "Always ask for download location" on, they go to the folder you choose in the dialog, with the name you type there; the dialog opens in the last folder you chose in it.</li>
+        </ul>
+      </details>
       <details>
         <summary>When does the "Save as" dialog appear?</summary>
         <p>With "Always ask for download location" on, it opens once per download, for the video (or the audio of an audio-only download); the merged or converted file goes to the folder you choose.
           With Video and Audio Extractor Helper it opens right after the first 10 MB, and the rest is appended to the file you chose.
           Without it, it opens only when the whole file has been downloaded, which for long videos can take a while. Closing the dialog cancels the download.</p>
+        <p>The dialog opens in the last folder you chose in it (the first time, in Firefox's download folder).
+          Merged and converted files go to the folder you chose in the dialog, also when "Save merged and converted files in" is set (that folder is for the downloads that do not ask).
+          The dialog suggests a name ending in <i> - DASH_V</i> (or <i> - PART</i> for a part): leave it, it is removed from the final file.
+          Without it, the final file is saved as <i>name-1</i>, because <i>name</i> is still taken by the downloaded file in that folder.</p>
       </details>
       <details>
         <summary>A download is stuck on "Starting…" for a few seconds.</summary>

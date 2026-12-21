@@ -57,6 +57,7 @@ export function context(extra = {}) {
     ...extra
   };
   g.window = g;
+  g.self = g;
   vm.createContext(g);
   return g;
 }
@@ -178,6 +179,7 @@ export function downloadContext(dir, {native = true, closeDialog = false, onDown
   });
   g.chrome = {runtime, downloads: dl.api};
   load(g, 'native.js');
+  load(g, 'data/pattern.js');
   load(g, 'download.js');
   return {g, download: g.download, dl};
 }

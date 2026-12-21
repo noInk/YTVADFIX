@@ -10,6 +10,72 @@ affiliated with or endorsed by Feller or InBasic.
 It uses its own add-on ID `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with
 the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio Downloader (Fix 2026)".
 
+## 2026.12.21.1 — December 2026
+
+Updates:
+
+- Fixed: after the extension was updated with a YouTube video open, the download panel left on the
+  page no longer worked (a click on a format stayed on "Starting…" until the panel was closed), nor
+  did the download button under the video. Firefox runs the new version in the tabs already open
+  but leaves what the old one added to the page: the old panel and button are now removed, the
+  button is put back at once, and the panel opens again from it.
+- An update that arrives while downloads are running now waits for them to end (installing it
+  restarts the extension, which stopped them); it is installed as soon as none is left. Meanwhile
+  about:addons shows Firefox's own "This extension will be updated when Firefox restarts" with
+  "Update Now".
+- The times set in "Only part" are lost when an update closes the panel: said in a new note under
+  the option ("How long do the times stay?") and in the FAQ.
+
+Options, 3 · Saving Options:
+
+- Fixed: a title ending in "-" and digits lost them in merged and converted files ("Concert-2024"
+  became "Concert.mp4"), and a file was named "-1" when another file merely ended with the same
+  name ("My Concert.mp4" made "Concert" become "Concert-1.mp4"). Now only the whole name counts,
+  case aside, and the "-1", "-2"… are added only to avoid a real clash.
+- Fixed: with [video_resolution] and [audio_bitrate] in the pattern, a merged video was named
+  "… undefined 128.mp4" and lost its resolution; an audio file got "… undefined.m4a". Now the
+  video and its audio share one name, with the video's resolution and the audio's bitrate, and a
+  detail a file does not have is left out, with the space or "-" before it. The same for
+  [published_date] when YouTube does not give it (it used to leave "Title - .mp4").
+- Fixed: every [token] of the pattern is replaced, not only the first one; a title with "$&" or
+  "$1" in it no longer pulls in other text; an empty pattern means [file_name] (it used to save
+  ".mp4").
+- The "insert" menu next to the pattern starts at "Insert…" and goes back to it after each token,
+  so [file_name], or the same token twice, can be inserted (choosing the item already shown did
+  nothing). The extension is no longer part of the field: it is shown fixed after it
+  (".[extension]", always last) and is no longer in the menu, so a token can no longer land after
+  it ("[file_name].[extension][author]"). A token goes where the cursor is, with " - " between it
+  and a token or word next to it ("[file_name] - [author]"). Saved patterns keep working as before.
+  With the keyboard, the arrows move through the menu and Enter inserts (each arrow used to insert
+  a token).
+- "Save merged files in" is now "Save merged and converted files in" (MP3/AAC conversions and cut
+  parts go there too). Spaces and the quotes of Windows' "Copy as path" are removed, as for the
+  FFmpeg path, and on Save the folder is looked at once (that path only, nothing is listed): a
+  relative path, a missing folder or a file is pointed out right away, instead of failing when
+  merging, after the whole download.
+- New tokens: [format], the codecs of the file, e.g. "VP9-Opus", "H.264-AAC" or "AAC" (a merged
+  video gets those of the video and of its audio; the codecs of the download, also when the audio
+  is then converted to MP3); [duration], the length of the video ("2h08m21s"); [part], the times
+  of "Only a part" ("1m00s-2m30s"), where the pattern puts it (without [part] they are still added
+  at the end of the name); [download_date], the day of the download ("2026-12-21").
+- Fixed: [published_date] is the day only ("2024-05-01"; YouTube often adds the time, whose ":"
+  became "_"), and is left out when YouTube gives no date (it used to write "NA").
+- The Insert… menu is grouped (Video, File, Other) and ends with "Clear: back to [file_name]".
+- "Always ask for download location" together with "Save merged and converted files in": merged
+  and converted files now go to the folder chosen in the dialog, as the option says ("Save merged
+  and converted files in" is for the downloads that do not ask; it used to win). Fixed: they also
+  keep the name typed in the dialog (when the audio's name was shorter, it was used instead). The
+  note of "Always ask" says to leave " - DASH_V" / " - PART" in the typed name, otherwise the
+  final file gets "-1" (its name is still taken by the downloaded file in that folder).
+- The note of the step and the FAQ say where files go when "Save merged and converted files in"
+  is empty: Firefox's download folder (not the last folder used: extensions can save only there),
+  or, with "Always ask", the folder chosen in the dialog, which opens in the last one chosen.
+- "Copy diagnostics" now includes the file-name pattern, as saved (e.g. File-name pattern:
+  "[author] - [file_name].[extension]").
+- A note under the step explains how names and folder are chosen, and a new FAQ on the project
+  page lists every detail with an example ("How do I choose the names of the saved files?"); "/" in the pattern does not
+  make a subfolder.
+
 ## 2026.12.19.1 — December 2026
 
 - Fixed: a download could stop with "The download link has expired and could not be renewed
