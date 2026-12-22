@@ -177,6 +177,15 @@ td:not(:first-child) {
   white-space: nowrap;
   user-select: none;
 }
+/* a token written more than once in the pattern (Fix 2026.12.22.1) */
+.pattern-note {
+  text-align: left;
+  margin-top: 4px;
+  font-size: 90%;
+}
+.pattern-note[data-state=error] {
+  color: #d70022;
+}
 input[type=text] {
   width: 100%;
   box-sizing: border-box;

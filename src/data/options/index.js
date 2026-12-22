@@ -1,4 +1,4 @@
-/* globals locale */
+/* globals locale, filePattern */
 'use strict';
 
 document.addEventListener('click', e => {
@@ -40,7 +40,62 @@ document.addEventListener('change', e => {
     insertToken(e.target);
   }
 });
+// Fix 2026.12.22.1: each token once. In the Insert… menu a token already in the pattern is marked
+// "✓" and cannot be chosen again; one written twice by hand is pointed out, and Save keeps only
+// its first place (filePattern.dedupe)
+function patternTokens() {
+  const pattern = document.getElementById('pattern').value;
+  for (const option of document.querySelectorAll('[data-cmd=insert] option')) {
+    if (option.value.startsWith('[')) {
+      const used = pattern.includes(option.value);
+      option.disabled = used;
+      option.textContent = (used ? '✓ ' : '') + option.value;
+    }
+  }
+  const repeated = filePattern.repeated(pattern);
+  const note = document.getElementById('pattern-note');
+  note.hidden = !repeated.length;
+  note.textContent = repeated.length ? '⚠ ' + (chrome.i18n.getMessage('opt_pattern_repeated', [repeated.map(k => '[' + k + ']').join(', ')]) ||
+    repeated.join(', ') + ' used more than once') : '';
+}
+document.addEventListener('input', e => {
+  if (e.target.id === 'pattern') {
+    patternTokens();
+  }
+});
+
+// Fix 2026.12.22.1: on Windows a whole path has at most 259 characters. Under "Save merged and
+// converted files in", how many the folder leaves for the names, from its length alone (no Helper,
+// nothing read): a note below 60, a warning below 20 (filePattern.MIN_NAME)
+let platformOS = '';
+function saveinLength() {
+  const note = document.getElementById('savein-length');
+  const dir = document.getElementById('savein').value.trim().replace(/^"(.*)"$/, '$1').trim();
+  const room = dir ? filePattern.winRoom(dir, filePattern.OUT_TAIL) : Infinity;
+  note.hidden = platformOS !== 'win' || room >= 60;
+  note.dataset.state = room < filePattern.MIN_NAME ? 'error' : 'warn';
+  note.textContent = note.hidden ? '' : '⚠ ' + (room < filePattern.MIN_NAME ?
+    chrome.i18n.getMessage('opt_savein_too_long', [String(dir.length)]) :
+    chrome.i18n.getMessage('opt_savein_long', [String(room)]));
+}
+if (chrome.runtime.getPlatformInfo) {
+  chrome.runtime.getPlatformInfo(info => {
+    platformOS = (info && info.os) || '';
+    saveinLength();
+  });
+}
+document.addEventListener('input', e => {
+  if (e.target.id === 'savein') {
+    saveinLength();
+  }
+});
+
 function insertToken(menu) {
+  // already in the pattern (the menu does not offer it; e.g. typed meanwhile): nothing to add
+  if (menu.value && menu.value !== 'clear' && document.getElementById('pattern').value.includes(menu.value)) {
+    menu.value = '';
+    return;
+  }
   if (menu.value) {
     const e = {target: menu};
     const patern = document.getElementById('pattern');
@@ -60,7 +115,7 @@ function insertToken(menu) {
     const after = value.substr(selectionEnd);
     const token = (before && !/[\s\-_,.(]$/.test(before) ? ' - ' : '') + e.target.value;
     patern.value = before + token + (/^[[\w]/.test(after) ? ' - ' : '') + after;
-    // back to "Insert…", so that any token, the same one too, can be inserted again (Fix 2026.12.21.1)
+    // back to "Insert…", for the next token (each token once: Fix 2026.12.22.1)
     e.target.value = '';
     patern.focus();
     patern.setSelectionRange(selectionStart + token.length, selectionStart + token.length);
@@ -90,12 +145,15 @@ function save() {
   const mergeMkv = document.getElementById('mergeMkv').checked;
   // the field holds the name without the extension, which is fixed and always last; an empty
   // pattern means [file_name] (Fix 2026.12.21.1)
-  const name = document.getElementById('pattern').value.replace(/\.?\[extension\]/g, '').replace(/\s{2,}/g, ' ').trim() || '[file_name]';
+  const name = filePattern.dedupe(document.getElementById('pattern').value.replace(/\.?\[extension\]/g, '')
+    .replace(/\s{2,}/g, ' ').trim()) || '[file_name]';
   document.getElementById('pattern').value = name;
+  patternTokens();
   const pattern = name + '.[extension]';
   // like the FFmpeg path: no spaces around, no quotes from Windows' "Copy as path" (Fix 2026.12.21.1)
   const savein = document.getElementById('savein').value.trim().replace(/^"(.*)"$/, '$1').trim();
   document.getElementById('savein').value = savein;
+  saveinLength();
   const saveAs = document.getElementById('saveAs').checked;
   const faqs = document.getElementById('faqs').checked;
   const notification = document.getElementById('notification').checked;
@@ -194,7 +252,9 @@ function restore() {
     document.getElementById('diskPartSize').value = prefs.diskPartSize;
     // the extension is shown after the field, not in it (Fix 2026.12.21.1)
     document.getElementById('pattern').value = prefs.pattern.replace(/\.?\[extension\]/g, '').replace(/\s{2,}/g, ' ').trim() || '[file_name]';
+    patternTokens();
     document.getElementById('savein').value = prefs.savein;
+    saveinLength();
     document.getElementById('saveAs').checked = prefs.saveAs;
     document.getElementById('toAudio').value = prefs.commands.toAudio;
     document.getElementById('toMP3').value = prefs.commands.toMP3;

@@ -103,7 +103,9 @@ document.addEventListener('click', e => {
       }, prefs => {
         const o = document.getElementById('items').o;
         const {format} = item;
-        const filename = (filePattern.fill(prefs.pattern, {
+        // Fix 2026.12.22.1: within 200 bytes too, shortened directly (no question: Turbo Download
+        // Manager saves it, in its own folder); the extension always follows whole
+        const filename = (filePattern.fit(prefs.pattern, {
           ...filePattern.details(o.videoDetails),
           download_date: filePattern.today(),
           part: '',
@@ -159,7 +161,7 @@ document.addEventListener('click', e => {
         const filename = filePattern.fill(prefs.pattern, {...details, download_date: filePattern.today(), part: '',
           video_resolution: format.qualityLabel,
           audio_bitrate: format.audioBitrate, format: filePattern.codecs(format)}).trim() || o.videoDetails.videoId;
-        chrome.runtime.sendMessage({
+        const request = {
           method: 'download',
           videoId: o.videoDetails.videoId,
           filename,
@@ -169,7 +171,8 @@ document.addEventListener('click', e => {
           dash,
           range,
           formats: o.formats
-        }, r => {
+        };
+        const send = () => chrome.runtime.sendMessage(request, r => {
           const error = chrome.runtime.lastError;
           // the same format is already downloading (e.g. started from the popup):
           // stay busy, "job-end" will release it
@@ -181,6 +184,21 @@ document.addEventListener('click', e => {
             a.jobId = r.jobId;
           }
           busy.end(a, r && r.error ? r.error : (error && !r ? error.message : ''), r && r.warning, r && r.cancelled);
+        });
+        // Fix 2026.12.22.1: a name that has to be shortened is shown first, to change it or cancel
+        chrome.runtime.sendMessage({...request, method: 'name-check'}, async n => {
+          if (chrome.runtime.lastError || !n) {
+            n = {};
+          }
+          if (n.reason) {
+            const typed = await self.namePrompt(n);
+            if (typed === null) {
+              busy.end(a, '', '', true);
+              return;
+            }
+            request.name = typed;
+          }
+          send();
         });
       });
     }

@@ -11,6 +11,7 @@ import {context, messages, SRC} from './lib.mjs';
 const LOCALE = fs.readFileSync(path.join(SRC, 'data/locale.js'), 'utf8')
   .replace(/document\.addEventListener\('DOMContentLoaded'[\s\S]*?\n\}\);\n/, '');
 const COMMON = fs.readFileSync(path.join(SRC, 'common.js'), 'utf8');
+const PATTERN = fs.readFileSync(path.join(SRC, 'data/pattern.js'), 'utf8');
 // the real version and project page from src/manifest.json; as "previous version", the first one
 // uploaded to AMO
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.json'), 'utf8'));
@@ -28,7 +29,7 @@ const i18n = (k, subs) => {
   return s.replace(/\$(\d)/g, (x, i) => [].concat(subs ?? [])[i - 1] ?? '');
 };
 
-function background({prefs = {}, files = [], live, fullInfo, slow = 0} = {}) {
+function background({prefs = {}, files = [], live, fullInfo, slow = 0, os} = {}) {
   const log = [];
   const noop = () => {};
   const ev = () => ({addListener: noop, removeListener: noop});
@@ -100,7 +101,11 @@ function background({prefs = {}, files = [], live, fullInfo, slow = 0} = {}) {
   if (fullInfo) {
     g.getFullInfo = fullInfo;
   }
+  if (os) {
+    g.chrome.runtime.getPlatformInfo = cb => cb({os});
+  }
   vm.runInContext(LOCALE, g, {filename: 'data/locale.js'});
+  vm.runInContext(PATTERN, g, {filename: 'data/pattern.js'});
   vm.runInContext(COMMON, g, {filename: 'common.js'});
   const send = (request, sender = {}) => new Promise(resolve => {
     const r = listener(request, sender, resolve);
@@ -483,4 +488,97 @@ test('update available: installed at once when idle, after the last download oth
   await run;
   await new Promise(r => setTimeout(r, 3200));
   assert.ok(b.log.includes('reload'), 'installed after the download');
+});
+
+// Fix 2026.12.22.1: the name checked before a download, and the chain that keeps the length of
+// Firefox's download folder right: read from storage (an estimate), corrected from the file Firefox
+// has just saved, written only when it changed; the final file fits its real folder
+const named = (dir, name) => [{id: 1, filename: dir + '/' + name + ' - DASH_V.mp4', mime: 'video/mp4'},
+  {id: 2, filename: dir + '/' + name + ' - DASH_A.mp4', mime: 'audio/mp4'}];
+const run = async (stored, files, extra = {}) => {
+  const b = background({prefs: {...FFMPEG, firefoxDirLength: stored, ...extra.prefs}, files, os: extra.os});
+  const sets = [];
+  b.g.chrome.storage.local.set = o => sets.push(o);
+  await download(b, {format: V(), dash: 'v', ...extra.req});
+  return {b, sets};
+};
+
+test('folder length: learned from the saved file, written only when it changed, never the folder', async () => {
+  // first download: unknown (0), learned from "/dl" (3 characters)
+  let r = await run(0, named('/dl', 'Clip'));
+  assert.deepEqual(r.sets.map(o => ({...o})), [{firefoxDirLength: 3}]);
+  // the same folder: nothing written
+  r = await run(3, named('/dl', 'Clip'));
+  assert.deepEqual(r.sets, []);
+  // the folder changed in Firefox: corrected after this download
+  r = await run(3, named('/home/me/Videos/YouTube', 'Clip'));
+  assert.deepEqual(r.sets.map(o => ({...o})), [{firefoxDirLength: 23}]);
+  // renamed to a name just as long: the same length, nothing to correct (only the length matters)
+  r = await run(23, named('/home/me/Videos/Musica0', 'Clip'));
+  assert.deepEqual(r.sets, []);
+  // "Save as" for both files (e.g. an audio-only download): the folder chosen in the dialog is not
+  // Firefox's: not learned
+  const asked = named('/chosen/in/the/dialog', 'Clip').map(f => ({...f, asked: true}));
+  r = await run(3, asked);
+  assert.deepEqual(r.sets, []);
+  // "Always ask" with a merge: the video in the chosen folder, the audio saved without asking in
+  // Firefox's folder: learned from the audio; the merged file goes to the chosen folder
+  const mixed = [{id: 1, filename: '/chosen/in/the/dialog/Clip - DASH_V.mp4', mime: 'video/mp4', asked: true},
+    {id: 2, filename: '/home/me/Downloads/Clip - DASH_A.mp4', mime: 'audio/mp4', asked: false}];
+  r = await run(3, mixed);
+  assert.deepEqual(r.sets.map(o => ({...o})), [{firefoxDirLength: '/home/me/Downloads'.length}]);
+  assert.ok(r.b.g.ffmpegCalls.some(c => c.dict['%output'] === '/chosen/in/the/dialog/Clip.mp4'), 'merged in the chosen folder');
+  // a broken stored value counts as unknown
+  r = await run('C:/Users/x', named('/dl', 'Clip'));
+  assert.deepEqual(r.sets.map(o => ({...o})), [{firefoxDirLength: 3}]);
+  assert.ok(!r.sets.some(o => JSON.stringify(o).includes('/')), 'no path ever written');
+});
+
+test('final file: on Windows its name fits the real folder, even when the stored length was wrong', async () => {
+  const long = 'A'.repeat(120);
+  // merged into "Save merged… in", 203 characters: 259 - 203 - 1 - 8 = 47 left for the name
+  const savein = 'D:/' + 'x'.repeat(200);
+  let r = await run(3, named('/dl', long), {os: 'win', prefs: {savein}});
+  assert.deepEqual(r.b.log.filter(l => l.startsWith('merge')), ['merge ' + 'A'.repeat(47) + '.mp4']);
+  // into Firefox's own folder (no "Save merged… in"), longer than the stored length said: fitted too
+  const dir = 'C:/' + 'y'.repeat(150);
+  r = await run(10, named(dir, long), {os: 'win'});
+  assert.deepEqual(r.b.log.filter(l => l.startsWith('merge')), ['merge ' + 'A'.repeat(259 - dir.length - 1 - 8) + '.mp4']);
+  assert.deepEqual(r.sets.map(o => ({...o})), [{firefoxDirLength: dir.length}]);
+  // a folder too long (less than 20 left): the name stays whole, the user was told before
+  r = await run(3, named('/dl', long), {os: 'win', prefs: {savein: 'D:/' + 'z'.repeat(240)}});
+  assert.deepEqual(r.b.log.filter(l => l.startsWith('merge')), ['merge ' + long + '.mp4']);
+  // Linux: no path limit to fit
+  r = await run(3, named('/dl', long), {os: 'linux', prefs: {savein}});
+  assert.deepEqual(r.b.log.filter(l => l.startsWith('merge')), ['merge ' + long + '.mp4']);
+});
+
+// Fix 2026.12.22.1: the name checked before a download; of Firefox's folder only its length is
+// kept, in memory, never the folder and never in storage
+test('name-check: what download.naming says, nothing with "Always ask"; the stored length of the folder', async () => {
+  for (const [saveAs, want] of [[false, 'bytes'], [true, undefined]]) {
+    const b = background({prefs: {saveAs, savein: 'D:/Videos'}});
+    const seen = [];
+    b.g.download.audioFor = () => null;
+    b.g.download.naming = (req, p) => {
+      seen.push(p);
+      return {reason: 'bytes', base: 'Short', raw: 'Long'};
+    };
+    const r = await b.send({method: 'name-check', videoId: 'dQw4w9WgXcQ', filename: 'Clip', formats: [], format: V(), dash: 'v'});
+    assert.equal(r.reason, want);
+    assert.equal(seen[0].firefoxDirLength, 0, 'unknown before the first download');
+    assert.equal(seen[0].savein, 'D:/Videos');
+  }
+  // the stored length reaches download.naming; a broken one counts as unknown
+  for (const [stored, want] of [[27, 27], ['C:/Users/x', 0], [-4, 0]]) {
+    const b = background({prefs: {firefoxDirLength: stored}});
+    const seen = [];
+    b.g.download.audioFor = () => null;
+    b.g.download.naming = (req, p) => {
+      seen.push(p);
+      return {};
+    };
+    await b.send({method: 'name-check', videoId: 'x', filename: 'Clip', formats: [], format: V(), dash: 'v'});
+    assert.equal(seen[0].firefoxDirLength, want);
+  }
 });

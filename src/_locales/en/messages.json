@@ -153,7 +153,7 @@
     "message": "How are the names and the folder chosen?"
   },
   "opt_31_hint": {
-    "message": "The pattern builds the name of every saved file; the extension (.mp4, .webm, .m4a, .mp3…) is fixed and always added at the end, and Insert… puts a detail where the cursor is. [format] is the codecs of the file (e.g. VP9-Opus), [part] the times of \"Only a part\" (without it, they are added at the end). A detail that YouTube does not give (e.g. [published_date]) or that the file does not have (the bitrate of a video without sound) is left out, with the space or \"-\" before it. \"/\" does not make a subfolder. Empty pattern: [file_name]. \"Save merged and converted files in\" takes a full path of an existing folder (e.g. C:\\Videos or /home/me/Videos); merged videos, MP3/AAC conversions and cut parts go there. Empty: in Firefox's download folder (Settings › General › Downloads), not the last folder used. With \"Always ask for download location\" on, they go to the folder chosen in the dialog, which opens in the last folder you chose there."
+    "message": "The pattern builds the name of every saved file; the extension (.mp4, .webm, .m4a, .mp3…) is fixed and always added at the end, and Insert… puts a detail where the cursor is, each detail once (a detail used twice is kept only in its first place on Save). [format] is the codecs of the file (e.g. VP9-Opus), [part] the times of \"Only a part\" (without it, they are added at the end). A detail that YouTube does not give (e.g. [published_date]) or that the file does not have (the bitrate of a video without sound) is left out, with the space or \"-\" before it. \"/\" does not make a subfolder. Empty pattern: [file_name]. A name is at most 200 bytes (Japanese or Chinese characters take 3, emoji 4): a longer one gets a shorter title and author, and the panel or the popup shows it before the download, to change it or cancel. \"Save merged and converted files in\" takes a full path of an existing folder (e.g. C:\\Videos or /home/me/Videos); merged videos, MP3/AAC conversions and cut parts go there. Empty: in Firefox's download folder (Settings › General › Downloads), not the last folder used. With \"Always ask for download location\" on, they go to the folder chosen in the dialog, which opens in the last folder you chose there."
   },
   "opt_savein_ok": {
     "message": "Folder found"
@@ -592,5 +592,96 @@
   },
   "opt_ff_update": {
     "message": "FFmpeg is set up. Click to open ffmpeg.org's download page, e.g. to get a newer build"
+  },
+  "np_bytes": {
+    "message": "This name is too long for some systems: $BYTES$ bytes, at most $MAX$ (Linux allows 255 per name; a Japanese or Chinese character takes 3, an emoji 4). Shorten it here, or download it shortened as shown:",
+    "placeholders": {
+      "bytes": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "np_path": {
+    "message": "In $FOLDER$ this name would make a path longer than Windows allows (259 characters). Shorten it here, or download it shortened as shown:",
+    "placeholders": {
+      "folder": {
+        "content": "$1"
+      }
+    }
+  },
+  "np_path_firefox": {
+    "message": "In Firefox's download folder this name would make a path longer than Windows allows (259 characters). Shorten it here, or download it shortened as shown:"
+  },
+  "np_label": {
+    "message": "File name"
+  },
+  "np_count_bytes": {
+    "message": "$N$ / $MAX$ bytes",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "np_count_chars": {
+    "message": "$N$ / $MAX$ characters with the folder",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "np_over": {
+    "message": "still too long: it will be shortened"
+  },
+  "np_download": {
+    "message": "Download"
+  },
+  "np_cancel": {
+    "message": "Cancel"
+  },
+  "opt_pattern_repeated": {
+    "message": "$TOKENS$ used more than once: Save keeps only the first.",
+    "placeholders": {
+      "tokens": {
+        "content": "$1"
+      }
+    }
+  },
+  "np_folder_savein": {
+    "message": "$FOLDER$ is too long for Windows: even a short name makes a path longer than 259 characters. Choose a shorter folder in Options › 3 (\"Save merged and converted files in\"). You can still download: Windows Explorer may have trouble with the file, and an older FFmpeg cannot write it.",
+    "placeholders": {
+      "folder": {
+        "content": "$1"
+      }
+    }
+  },
+  "np_folder_firefox": {
+    "message": "Firefox's download folder is too long for Windows: even a short name makes a path longer than 259 characters. Choose a shorter one in Firefox (Settings › General › Downloads). You can still download: Windows Explorer may have trouble with the file."
+  },
+  "opt_savein_long": {
+    "message": "Long folder: on Windows, names in it can have at most $N$ characters (259 for the whole path).",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "opt_savein_too_long": {
+    "message": "Folder too long for Windows ($N$ characters): with a name, paths would pass 259 characters. Choose a shorter one: Windows Explorer has trouble with such files, and an older FFmpeg cannot write them.",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
   }
 }

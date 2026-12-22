@@ -266,6 +266,53 @@ const badge = (() => {
   };
 })();
 
+// only a part of the video, from a start to an end time in seconds (Fix 2026): checked, and its
+// label ("1m00s-2m30s") set; returns the message of an error
+const clipRange = request => {
+  if (request.range) {
+    const start = Number(request.range.start);
+    const end = Number(request.range.end);
+    if (!(start >= 0 && end > start)) {
+      return 'error_range_times';
+    }
+    if (!download.clippable(request.format)) {
+      return 'error_range_format';
+    }
+    request.range = {start, end};
+    request.clipLabel = clipLabel(start) + '-' + clipLabel(end);
+  }
+  return '';
+};
+// "win" on Windows: whole paths there must stay within 259 characters (download.naming)
+let platformOS = '';
+// Fix 2026.12.22.1: of Firefox's download folder only its LENGTH is kept, in characters, never the
+// folder itself (it holds e.g. the user's account name): "firefoxDirLength" in storage.local, an
+// integer, 0 when unknown. It is an estimate for the check before a download (download.naming); it
+// is corrected after each download, from the file Firefox has just saved, and written only when it
+// changed. The final file is checked again with its real folder (fitOutput), so a stale value can
+// only make the question before the download appear when not needed, or not appear once.
+const dirLength = v => Number.isInteger(v) && v > 0 && v < 32768 ? v : 0;
+const learnFirefoxDir = (file, stored) => {
+  const length = dirLength(ffmpeg.parent(file).replace(/[\\/]+$/, '').length);
+  if (length && length !== dirLength(stored)) {
+    chrome.storage.local.set({firefoxDirLength: length});
+  }
+};
+// the name of a merged or converted file, in its real folder: on Windows within 259 characters
+// with "-99.opus" (the longest that FFmpeg's output may add), unless the folder leaves less than 20
+// (too long: said before the download; a shorter name would not help)
+const fitOutput = (root, leafname) => {
+  if (platformOS !== 'win') {
+    return leafname;
+  }
+  const free = self.filePattern.winRoom(root, self.filePattern.OUT_TAIL);
+  return free >= self.filePattern.MIN_NAME && leafname.length > free ?
+    self.filePattern.cut(leafname, free).replace(/[\s\-_,.]+$/, '') : leafname;
+};
+if (chrome.runtime.getPlatformInfo) {
+  chrome.runtime.getPlatformInfo(info => platformOS = (info && info.os) || '');
+}
+
 chrome.runtime.onMessage.addListener((request, sender, response) => {
   if (request.method === 'error' || request.method === 'message') {
     notify(request);
@@ -334,21 +381,29 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         (e.cancelled ? 'cancelled' : e.error ? 'error: ' + e.error : e.warning ? 'warning: ' + e.warning : 'done'))
     });
   }
+  // Fix 2026.12.22.1: from the panel or the popup, before a download starts: the name it will get,
+  // when it has to be shortened ({} otherwise), so that they can let the user change it. Reads only
+  // this extension's settings; nothing is downloaded and the Helper is not asked.
+  else if (request.method === 'name-check') {
+    if (clipRange(request)) {
+      response({});
+      return;
+    }
+    chrome.storage.local.get({doMerge: true, opusmixing: false, saveAs: false, savein: '', firefoxDirLength: 0}, prefs => {
+      prefs.os = platformOS;
+      prefs.firefoxDirLength = dirLength(prefs.firefoxDirLength);
+      const n = download.naming(request, prefs, download.audioFor(request, prefs.doMerge, prefs.opusmixing));
+      response(n.reason && !prefs.saveAs ? n : {});
+    });
+    return true;
+  }
   else if (request.method === 'download') {
-    // only a part of the video, from a start to an end time in seconds (Fix 2026)
+    const rangeError = clipRange(request);
+    if (rangeError) {
+      response({error: locale.get(rangeError)});
+      return;
+    }
     if (request.range) {
-      const start = Number(request.range.start);
-      const end = Number(request.range.end);
-      if (!(start >= 0 && end > start)) {
-        response({error: locale.get('error_range_times')});
-        return;
-      }
-      if (!download.clippable(request.format)) {
-        response({error: locale.get('error_range_format')});
-        return;
-      }
-      request.range = {start, end};
-      request.clipLabel = clipLabel(start) + '-' + clipLabel(end);
       request.filename += ' - ' + request.clipLabel;
     }
     const key = (request.videoId || '') + ':' + request.format.itag;
@@ -386,6 +441,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
       ffmpeg: '',
       savein: '',
       saveAs: false,
+      firefoxDirLength: 0,
       commands: {
         toMP3: '-loglevel error -i %input -q:a 0 %output',
         toAAC: AAC_DEFAULT,
@@ -393,6 +449,8 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         muxing: '-loglevel error -i %audio -i %video -acodec copy -vcodec copy %output'
       }
     }, prefs => {
+      prefs.os = platformOS;
+      prefs.firefoxDirLength = dirLength(prefs.firefoxDirLength);
       // the panel keeps the clicked item busy until this reply (Fix 2026)
       let finished = false;
       let result = null; // final file, for the "download complete" notification
@@ -511,6 +569,14 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
           badge.update();
         }
         const vd = ds.length === 1 ? ds[0] : (ds.filter(o => o.mime.startsWith('video')).shift() || ds[0]);
+        // Fix 2026.12.22.1: the real length of Firefox's download folder, from a file it has just
+        // saved there, for the next names: not from one saved through "Save as" (the folder chosen
+        // in the dialog), but with "Always ask" the audio of a merge is saved without asking, in
+        // Firefox's folder, so it is learned from that one
+        const unasked = ds.find(d => d && !d.asked && d.filename);
+        if (unasked) {
+          learnFirefoxDir(unasked.filename, prefs.firefoxDirLength);
+        }
         // Fix 2026.12.21.1: a file saved through the "Save as" dialog: merged and converted files go
         // to the folder chosen there ("Save merged and converted files in" is for the other
         // downloads), and keep the name typed there (the audio's name, when shorter, used to win)
@@ -518,6 +584,8 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         let [leafname, extension] = ffmpeg.extract(vd.filename);
         const ad = ds.length > 1 ? ds.filter(d => d !== vd).shift() : undefined;
         leafname = leafname.replace(' - DASH_V', '').replace(' - DASH_A', '').replace(' - PART', '');
+        // Fix 2026.12.22.1: checked again with the folder where it really goes
+        leafname = fitOutput(root, leafname);
         const range = request.range;
         const audioOnly = request.dash === 'a' || (request.format.mimeType || '').startsWith('audio/');
 

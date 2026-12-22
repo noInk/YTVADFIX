@@ -128,3 +128,49 @@ test('[part]: the times go where the token is, at the end without it, and the to
   const today = g.filePattern.today();
   assert.deepEqual(await names(req('[download_date] [file_name]', {format: A, dash: 'a'})), [today + ' Live at Wembley _Official_ - 2024 _4K_.mp4']);
 });
+
+// Fix 2026.12.22.1: at most 200 bytes, the title and the author shortened first, never what follows
+test('pattern: fit keeps the name within 200 bytes, short tokens whole', () => {
+  const {fit, bytes} = g.filePattern;
+  const all = '[file_name] - [author] - [published_date] - [duration] - [video_id] - [video_resolution] - ' +
+    '[audio_bitrate] - [format] - [part] - [download_date]';
+  const v = {file_name: 'あ'.repeat(100), author: 'B'.repeat(100), published_date: '2024-05-01', duration: '2h08m21s',
+    video_id: 'dQw4w9WgXcQ', video_resolution: '2160p60 HDR', audio_bitrate: 160, format: 'VP9-Opus',
+    part: '1h00m00s-2h08m21s', download_date: '2026-12-22'};
+  const name = fit(all, v);
+  assert.ok(bytes(name) <= 200, String(bytes(name)));
+  assert.ok(name.endsWith(' - 2024-05-01 - 2h08m21s - dQw4w9WgXcQ - 2160p60 HDR - 160 - VP9-Opus - 1h00m00s-2h08m21s - 2026-12-22'), name);
+  assert.match(name, /^あ+ - B+ - 2024/, 'both shortened, neither emptied');
+  // short names are not touched; a CJK or emoji title alone is cut between characters
+  assert.equal(fit('[file_name]', {file_name: 'Song'}), 'Song');
+  assert.equal(fit('[file_name]', {file_name: 'A'.repeat(100)}), 'A'.repeat(100));
+  assert.ok(bytes(fit('[file_name]', {file_name: 'あ'.repeat(100)})) <= 200);
+  const emoji = fit('[file_name]', {file_name: '😀'.repeat(100)});
+  assert.ok(bytes(emoji) <= 200 && /^(😀)+$/u.test(emoji), emoji);
+  // text typed in the pattern: cut at the end, within the room left (e.g. for the times of a part)
+  assert.ok(bytes(fit('x'.repeat(300) + ' [video_id]', v, 180)) <= 180);
+});
+
+test('pattern: fit with a token used more than once shortens it, never empties it', () => {
+  const {fit, bytes} = g.filePattern;
+  const title = '【歌枠】251 Chill BGM 作業用 SINGING STREAM vtuber karaoke shorts 初見さん歓迎 ゆったり雑談 歌ってみた 2026 冬';
+  const five = '[file_name] - [file_name] - [file_name] - [file_name] - [file_name]';
+  const name = fit(five, {file_name: title, video_id: 'Chfsf9kQZ5c'}, 186);
+  assert.ok(bytes(name) <= 186, String(bytes(name)));
+  const parts = name.split(' - ');
+  assert.equal(parts.length, 5);
+  assert.ok(parts.every(p => p === parts[0] && !p.includes('…') && p.length > 10), name);
+  assert.ok(bytes(name) > 150, 'not cut more than needed: ' + bytes(name));
+});
+
+// Fix 2026.12.22.1: each token once in the pattern
+test('pattern: repeated tokens found, Save keeps only the first, with its separators', () => {
+  const {repeated, dedupe} = g.filePattern;
+  assert.deepEqual(Array.from(repeated('[file_name] - [author] - [file_name] [video_id] [author]')), ['file_name', 'author']);
+  assert.deepEqual(Array.from(repeated('[file_name] - [author]')), []);
+  assert.equal(dedupe('[file_name] - [file_name] - [file_name] - [file_name] - [file_name]'), '[file_name]');
+  assert.equal(dedupe('[file_name] - [author] - [file_name]'), '[file_name] - [author]');
+  assert.equal(dedupe('[author] - [file_name] ([video_id]) [file_name]'), '[author] - [file_name] ([video_id])');
+  assert.equal(dedupe('Concerts - [file_name] - live [file_name][file_name]'), 'Concerts - [file_name] - live');
+  assert.equal(dedupe('[file_name] - [author]'), '[file_name] - [author]');
+});

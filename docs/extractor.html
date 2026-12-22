@@ -565,10 +565,36 @@
           <li><code>[format]</code> gives the codecs of what is downloaded: an audio then converted to MP3 still says <i>AAC</i> or <i>Opus</i>.</li>
           <li>Characters that some systems do not allow in names, and a few more (<code>/ \ : * ? " &lt; &gt; | ( ) [ ] { } + = &amp; ! # $ % @ ^ ; ' , ~ `</code>), become <code>_</code>:
             "/" does not make a subfolder.</li>
+          <li>A name is at most 200 bytes, and on Windows the whole path at most 259 characters: see <a href="#long-names">Why was a file name shortened?</a></li>
+          <li>Each detail goes in once: <i>Insert…</i> marks with ✓ those already in the pattern and does not add them again.
+            One typed twice by hand is pointed out under the field, and <i>Save</i> keeps only its first place (with the space or "-" before the others).</li>
           <li><i>Clear</i>, at the end of the <i>Insert…</i> menu, brings the pattern back to <code>[file_name]</code>; an empty pattern means the same.</li>
           <li>"Save merged and converted files in" chooses the folder of merged videos, conversions and parts (a full path, e.g. <code>C:\Videos</code>).
             Empty, they go to Firefox's download folder (<i>Settings › General › Downloads</i>), not to the last folder used: Firefox lets extensions save only there.
             With "Always ask for download location" on, they go to the folder you choose in the dialog, with the name you type there; the dialog opens in the last folder you chose in it.</li>
+        </ul>
+      </details>
+      <details id="long-names">
+        <summary>Why was a file name shortened, or why am I asked to change it?</summary>
+        <p>Systems limit how long a name can be: Linux allows 255 <b>bytes</b> per name (a Japanese or Chinese character takes 3, an emoji 4, so a title of 100 such characters is already 300),
+          macOS and Windows 255 characters, and Windows also 259 characters for the <b>whole path</b>, folder included. A name that is too long can make the download or the merging fail.</p>
+        <ul>
+          <li><b>The limit</b>: the name from the pattern is at most 200 bytes. What follows it always stays whole: <i>- DASH_V</i>, <i>- DASH_A</i>, <i>- PART</i>, the extension,
+            the temporary <i>.chunk001</i> and a <i>-1</i> when the name is already taken. Short names never change.</li>
+          <li><b>What is shortened</b>: first the title and the channel, to a common size, just cut (no "…"); the other details (<code>[video_id]</code>, <code>[part]</code>, the dates…) stay whole.
+            A detail used twice in the pattern is shortened in each place. Text you typed in the pattern is cut at the end only if still needed.</li>
+          <li><b>You are asked first</b>: when a name has to be shortened, the panel and the popup show it before the download starts, shortened as it would be saved.
+            Change it (a counter shows the bytes, and on Windows the characters left with the folder), press <i>Download</i> (or Enter) to use it, or <i>Cancel</i> (or Esc).
+            A name still too long is shortened anyway; the extension and the rest still follow it whole.</li>
+          <li><b>Not asked</b>: with "Always ask for download location" (Firefox's dialog lets you change the name), and for <i>Download with Turbo Download Manager</i>,
+            whose name is shortened directly (that extension saves it in its own folder).</li>
+          <li><b>Windows and the folder</b>: the path counts with "Save merged and converted files in" and with Firefox's download folder.
+            Of Firefox's folder the extension keeps only how long it is (a number of characters, in its settings), never the folder itself; it is corrected after each download,
+            and the merged or converted file is checked again with the folder where it really goes. Until the first download only the bytes are checked.</li>
+          <li><b>A folder too long</b>: the options point out a folder that leaves less than 60 characters for the names. One that leaves less than 20 is too long: a shorter name would not help,
+            so the name stays whole and the panel says to choose a shorter folder, in the options or in Firefox (<i>Settings › General › Downloads</i>).
+            You can still download: FFmpeg 6.0 or later writes such paths, an older one cannot, and Windows Explorer has trouble with them.</li>
+          <li><b>To avoid it</b>: use fewer details in the pattern, or a shorter folder. <i>Copy diagnostics</i> shows how long the folders are, without showing them.</li>
         </ul>
       </details>
       <details>

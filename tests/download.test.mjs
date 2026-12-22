@@ -329,3 +329,21 @@ test('"Save as": the video is marked as saved where the user chose, its audio is
   const plain = await download.get(merge(), prefs());
   assert.deepEqual(Array.from(plain, d => d.asked), [false, false]);
 });
+
+// Fix 2026.12.22.1: a long name keeps " - DASH_V", " - DASH_A" and the extension (they used to be cut
+// at 240 characters, so the video and its audio could get the same name and no extension)
+test('download: a long name keeps the suffixes and the extension, within 255 bytes', async () => {
+  const dir = tmpdir('longname');
+  const {g, download} = downloadContext(dir);
+  g.fetch = googlevideo().fetch;
+  const request = {...merge(), pattern: '[file_name] - [author] - [video_id] - [download_date]',
+    details: {file_name: 'あ'.repeat(100), author: 'チ'.repeat(100), video_id: 'dQw4w9WgXcQ'}};
+  const ds = await download.get(request, prefs());
+  const names = ds.map(d => path.basename(d.filename));
+  assert.match(names[0], /^あ+ - チ+ - dQw4w9WgXcQ - \d{4}-\d{2}-\d{2} - DASH_V\.mp4$/);
+  assert.match(names[1], /^あ+ - チ+ - dQw4w9WgXcQ - \d{4}-\d{2}-\d{2} - DASH_A\.mp4$/);
+  for (const n of names) {
+    assert.ok(Buffer.byteLength(n + '.chunk001') <= 255, n);
+  }
+  assert.ok(intact(ds[0].filename, VSIZE) && intact(ds[1].filename, ASIZE));
+});

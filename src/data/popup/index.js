@@ -88,8 +88,7 @@ function quickDownload() {
         const dash = audio ? 'a' : (formats[0].audioBitrate ? '' : 'v');
         qbusy.own = {id: 0, itag: formats[0].itag, dash};
         qbusy.render();
-        // the reply arrives when the whole job (download + merging) is over (Fix 2026)
-        chrome.runtime.sendMessage({
+        const request = {
           method: 'download',
           videoId: info.videoDetails.videoId,
           filename,
@@ -99,7 +98,22 @@ function quickDownload() {
           dash,
           quick: true,
           formats: info.formats
-        }, r => resolve(r || {error: chrome.runtime.lastError ? chrome.runtime.lastError.message : ''}));
+        };
+        // Fix 2026.12.22.1: a name that has to be shortened is shown first, to change it or cancel
+        chrome.runtime.sendMessage({...request, method: 'name-check'}, async n => {
+          if (chrome.runtime.lastError || !n) {
+            n = {};
+          }
+          if (n.reason) {
+            const typed = await self.namePrompt(n);
+            if (typed === null) {
+              return resolve({cancelled: true});
+            }
+            request.name = typed;
+          }
+          // the reply arrives when the whole job (download + merging) is over (Fix 2026)
+          chrome.runtime.sendMessage(request, r => resolve(r || {error: chrome.runtime.lastError ? chrome.runtime.lastError.message : ''}));
+        });
       }
       else {
         reject(new Error('error_7'));

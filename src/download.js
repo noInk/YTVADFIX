@@ -356,6 +356,85 @@ download.refused = (status, failure) => 'YouTube refused the download link (HTTP
 
 // refresh(itag): optional, resolves with that format read again from YouTube (new link), used when
 // the link expires during a long download
+// the audio saved with a video: the usual one (Opus for WebM, AAC for MP4) if it has one; a part of
+// the video needs an audio with an index too, otherwise the first audio that has one (Fix 2026)
+download.audioFor = (request, doMerge, opusmixing) => {
+  const guessed = doMerge && request.dash === 'v' ? download.guessAudio(request, opusmixing) : undefined;
+  return guessed && request.range && !download.clippable(guessed) ?
+    request.formats.filter(f => f.mimeType.startsWith('audio/') && download.clippable(f))[0] : guessed;
+};
+
+// Fix 2026.12.22.1: the name of the files, before anything is downloaded. At most 200 bytes from the
+// pattern (data/pattern.js, fit), the times of a part included; " - DASH_V", the extension and the
+// rest follow it, whole. On Windows the whole path must also stay within 259 characters, in the
+// folders known before the download: Firefox's (only its length, prefs.firefoxDirLength, from the
+// last download of this extension) and the one of merged and converted files ("Save merged and
+// converted files in").
+// Not with "Always ask for download location": the folder is chosen in the dialog, which also lets
+// the user change the name. request.name: a name the user typed when asked (no pattern).
+download.naming = (request, prefs, aInfo) => {
+  const fp = self.filePattern;
+  // the same name for the video and its audio: the resolution of the video, the bitrate of the
+  // audio, and no "undefined" when one of them is missing (Fix 2026.12.21.1)
+  const vInfo = request.dash === 'a' ? null : request.format;
+  const sound = request.dash === 'v' ? aInfo : request.format;
+  const formatValues = {
+    video_resolution: vInfo && vInfo.qualityLabel,
+    audio_bitrate: sound && sound.audioBitrate,
+    format: fp.codecs(request.format, request.dash === 'v' ? aInfo : null),
+    download_date: fp.today(),
+    part: request.clipLabel || ''
+  };
+  // the times of a part go where [part] is, or at the end of the name as before
+  const partAtEnd = request.details && request.clipLabel && !/\[part\]/.test(request.pattern || '') ?
+    ' - ' + request.clipLabel : '';
+  const room = fp.MAX - fp.bytes(partAtEnd);
+  // the room each folder leaves; the smallest wins. Below MIN_NAME the folder itself is too long:
+  // a shorter name would not make the path fit, so the name is not cut for it (only the 200 bytes),
+  // and the user is told to choose another folder
+  let free = Infinity;
+  let folder = '';
+  let kind = '';
+  if (prefs.os === 'win' && !prefs.saveAs) {
+    const folders = [];
+    const ff = prefs.firefoxDirLength || 0;
+    if (ff) {
+      folders.push([ff, fp.TAIL, 'firefox']);
+    }
+    if (prefs.savein || ff) {
+      folders.push([prefs.savein || ff, fp.OUT_TAIL, prefs.savein ? 'savein' : 'firefox']);
+    }
+    for (const [dir, tail, k] of folders) {
+      const room = fp.winRoom(dir, tail) - partAtEnd.length;
+      if (room < free) {
+        free = room;
+        folder = k === 'savein' ? dir : ''; // Firefox's folder: not known, only its length
+        kind = k;
+      }
+    }
+  }
+  const chars = free < fp.MIN_NAME ? Infinity : free;
+  const pattern = request.details ? request.pattern : request.filename;
+  const values = request.details ? {...request.details, ...formatValues} : formatValues;
+  const raw = fp.fill(pattern, values).trim();
+  const typed = typeof request.name === 'string' ? request.name.trim() : '';
+  const base = (typed ? fp.fit(typed, {}, room, chars) : fp.fit(pattern, values, room, chars)).trim() ||
+    request.videoId || 'video';
+  return {
+    name: base + partAtEnd,
+    base,
+    raw,
+    partAtEnd,
+    room,
+    chars: chars === Infinity ? 0 : chars,
+    // too long: the bytes (every system), the path (Windows), or the folder itself (Windows: not
+    // even MIN_NAME characters left), with the folder that leaves the least room and which one it is
+    reason: fp.bytes(raw) > room ? 'bytes' : raw.length > free ? (free < fp.MIN_NAME ? 'folder' : 'path') : '',
+    folder,
+    kind
+  };
+};
+
 download.get = (request, prefs, progress = () => {}, signal, refresh) => {
   const {doMerge, opusmixing, saveAs} = prefs;
   // "Always ask for download location" (Fix 2026): one dialog per job, for the main file only (the video,
@@ -740,10 +819,11 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
   };
 
   const file = async (format, name, ask) => {
+    // Fix 2026.12.22.1: no cut here any more (it was at 240 characters, after " - DASH_V" and the
+    // extension, which a long pattern lost); the name is already within 200 bytes (data/pattern.js)
     const filename = name
       .replace(/[`~!@#$%^&*()|+=?;:'",<>{}[\]\\/]/gi, '_')
-      .replace(/[\\/:*?"<>|]/g, '_')
-      .substring(0, 240);
+      .replace(/[\\/:*?"<>|]/g, '_');
     let urls = format.url;
     const length = Number(format.contentLength);
     if (typeof urls === 'string' && /\.googlevideo\.com\//.test(urls) && length > 0) {
@@ -826,30 +906,11 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
 
   // no separate audio for this video: save the video alone, the caller warns (Fix 2026)
   let noAudio = false;
-  // a part of the video needs an audio with an index too: the usual one (Opus for WebM, AAC for MP4)
-  // if it has one, otherwise the first audio that has one (Fix 2026)
-  const guessed = doMerge && request.dash === 'v' ? download.guessAudio(request, opusmixing) : undefined;
-  const aInfo = guessed && request.range && !download.clippable(guessed) ?
-    request.formats.filter(f => f.mimeType.startsWith('audio/') && download.clippable(f))[0] : guessed;
+  const aInfo = download.audioFor(request, doMerge, opusmixing);
   if (doMerge && request.dash === 'v' && !aInfo) {
     noAudio = true;
   }
-  // the same name for the video and its audio: the resolution of the video, the bitrate of the
-  // audio, and no "undefined" when one of them is missing (Fix 2026.12.21.1)
-  const vInfo = request.dash === 'a' ? null : request.format;
-  const sound = request.dash === 'v' ? aInfo : request.format;
-  const formatValues = {
-    video_resolution: vInfo && vInfo.qualityLabel,
-    audio_bitrate: sound && sound.audioBitrate,
-    format: self.filePattern.codecs(request.format, request.dash === 'v' ? aInfo : null),
-    download_date: self.filePattern.today(),
-    part: request.clipLabel || ''
-  };
-  // the times of a part go where [part] is, or at the end of the name as before
-  const partAtEnd = request.details && request.clipLabel && !/\[part\]/.test(request.pattern || '') ?
-    ' - ' + request.clipLabel : '';
-  const name = ((request.details ? self.filePattern.fill(request.pattern, {...request.details, ...formatValues}) :
-    self.filePattern.fill(request.filename, formatValues)).trim() || request.videoId || 'video') + partAtEnd;
+  const {name} = download.naming(request, prefs, aInfo);
 
   const jobs = [];
   // also used by data/options/ffmpeg.js to get FFmpeg's executable

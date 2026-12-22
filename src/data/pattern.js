@@ -14,7 +14,13 @@
  * The panel and the popup send the pattern and the video's details; the background (download.js)
  * fills them in one go with the resolution of the video and the bitrate of the audio it saves, so
  * that removing a missing token never touches the title. Tokens that are not in `values` stay as
- * they are. */
+ * they are.
+ * Fix 2026.12.22.1: `fit` keeps the name within 200 bytes (UTF-8): Linux allows 255 bytes per file
+ * name, macOS and Windows 255 characters, and a CJK title of 100 characters is already 300 bytes.
+ * The title and the author are shortened first (to a common size, with no "…"), so that the short tokens ([video_id],
+ * [part], the dates…) stay whole; only text typed in the pattern itself can be cut at the end.
+ * What the extension adds after it always stays whole: " - DASH_V", " - DASH_A", " - PART", the
+ * extension, ".chunk001" and FFmpeg's "-1.mkv" (at most 223 bytes in all). */
 'use strict';
 
 {
@@ -76,5 +82,94 @@
     published_date: date(vd.publishDate),
     duration: duration(vd.lengthSeconds)
   });
-  self.filePattern = {fill, codecs, date, today, time, duration, details};
+  // bytes in UTF-8, and a cut that never splits a character (e.g. an emoji)
+  const bytes = s => {
+    let n = 0;
+    for (const ch of String(s)) {
+      const c = ch.codePointAt(0);
+      n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+    }
+    return n;
+  };
+  const cut = (s, max) => {
+    let n = 0;
+    let out = '';
+    for (const ch of String(s)) {
+      n += bytes(ch);
+      if (n > max) {
+        break;
+      }
+      out += ch;
+    }
+    return out;
+  };
+  const TRAIL = /[\s\-_,.]+$/;
+  const MAX = 200;
+  // chars: also at most this many characters (UTF-16, as Windows counts them), for a path that
+  // must stay within Windows' 259 characters (Fix 2026.12.22.1). Each character is at least one
+  // byte, so a smaller byte limit also gives fewer characters.
+  const fit = (pattern, values, max = MAX, chars = Infinity) => {
+    let name = fitBytes(pattern, values, max);
+    for (let i = 0; i < 6 && name.length > chars; i += 1) {
+      name = fitBytes(pattern, values, Math.max(bytes(name) - (name.length - chars), 0));
+    }
+    return name;
+  };
+  const fitBytes = (pattern, values, max) => {
+    const v = {...values};
+    let name = fill(pattern, v);
+    // the title and the author down to a common size, the longer one first, so that neither is
+    // emptied while the other stays long
+    for (let i = 0; i < 6 && bytes(name) > max; i += 1) {
+      const keys = ['file_name', 'author'].filter(k => v[k] && String(v[k]).trim());
+      if (!keys.length) {
+        break;
+      }
+      const texts = keys.map(k => String(v[k]).trim());
+      const sizes = texts.map(bytes);
+      // a token used more than once in the pattern saves as many bytes each time it is cut (Fix
+      // 2026.12.22.1: "[file_name] - [file_name]…" used to empty the title)
+      const times = keys.map(k => pattern.split('[' + k + ']').length - 1 || 1);
+      const over = bytes(name) - max;
+      const saved = size => sizes.reduce((n, b, j) => b > size ? n + (b - size) * times[j] : n, 0);
+      let size = Math.max(...sizes);
+      while (size > 0 && saved(size) < over) {
+        size -= 1;
+      }
+      keys.forEach((k, j) => {
+        if (sizes[j] > size) {
+          // just cut, no "…" (Fix 2026.12.22.1)
+          v[k] = cut(texts[j], size).replace(TRAIL, '');
+        }
+      });
+      name = fill(pattern, v);
+    }
+    // still too long: text typed in the pattern (or a filled name sent as it is), cut at the end
+    return bytes(name) > max ? cut(name, max).replace(TRAIL, '') : name;
+  };
+  // Fix 2026.12.22.1: each token once. The Insert… menu offers a token only while it is not in the
+  // pattern, and Save keeps only its first place: a later one goes with the space or "-" before it,
+  // as a token with no value does
+  const TOKENS = ['file_name', 'author', 'published_date', 'duration', 'video_id', 'video_resolution',
+    'audio_bitrate', 'format', 'part', 'download_date'];
+  const repeated = pattern => TOKENS.filter(k => String(pattern || '').split('[' + k + ']').length > 2);
+  const dedupe = pattern => {
+    let s = String(pattern || '');
+    for (const k of repeated(s)) {
+      const end = s.indexOf('[' + k + ']') + k.length + 2;
+      s = s.slice(0, end) + s.slice(end).replace(new RegExp(SEP + '\\[' + k + '\\]', 'g'), '');
+    }
+    return s.trim();
+  };
+  // Fix 2026.12.22.1: Windows allows 259 characters for a whole path. What a folder leaves for a
+  // name, when `tail` more characters follow the name (download.js: " - DASH_V.webm.chunk1000" in
+  // Firefox's folder, "-99.opus" for FFmpeg's output); below MIN_NAME the folder itself is too long
+  const WIN_PATH = 259;
+  const TAIL = 24;
+  const OUT_TAIL = 8;
+  const MIN_NAME = 20;
+  // dir: a folder, or only its length in characters (Firefox's download folder: see common.js)
+  const winRoom = (dir, tail) => WIN_PATH - (typeof dir === 'number' ? dir : String(dir).replace(/[\\/]+$/, '').length) - 1 - tail;
+  self.filePattern = {fill, fit, bytes, cut, MAX, TOKENS, repeated, dedupe, WIN_PATH, TAIL, OUT_TAIL, MIN_NAME, winRoom,
+    codecs, date, today, time, duration, details};
 }

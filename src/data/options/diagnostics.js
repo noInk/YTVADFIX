@@ -36,6 +36,15 @@
     const commands = Object.entries(prefs.commands || {})
       .filter(([k, v]) => defaults[k] && v !== defaults[k])
       .map(([k, v]) => '  ' + k + ': ' + hidePaths(v));
+    // Windows: how many characters a folder leaves for names within 259 (data/pattern.js, winRoom)
+    const folderRoom = (dir, tail = self.filePattern.OUT_TAIL) => {
+      if (platform.os !== 'win') {
+        return '';
+      }
+      const room = self.filePattern.winRoom(dir, tail);
+      return (typeof dir === 'number' ? '' : ' (' + String(dir).replace(/[\\/]+$/, '').length + ' characters)') +
+        (room < self.filePattern.MIN_NAME ? ', too long for Windows' : ', leaves ' + room + ' for names on Windows');
+    };
     const lines = [
       '### Diagnostics (' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC)',
       'Build: ' + manifest.name + ' ' + manifest.version + ' (' + chrome.runtime.id + ')',
@@ -46,7 +55,11 @@
       'FFmpeg: ' + status('ffmpeg-status') + ' | path ' + (prefs.ffmpeg ? hidePaths(prefs.ffmpeg) : '(not set)'),
       // the pattern as saved (tokens and the text typed around them), not a name built from it (Fix 2026.12.21.1)
       'File-name pattern: ' + (prefs.pattern ? JSON.stringify(prefs.pattern) : '"[file_name].[extension]" (default)'),
-      'Save merged and converted files in: ' + (prefs.savein ? hidePaths(prefs.savein) : '(download folder)'),
+      'Save merged and converted files in: ' + (prefs.savein ? hidePaths(prefs.savein) + folderRoom(prefs.savein) : '(download folder)'),
+      // Fix 2026.12.22.1: only its length is known (from the last download), never the folder
+      'Firefox download folder: ' + (Number.isInteger(prefs.firefoxDirLength) && prefs.firefoxDirLength > 0 ?
+        prefs.firefoxDirLength + ' characters' + folderRoom(prefs.firefoxDirLength, self.filePattern.TAIL) :
+        'length not known yet (no download since this version)'),
       'Settings: ' + settings,
       'Changed FFmpeg commands: ' + (commands.length ? '\n' + commands.join('\n') : 'none'),
       'Last downloads (newest first):',
