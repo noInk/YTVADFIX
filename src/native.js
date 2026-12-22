@@ -177,7 +177,9 @@
       t('opt_nc_ok_plain', undefined, 'Video and Audio Extractor Helper found');
     const nodeText = node ? t('opt_nc_node_ok', [node], 'Node.js ' + node) : '';
     if (node && oldNode(node)) {
-      return {state: 'warn', installed: true, version, node, nodeText,
+      // works: it still works, so the options keep this result like one that passed (no new check
+      // each time they are opened or shown again)
+      return {state: 'warn', works: true, installed: true, version, node, nodeText,
         text: found + ', but ' + t('opt_nc_node_old', [node], 'its Node.js ' + node + ' has a known security flaw')};
     }
     return {state: 'ok', installed: true, version, node, nodeText, text: found};

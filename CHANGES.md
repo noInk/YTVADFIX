@@ -10,13 +10,27 @@ affiliated with or endorsed by Feller or InBasic.
 It uses its own add-on ID `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with
 the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio Downloader (Fix 2026)".
 
+## 2026.12.22.1 — December 2026
+
+- Options › 1: the FFmpeg check, like the Helper's, is made again once, the first time the options
+  are opened after an update of the extension, so that an FFmpeg already checked by an earlier
+  version gets the warning about an old FFmpeg (new in 2026.12.21.2, where it came only with
+  "Check again"). A warning about something that still works (an old FFmpeg, a Node.js with a
+  known flaw) is kept like a result that passed: it is not checked again each time the options
+  are opened or their tab is shown again, only with "Check again", "Find FFmpeg", "Check
+  Connection" on the setup page, or after the next update. Problems that stop the Helper or FFmpeg
+  from working are still checked again on every opening.
+- Options › About: "(the old native-client still works)" removed from the line about the Helper
+  (the old client still works, and Options › 1 still says so when it is the one found).
+
 ## 2026.12.21.2 — December 2026
 
 - The Video and Audio Extractor Helper setup page ("Check Connection") also shows the Node.js the
   Helper runs with ("Video and Audio Extractor Helper 1.0.1 found (Node.js 26.15.1)"), and warns
   about a Node.js 26 older than 26.15.1, which has a critical flaw in JSON.parse: update Node.js, or
   run the latest Helper's installer again if it downloaded Node.js itself (Helper 1.0.1 pins
-  26.15.1).
+  26.15.1). The list of those versions is in native.js, shared with the options: a new entry
+  reaches users with the update that brings it, at their next opening of the options.
 - Fixed: after installing a new Helper, Options › 1 kept showing the old version ("Video and Audio
   Extractor Helper 1.0.0 found") until "Check again": the options show their last check without
   asking the Helper again. Now the setup page writes what it finds (on opening or with "Check
@@ -38,9 +52,7 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
   itself once it gets old. It is still used; "How to install FFmpeg" and "Find FFmpeg" are shown
   again. A build that prints neither a copyright year nor a date stays "✓ FFmpeg … found", and the
   tooltip of "Installed" says that its age is unknown. The project page's table of messages has
-  both new warnings. The list of
-  those versions is in native.js, shared with the setup page: a new entry reaches users with the
-  update that brings it, at their next opening of the options.
+  both new warnings.
 
 ## 2026.12.21.1 — December 2026
 

@@ -88,7 +88,8 @@ async function checkNative(force = false) {
   // Fix 2026.12.21.2: also checked again the first time the options are opened after an update of
   // the extension (when the page is opened, never in the background), to show the Helper's
   // current version and its Node.js, and to warn about a Node.js with a known flaw
-  if (!force && last && last.state === 'ok' && last.ext === chrome.runtime.getManifest().version) {
+  // A warning for something that still works (an old Node.js: "works") is kept the same way
+  if (!force && last && (last.state === 'ok' || last.works) && last.ext === chrome.runtime.getManifest().version) {
     return show(last.state, last.text, last.installed, last);
   }
   show('busy', locale.get('opt_ff_checking'), button.value === locale.get('opt_014'));
@@ -103,7 +104,7 @@ async function checkNative(force = false) {
   if (!h.legacy) {
     // the Helper's version and its Node.js, or a warning for a Node.js with a known flaw (native.js)
     const d = window.nativeFS.describe(h);
-    return show(d.state, d.text, d.installed, {version: d.version, node: d.node, nodeText: d.nodeText});
+    return show(d.state, d.text, d.installed, {version: d.version, node: d.node, nodeText: d.nodeText, works: Boolean(d.works)});
   }
   // the old client works (1.x: everything; older: no Large files, no early Save dialog), but the
   // button still says "Install" and the line says why, until the native host is installed
@@ -165,7 +166,8 @@ let checking = 0;
 async function check(path, force = false) {
   const status = document.getElementById('ffmpeg-status');
   const id = checking += 1;
-  const show = (state, text, note = '') => {
+  // works: a warning for an FFmpeg that still works (an old one), kept like a result that passed
+  const show = (state, text, note = '', works = false) => {
     if (id !== checking) {
       return;
     }
@@ -174,7 +176,10 @@ async function check(path, force = false) {
     status.title = text;
     if (state !== 'busy') { // no flicker while checking again (e.g. on Save)
       buttons(state === 'ok', note);
-      remember('ffmpeg', {path, state, text, note});
+      // with the extension's version: after an update FFmpeg is checked again, once, when the
+      // options are opened (Fix 2026.12.21.2: so that a result kept by 2026.12.21.1 gets the new
+      // "old FFmpeg" warning)
+      remember('ffmpeg', {path, state, text, note, works, ext: chrome.runtime.getManifest().version});
     }
   };
   path = (path || '').trim();
@@ -182,8 +187,9 @@ async function check(path, force = false) {
     return show('', '');
   }
   const last = (await cached()).ffmpeg;
-  if (!force && last && last.path === path && last.state === 'ok') {
-    return show(last.state, last.text, last.note);
+  if (!force && last && last.path === path && (last.state === 'ok' || last.works) &&
+    last.ext === chrome.runtime.getManifest().version) {
+    return show(last.state, last.text, last.note, last.works);
   }
   show('busy', locale.get('opt_ff_checking'));
   // 1. is the native host there?
@@ -209,7 +215,7 @@ async function check(path, force = false) {
     if (ffmpegOld(r)) {
       // still used: the warning, and "How to install FFmpeg" / "Find FFmpeg" shown again
       return show('warn', (r.year ? chrome.i18n.getMessage('opt_ff_old_year', [r.version, String(r.year)]) :
-        chrome.i18n.getMessage('opt_ff_old', [r.version])) || 'FFmpeg ' + r.version + ' found, but it is old');
+        chrome.i18n.getMessage('opt_ff_old', [r.version])) || 'FFmpeg ' + r.version + ' found, but it is old', '', true);
     }
     // no copyright year and no date in the version: its age cannot be told, said in the tooltip only
     const unknown = !r.year && !/^\d{4}-\d{2}-\d{2}$/.test(r.version) ? locale.get('opt_ff_age_unknown') : '';
@@ -388,10 +394,12 @@ document.addEventListener('visibilitychange', async () => {
   }
   lastCheck = Date.now();
   const c = await cached();
-  if (!c.native || c.native.state !== 'ok') {
+  // not for a warning about something that still works (an old FFmpeg or Node.js): Save, "Check
+  // Connection" on the setup page or the next update of the extension check it again
+  if (!c.native || (c.native.state !== 'ok' && !c.native.works)) {
     checkNative(true);
   }
-  if (c.ffmpeg && c.ffmpeg.path && c.ffmpeg.state !== 'ok') {
+  if (c.ffmpeg && c.ffmpeg.path && c.ffmpeg.state !== 'ok' && !c.ffmpeg.works) {
     check(c.ffmpeg.path, true);
   }
 });
