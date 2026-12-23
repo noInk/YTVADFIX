@@ -582,3 +582,12 @@ test('name-check: what download.naming says, nothing with "Always ask"; the stor
     assert.equal(seen[0].firefoxDirLength, want);
   }
 });
+
+// Fix 2026.12.23.1: only the marker at the end of the name goes, not the same words in the title
+test('merged name: " - PART" or " - DASH_V" inside a title stays, the marker at the end goes', async () => {
+  let r = await run(3, named('/dl', 'Concert - PART 2 - DASH_V live'));
+  assert.deepEqual(r.b.log.filter(l => l.startsWith('merge')), ['merge Concert - PART 2 - DASH_V live.mp4']);
+  const firefoxCopy = [{id: 1, filename: '/dl/Song - DASH_V(1).mp4', mime: 'video/mp4'}, {id: 2, filename: '/dl/Song - DASH_A(1).mp4', mime: 'audio/mp4'}];
+  r = await run(3, firefoxCopy);
+  assert.deepEqual(r.b.log.filter(l => l.startsWith('merge')), ['merge Song(1).mp4']);
+});

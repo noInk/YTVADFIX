@@ -22,6 +22,15 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
   Linux, Firefox keeps them, and the Helper runs FFmpeg without a shell, with each name as one
   argument (download.safeName). [ and ] in a title also stay: a title is put into the pattern in
   one pass and never read again as a token (pattern.js).
+- Fixed: a title with a no-break space or another invisible character could not be downloaded:
+  Firefox's downloads.download refuses them ("filename must not contain illegal characters",
+  Firefox bug 2030811), and they are common in titles (e.g. French "Titre : …"). No-break and
+  other Unicode spaces (U+00A0, U+1680, U+2000–U+200A, U+202F, U+205F, U+3000) become a plain
+  space; the soft hyphen, zero-width space, word joiner and byte order mark (U+00AD, U+200B,
+  U+2060, U+FEFF) are left out. Zero-width joiners stay (they join emoji such as 👨‍👩‍👧).
+- Fixed: the merged or converted file lost " - PART", " - DASH_V" or " - DASH_A" when the title
+  itself held them ("Concert - PART 2" became "Concert 2"): only the marker at the end of the
+  name is removed now, before a "(1)" Firefox may add.
 - CHANGES.md: the 2026.12.22.1 entry rewrapped (same text).
 
 ## 2026.12.22.1 — December 2026

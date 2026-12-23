@@ -583,7 +583,9 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
         const root = vd.asked ? ffmpeg.parent(vd.filename) : prefs.savein || ffmpeg.parent(vd.filename);
         let [leafname, extension] = ffmpeg.extract(vd.filename);
         const ad = ds.length > 1 ? ds.filter(d => d !== vd).shift() : undefined;
-        leafname = leafname.replace(' - DASH_V', '').replace(' - DASH_A', '').replace(' - PART', '');
+        // only the marker at the end (before a "(1)" Firefox may add): a title such as "Concert -
+        // PART 2" keeps its words (Fix 2026.12.23.1; it used to lose the first " - PART")
+        leafname = leafname.replace(/ - (?:DASH_V|DASH_A|PART)(\(\d+\))?$/, '$1');
         // Fix 2026.12.22.1: checked again with the folder where it really goes
         leafname = fitOutput(root, leafname);
         const range = request.range;

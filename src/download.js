@@ -362,12 +362,16 @@ download.refused = (status, failure) => 'YouTube refused the download link (HTTP
 // is a folder everywhere), Firefox's downloads.download refuses "%" (since Firefox 129) and control
 // characters: those become "_". Invisible direction marks (U+200E, U+200F, U+202A-U+202E,
 // U+2066-U+2069), which can hide a file's real extension, are left out, and so are dots and spaces
-// at the start (Firefox drops them). Everything else stays as in the title: ( ) [ ] ' , ! & + = ; ~
+// at the start (Firefox drops them). downloads.download also refuses other invisible characters
+// that titles often hold (Firefox bug 2030811): no-break and other Unicode spaces become a plain
+// space (U+00A0, U+1680, U+2000-U+200A, U+202F, U+205F, U+3000), and the soft hyphen, zero-width
+// space, word joiner and byte order mark are left out (U+00AD, U+200B, U+2060, U+FEFF). Everything else stays as in the title: ( ) [ ] ' , ! & + = ; ~
 // @ # $ ^ { } ` are valid on Windows, macOS and Linux, and FFmpeg gets the names without a shell.
 // (Until 2026.12.22.1, as in the original add-on, all of them became "_": "(Official) [4K]" was
 // saved as "_Official_ _4K_".)
 download.safeName = name => String(name)
-  .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+  .replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, ' ')
+  .replace(/[\u00ad\u200b\u2060\ufeff\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
   .replace(/[\\/:*?"<>|%\u0000-\u001f\u007f-\u009f]/g, '_')
   .replace(/^[\s.]+/, '');
 

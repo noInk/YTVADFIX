@@ -567,7 +567,8 @@
             "/" does not make a subfolder.</li>
           <li>A name is at most 200 bytes, and on Windows the whole path at most 259 characters: see <a href="#long-names">Why was a file name shortened?</a></li>
           <li>Only the characters that cannot be in a file name are replaced with "_": <code>\ / : * ? " &lt; &gt; |</code> (Windows), <code>%</code> (refused by Firefox) and control characters.
-            Invisible direction marks are left out, and so are dots or spaces at the start. Everything else stays as in the title, e.g. <code>( ) [ ] ' , ! &amp; + = ; #</code>.</li>
+            No-break and other special spaces become plain spaces; invisible characters (direction marks, zero-width spaces, soft hyphens) are left out, and so are dots or spaces at the start.
+            Everything else stays as in the title, e.g. <code>( ) [ ] ' , ! &amp; + = ; #</code>.</li>
           <li>Each detail goes in once: <i>Insert…</i> marks with ✓ those already in the pattern and does not add them again.
             One typed twice by hand is pointed out under the field, and <i>Save</i> keeps only its first place (with the space or "-" before the others).</li>
           <li><i>Clear</i>, at the end of the <i>Insert…</i> menu, brings the pattern back to <code>[file_name]</code>; an empty pattern means the same.</li>

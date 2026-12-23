@@ -358,4 +358,9 @@ test('download: safeName replaces only what Windows or Firefox refuse, the rest 
   assert.equal(download.safeName('evil\u202Egpj.exe \u200Fmark\u2066x\u2069'), 'evilgpj.exe markx');
   assert.equal(download.safeName('...hidden'), 'hidden');
   assert.equal(download.safeName(' .hack//Sign'), 'hack__Sign');
+  // refused by downloads.download (Firefox bug 2030811): Unicode spaces become spaces, the
+  // invisible ones go; zero-width joiners in emoji (U+200D) and Japanese text stay
+  assert.equal(download.safeName('Titre\u00a0: live\u202fmix\u3000東京'), 'Titre _ live mix 東京');
+  assert.equal(download.safeName('soft\u00adhy\u200bphen\u2060x\ufeff'), 'softhyphenx');
+  assert.equal(download.safeName('family 👨\u200d👩\u200d👧 カタカナ'), 'family 👨\u200d👩\u200d👧 カタカナ');
 });
