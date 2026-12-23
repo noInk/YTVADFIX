@@ -169,13 +169,27 @@
         <col width="150"></col>
         <col></col>
       </colgroup>
+      <!-- full-width look-alikes for the characters that cannot be in a file name: off by default -->
       <tr>
+        <td><label data-i18n="opt_519" for="fullwidth"></label></td>
+        <td><input type="checkbox" id="fullwidth"></td>
+      </tr>
+      <tr>
+        <td colspan="2" class="more">
+          <details>
+            <summary data-i18n="opt_519_how"></summary>
+            <span data-i18n="opt_519_hint"></span>
+          </details>
+        </td>
+      </tr>
+      <!-- "status-row": the label on the line of the field, not in the middle of the cell -->
+      <tr class="status-row">
         <td data-i18n="opt_311"></td>
         <td>
-          <div style="display: flex;">
-            <input type="text" id="pattern" style="flex: 1;" aria-describedby="pattern-ext pattern-note">
+          <div style="display: flex; align-items: baseline;">
+            <input type="text" id="pattern" style="flex: 1; min-width: 0;" aria-describedby="pattern-ext pattern-note">
             <span id="pattern-ext" class="pattern-ext" title="The extension is always added at the end">.[extension]</span>
-            <select data-cmd="insert" title="Insert">
+            <select data-cmd="insert" title="Insert" style="flex: none; width: 8em;">
               <option value="" selected data-i18n="opt_insert"></option>
               <optgroup label="Video">
                 <option value="[file_name]">[file_name]</option>
@@ -199,7 +213,7 @@
           <div id="pattern-note" class="pattern-note" aria-live="polite" hidden></div>
         </td>
       </tr>
-      <tr>
+      <tr class="status-row">
         <td><label data-i18n="opt_312" for="savein"></label></td>
         <td colspan="2"><input type="text" id="savein" aria-describedby="savein-length"> <span id="savein-status" class="check" aria-live="polite"></span>
           <div id="savein-length" class="pattern-note" aria-live="polite" hidden></div></td>

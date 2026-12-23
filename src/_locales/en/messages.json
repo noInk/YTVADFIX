@@ -153,7 +153,7 @@
     "message": "How are the names and the folder chosen?"
   },
   "opt_31_hint": {
-    "message": "The pattern builds the name of every saved file; the extension (.mp4, .webm, .m4a, .mp3…) is fixed and always added at the end, and Insert… puts a detail where the cursor is, each detail once (a detail used twice is kept only in its first place on Save). [format] is the codecs of the file (e.g. VP9-Opus), [part] the times of \"Only a part\" (without it, they are added at the end). A detail that YouTube does not give (e.g. [published_date]) or that the file does not have (the bitrate of a video without sound) is left out, with the space or \"-\" before it. \"/\" does not make a subfolder. Empty pattern: [file_name]. A name is at most 200 bytes (Japanese or Chinese characters take 3, emoji 4): a longer one gets a shorter title and author, and the panel or the popup shows it before the download, to change it or cancel. \"Save merged and converted files in\" takes a full path of an existing folder (e.g. C:\\Videos or /home/me/Videos); merged videos, MP3/AAC conversions and cut parts go there. Empty: in Firefox's download folder (Settings › General › Downloads), not the last folder used. With \"Always ask for download location\" on, they go to the folder chosen in the dialog, which opens in the last folder you chose there."
+    "message": "The pattern builds the name of every saved file; the extension (.mp4, .webm, .m4a, .mp3…) is fixed and always added at the end, and Insert… puts a detail where the cursor is, each detail once (a detail used twice is kept only in its first place on Save). [format] is the codecs of the file (e.g. VP9-Opus), [part] the times of \"Only a part\" (without it, they are added at the end). A detail that YouTube does not give (e.g. [published_date]) or that the file does not have (the bitrate of a video without sound) is left out, with the space or \"-\" before it. \"/\" does not make a subfolder. Empty pattern: [file_name]. Characters that cannot be in a file name (\\ / : * ? \" < > |) become \"_\", or look-alikes with the option above; everything else stays as in the title. A name is at most 200 bytes (Japanese or Chinese characters take 3, emoji 4): a longer one gets a shorter title and author, and the panel or the popup shows it before the download, to change it or cancel. \"Save merged and converted files in\" takes a full path of an existing folder (e.g. C:\\Videos or /home/me/Videos); merged videos, MP3/AAC conversions and cut parts go there. Empty: in Firefox's download folder (Settings › General › Downloads), not the last folder used. With \"Always ask for download location\" on, they go to the folder chosen in the dialog, which opens in the last folder you chose there."
   },
   "opt_savein_ok": {
     "message": "Folder found"
@@ -415,6 +415,15 @@
   },
   "opt_518_hint": {
     "message": "The start and the end you set stay while the download panel is open, also if you move it with the arrow. They are lost when the panel is closed, when YouTube goes to another video, and when the extension is updated: an update closes the open panels (a download already running goes on, and the update waits for it). Set them again after reopening the panel."
+  },
+  "opt_519": {
+    "message": "Full-width look-alikes in file names"
+  },
+  "opt_519_how": {
+    "message": "Which characters, and what changes?"
+  },
+  "opt_519_hint": {
+    "message": "Some characters cannot be in a file name: \\ / : * ? \" < > | (Windows forbids them, Firefox refuses them everywhere). Off, they become \"_\": \"Song | Live: Part 2?\" is saved as \"Song _ Live_ Part 2_\". On, each gets an allowed look-alike: \\ → ⧹, / → ⧸, : → ：, * → ＊, ? → ？, \" → ＂, < → ＜, > → ＞, | → ｜, so it is saved as \"Song ｜ Live： Part 2？\". They look the same but are different characters (searching for \"|\" will not find the file), and each takes 3 bytes of the 200 a name may have. \"%\" and control characters still become \"_\"."
   },
   "opt_5145": {
     "message": "Original orange popup and download panel (in every theme, instead of the light or dark greys)"

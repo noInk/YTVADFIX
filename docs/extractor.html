@@ -566,9 +566,7 @@
           <li>Characters that some systems do not allow in names, and a few more (<code>/ \ : * ? " &lt; &gt; | ( ) [ ] { } + = &amp; ! # $ % @ ^ ; ' , ~ `</code>), become <code>_</code>:
             "/" does not make a subfolder.</li>
           <li>A name is at most 200 bytes, and on Windows the whole path at most 259 characters: see <a href="#long-names">Why was a file name shortened?</a></li>
-          <li>Only the characters that cannot be in a file name are replaced with "_": <code>\ / : * ? " &lt; &gt; |</code> (Windows), <code>%</code> (refused by Firefox) and control characters.
-            No-break and other special spaces become plain spaces; invisible characters (direction marks, zero-width spaces, soft hyphens) are left out, and so are dots or spaces at the start.
-            Everything else stays as in the title, e.g. <code>( ) [ ] ' , ! &amp; + = ; #</code>.</li>
+          <li>Only the characters that cannot be in a file name are changed, everything else stays as in the title: see <a href="#characters">Why are some characters of the title replaced?</a></li>
           <li>Each detail goes in once: <i>Insert…</i> marks with ✓ those already in the pattern and does not add them again.
             One typed twice by hand is pointed out under the field, and <i>Save</i> keeps only its first place (with the space or "-" before the others).</li>
           <li><i>Clear</i>, at the end of the <i>Insert…</i> menu, brings the pattern back to <code>[file_name]</code>; an empty pattern means the same.</li>
@@ -598,6 +596,31 @@
             so the name stays whole and the panel says to choose a shorter folder, in the options or in Firefox (<i>Settings › General › Downloads</i>).
             You can still download: FFmpeg 6.0 or later writes such paths, an older one cannot, and Windows Explorer has trouble with them.</li>
           <li><b>To avoid it</b>: use fewer details in the pattern, or a shorter folder. <i>Copy diagnostics</i> shows how long the folders are, without showing them.</li>
+        </ul>
+      </details>
+      <details id="characters">
+        <summary>Why are some characters of the title replaced (or shown as ｜ ： ？)?</summary>
+        <p>A file name cannot hold every character a YouTube title can. If the extension gave Firefox a name with one of them, Firefox would not fix it: the download would fail
+          ("filename must not contain illegal characters"). So the extension changes only those, and keeps everything else as it is in the title.</p>
+        <table>
+          <tr><th>Characters</th><th>Why</th><th>Saved as</th></tr>
+          <tr><td><code>\ / : * ? " &lt; &gt; |</code></td><td>forbidden by Windows (<code>/</code> makes a folder everywhere); Firefox refuses them on every system</td><td><code>_</code>, or a look-alike (below)</td></tr>
+          <tr><td><code>%</code></td><td>refused by Firefox since version 129</td><td><code>_</code></td></tr>
+          <tr><td>control characters (line breaks, tabs…)</td><td>invisible, refused by Firefox</td><td><code>_</code></td></tr>
+          <tr><td>no-break and other special spaces</td><td>refused by Firefox, and common in titles (e.g. French "Titre : …")</td><td>a plain space</td></tr>
+          <tr><td>invisible characters: soft hyphen, zero-width space, word joiner, byte order mark, direction marks</td><td>refused by Firefox; direction marks can also hide a file's real extension (e.g. make "…gpj.exe" look like "…exe.jpg")</td><td>left out</td></tr>
+          <tr><td>dots or spaces at the start</td><td>Firefox drops them (and a name starting with "." is hidden on Linux and macOS)</td><td>left out</td></tr>
+          <tr><td>everything else: <code>( ) [ ] ' , ! &amp; + = ; ~ @ # $ ^ { }</code>, accents, Japanese, emoji…</td><td>valid on Windows, macOS and Linux</td><td>as in the title</td></tr>
+        </table>
+        <p>So <i>Artist - Song (Official Video) [4K]</i> is saved as it is. Until version 2026.12.22.1, as in the original add-on, all those other characters became "_" too
+          (<i>Artist - Song _Official Video_ _4K_</i>).</p>
+        <p><b>Full-width look-alikes</b>: above the file-name pattern (<i>3 · Saving Options</i>, off by default), this option gives the forbidden characters an allowed look-alike instead of "_":
+          <code>｜ ： ？ ＊ ＂ ＜ ＞ ⧸ ⧹</code>, so <i>Song | Live: Part 2?</i> is saved as <i>Song ｜ Live： Part 2？</i> instead of <i>Song _ Live_ Part 2_</i>.</p>
+        <ul>
+          <li>They look the same but are <b>different characters</b>: searching for "|" or ":" will not find the file, and in a terminal they are typed differently.</li>
+          <li>Each takes 3 bytes instead of 1, counted in the 200 bytes a name may have (see <a href="#long-names">Why was a file name shortened?</a>).</li>
+          <li><code>%</code> and control characters still become "_": they have no look-alike.</li>
+          <li>They are used in the panel, the popup, the question before the download and for <i>Download with Turbo Download Manager</i>. A name you change in Firefox's "Save as" dialog is up to Firefox.</li>
         </ul>
       </details>
       <details>

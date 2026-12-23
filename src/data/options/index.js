@@ -156,6 +156,7 @@ function save() {
   saveinLength();
   const saveAs = document.getElementById('saveAs').checked;
   const faqs = document.getElementById('faqs').checked;
+  const fullwidth = document.getElementById('fullwidth').checked;
   const notification = document.getElementById('notification').checked;
   const statusInterval = Math.min(10, Math.max(1, Number(document.getElementById('statusInterval').value) || 3));
   document.getElementById('statusInterval').value = statusInterval;
@@ -189,6 +190,7 @@ function save() {
     notification,
     statusInterval,
     faqs,
+    fullwidth,
     commands
   }, () => {
     const status = document.getElementById('status');
@@ -228,6 +230,7 @@ function restore() {
     notification: true,
     statusInterval: 3,
     faqs: false,
+    fullwidth: false,
     commands: {
       toMP3: '-loglevel error -i %input -q:a 0 %output',
       toAAC: '-loglevel error -i %input -map 0:a -c:a aac -b:a 256k %output',
@@ -271,6 +274,7 @@ function restore() {
     document.getElementById('notification').checked = prefs.notification;
     document.getElementById('statusInterval').value = prefs.statusInterval;
     document.getElementById('faqs').checked = prefs.faqs;
+    document.getElementById('fullwidth').checked = prefs.fullwidth;
   });
 }
 document.addEventListener('DOMContentLoaded', restore);

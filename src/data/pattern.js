@@ -171,6 +171,15 @@
   const MIN_NAME = 20;
   // dir: a folder, or only its length in characters (Firefox's download folder: see common.js)
   const winRoom = (dir, tail) => WIN_PATH - (typeof dir === 'number' ? dir : String(dir).replace(/[\\/]+$/, '').length) - 1 - tail;
+  // Fix 2026.12.23.1, Options › 3 "Full-width look-alikes", above the file-name pattern (off by default): the
+  // characters that cannot be in a file name get a full-width look-alike instead of "_", e.g.
+  // "Song | Live: Part 2?" -> "Song ｜ Live： Part 2？". Each takes 3 bytes instead of 1, so names
+  // are converted before they are measured (download.naming). "%" and control characters stay "_".
+  const FULLWIDTH = {'\\': '⧹', '/': '⧸', ':': '：', '*': '＊', '?': '？', '"': '＂', '<': '＜', '>': '＞', '|': '｜'};
+  const fullwidth = s => String(s).replace(/[\\/:*?"<>|]/g, c => FULLWIDTH[c]);
+  // the values and the text of a pattern with full-width look-alikes (the tokens' [ ] stay)
+  const fullwidthAll = (pattern, values) => [fullwidth(pattern),
+    Object.fromEntries(Object.entries(values).map(([k, v]) => [k, typeof v === 'string' ? fullwidth(v) : v]))];
   self.filePattern = {fill, fit, bytes, cut, MAX, TOKENS, repeated, dedupe, WIN_PATH, TAIL, OUT_TAIL, MIN_NAME, winRoom,
-    codecs, date, today, time, duration, details};
+    fullwidth, fullwidthAll, codecs, date, today, time, duration, details};
 }

@@ -389,7 +389,8 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
       response({});
       return;
     }
-    chrome.storage.local.get({doMerge: true, opusmixing: false, saveAs: false, savein: '', firefoxDirLength: 0}, prefs => {
+    chrome.storage.local.get({doMerge: true, opusmixing: false, saveAs: false, savein: '', firefoxDirLength: 0,
+      fullwidth: false}, prefs => {
       prefs.os = platformOS;
       prefs.firefoxDirLength = dirLength(prefs.firefoxDirLength);
       const n = download.naming(request, prefs, download.audioFor(request, prefs.doMerge, prefs.opusmixing));
@@ -442,6 +443,7 @@ chrome.runtime.onMessage.addListener((request, sender, response) => {
       savein: '',
       saveAs: false,
       firefoxDirLength: 0,
+      fullwidth: false,
       commands: {
         toMP3: '-loglevel error -i %input -q:a 0 %output',
         toAAC: AAC_DEFAULT,

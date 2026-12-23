@@ -99,20 +99,26 @@ document.addEventListener('click', e => {
       }
 
       chrome.storage.local.get({
-        pattern: '[file_name].[extension]'
+        pattern: '[file_name].[extension]',
+        fullwidth: false
       }, prefs => {
         const o = document.getElementById('items').o;
         const {format} = item;
         // Fix 2026.12.22.1: within 200 bytes too, shortened directly (no question: Turbo Download
         // Manager saves it, in its own folder); the extension always follows whole
-        const filename = (filePattern.fit(prefs.pattern, {
+        let pattern = prefs.pattern;
+        let values = {
           ...filePattern.details(o.videoDetails),
           download_date: filePattern.today(),
           part: '',
           video_resolution: format.qualityLabel,
           audio_bitrate: format.audioBitrate,
           format: filePattern.codecs(format)
-        }).trim() || o.videoDetails.videoId) + '.' + format.container;
+        };
+        if (prefs.fullwidth) { // full-width look-alikes (Options › 3), before measuring
+          [pattern, values] = filePattern.fullwidthAll(pattern, values);
+        }
+        const filename = (filePattern.fit(pattern, values).trim() || o.videoDetails.videoId) + '.' + format.container;
         const job = {
           threads: 3,
           filename

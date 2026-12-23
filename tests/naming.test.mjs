@@ -72,3 +72,27 @@ test('naming: a folder too long for Windows is said as such, with which one it i
   // a short name fits even a tight folder: nothing to ask
   assert.equal(download.naming(req({details: {file_name: 'Song', video_id: ''}}), {...win, savein: 'D:\\' + 'x'.repeat(220)}, a).reason, '');
 });
+
+// Fix 2026.12.23.1: Options › Misc "full-width look-alikes" (off by default)
+test('naming: full-width look-alikes, measured before the 200-byte limit; off by default', async () => {
+  const dir = tmpdir('naming5');
+  const {g, download} = downloadContext(dir);
+  const title = 'Song | Live: Part 2? "Best" <x> a/b\\c *';
+  const r = req({pattern: '[file_name] - [video_id]', details: {file_name: title, video_id: 'dQw4w9WgXcQ'}});
+  // off: the forbidden characters become "_" later, in safeName
+  assert.equal(download.naming(r, base, a).base, title + ' - dQw4w9WgXcQ');
+  // on: look-alikes in the name itself, and the prompt is told to count them so
+  const on = download.naming(r, {...base, fullwidth: true}, a);
+  assert.equal(on.base, 'Song ｜ Live： Part 2？ ＂Best＂ ＜x＞ a⧸b⧹c ＊ - dQw4w9WgXcQ');
+  assert.equal(on.fullwidth, true);
+  // 3 bytes each: a long title with many of them is measured as it will be saved
+  const many = download.naming(req({details: {file_name: '|'.repeat(120), video_id: 'dQw4w9WgXcQ'}}), {...base, fullwidth: true}, a);
+  assert.equal(many.reason, 'bytes');
+  assert.ok(Buffer.byteLength(many.base) <= 200, String(Buffer.byteLength(many.base)));
+  // the saved files: look-alikes kept, "%" still "_"
+  g.fetch = googlevideo().fetch;
+  const ds = await download.get(req({details: {file_name: 'Q&A | 100% live?', video_id: 'dQw4w9WgXcQ'}}),
+    {...base, fullwidth: true, diskParts: false, diskPartSize: 1024});
+  assert.deepEqual(Array.from(ds, d => path.basename(d.filename)),
+    ['Q&A ｜ 100_ live？ - dQw4w9WgXcQ - DASH_V.mp4', 'Q&A ｜ 100_ live？ - dQw4w9WgXcQ - DASH_A.mp4']);
+});

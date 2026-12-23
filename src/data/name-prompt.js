@@ -87,8 +87,10 @@
     const update = () => {
       input.style.height = 'auto'; // as tall as the name, up to the space there is
       input.style.height = input.scrollHeight + 2 + 'px';
-      const b = fp.bytes(input.value.trim());
-      const c = input.value.trim().length;
+      // as it will be saved: with full-width look-alikes when they are on (Options › 3)
+      const typed = n.fullwidth ? fp.fullwidth(input.value.trim()) : input.value.trim();
+      const b = fp.bytes(typed);
+      const c = typed.length;
       const over = b > n.room || (n.chars > 0 && c > n.chars);
       count.dataset.over = over;
       count.textContent = msg('np_count_bytes', [String(b), String(n.room)]) +

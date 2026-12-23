@@ -431,10 +431,15 @@ download.naming = (request, prefs, aInfo) => {
     }
   }
   const chars = free < fp.MIN_NAME ? Infinity : free;
-  const pattern = request.details ? request.pattern : request.filename;
-  const values = request.details ? {...request.details, ...formatValues} : formatValues;
+  let pattern = request.details ? request.pattern : request.filename;
+  let values = request.details ? {...request.details, ...formatValues} : formatValues;
+  let typed = typeof request.name === 'string' ? request.name.trim() : '';
+  // full-width look-alikes (Options › 3): before the name is measured, as they take 3 bytes
+  if (prefs.fullwidth) {
+    [pattern, values] = fp.fullwidthAll(pattern || '', values);
+    typed = fp.fullwidth(typed);
+  }
   const raw = fp.fill(pattern, values).trim();
-  const typed = typeof request.name === 'string' ? request.name.trim() : '';
   const base = (typed ? fp.fit(typed, {}, room, chars) : fp.fit(pattern, values, room, chars)).trim() ||
     request.videoId || 'video';
   return {
@@ -448,7 +453,8 @@ download.naming = (request, prefs, aInfo) => {
     // even MIN_NAME characters left), with the folder that leaves the least room and which one it is
     reason: fp.bytes(raw) > room ? 'bytes' : raw.length > free ? (free < fp.MIN_NAME ? 'folder' : 'path') : '',
     folder,
-    kind
+    kind,
+    fullwidth: Boolean(prefs.fullwidth)
   };
 };
 

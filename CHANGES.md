@@ -22,6 +22,13 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
   Linux, Firefox keeps them, and the Helper runs FFmpeg without a shell, with each name as one
   argument (download.safeName). [ and ] in a title also stay: a title is put into the pattern in
   one pass and never read again as a token (pattern.js).
+- New, Options › 3, above the file-name pattern: "Full-width look-alikes in file names", off by
+  default (explained in its own "Which characters, and what changes?"): the characters
+  that cannot be in a file name get a full-width look-alike that is allowed instead of "_" (｜ ：
+  ？ ＊ ＂ ＜ ＞ ⧸ ⧹), so "Song | Live: Part 2?" is saved as "Song ｜ Live： Part 2？". Each takes 3
+  bytes instead of 1, so the name is converted before it is measured against the 200 bytes, and
+  the question before the download counts it so; also for the Turbo Download Manager name. "%"
+  and control characters still become "_". Shown in "Copy diagnostics" (fullwidth=true).
 - Fixed: a title with a no-break space or another invisible character could not be downloaded:
   Firefox's downloads.download refuses them ("filename must not contain illegal characters",
   Firefox bug 2030811), and they are common in titles (e.g. French "Titre : …"). No-break and
@@ -31,6 +38,14 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
 - Fixed: the merged or converted file lost " - PART", " - DASH_V" or " - DASH_A" when the title
   itself held them ("Concert - PART 2" became "Concert 2"): only the marker at the end of the
   name is removed now, before a "(1)" Firefox may add.
+- Options › 3: "File-name pattern" and "Save merged and converted files in" sit on the line of their
+  fields; the "Insert…" menu is narrower so the pattern gets the room, and field, ".[extension]" and
+  "Insert…" end where the folder field ends. The new option has its own row above the pattern, with
+  its checkbox on the right like the others, and its own "Which characters, and what changes?" below it. New options screenshot
+  on the project page.
+- Project page: new FAQ "Why are some characters of the title replaced (or shown as ｜ ： ？)?"
+  (#characters), linked from the one about names: which characters change, why, and the
+  full-width look-alikes.
 - CHANGES.md: the 2026.12.22.1 entry rewrapped (same text).
 
 ## 2026.12.22.1 — December 2026
