@@ -10,25 +10,25 @@ const {fill} = g.filePattern;
 const details = {file_name: 'Live at Wembley (Official) - 2024 [4K]', author: 'Queen', video_id: 'abc123def45', published_date: ''};
 
 test('pattern: every token replaced, [extension] dropped, empty pattern means [file_name]', () => {
-  assert.equal(fill('[file_name].[extension]', details), 'Live at Wembley (Official) - 2024 _4K_');
-  assert.equal(fill('[author] - [file_name] ([video_id])', details), 'Queen - Live at Wembley (Official) - 2024 _4K_ (abc123def45)');
+  assert.equal(fill('[file_name].[extension]', details), 'Live at Wembley (Official) - 2024 [4K]');
+  assert.equal(fill('[author] - [file_name] ([video_id])', details), 'Queen - Live at Wembley (Official) - 2024 [4K] (abc123def45)');
   assert.equal(fill('[file_name] [file_name]', {file_name: 'A'}), 'A A');
-  assert.equal(fill('', details), details.file_name.replace('[4K]', '_4K_'));
-  assert.equal(fill('  ', details), details.file_name.replace('[4K]', '_4K_'));
+  assert.equal(fill('', details), details.file_name);
+  assert.equal(fill('  ', details), details.file_name);
 });
 
 test('pattern: a token with no value goes with the separators before it, the title is never touched', () => {
   const v = {...details, file_name: 'Song -', video_resolution: '', audio_bitrate: 128};
   assert.equal(fill('[file_name] [video_resolution] [audio_bitrate]', v), 'Song - 128');
-  assert.equal(fill('[file_name] - [published_date].[extension]', details), 'Live at Wembley (Official) - 2024 _4K_');
-  assert.equal(fill('[published_date] - [file_name]', details), 'Live at Wembley (Official) - 2024 _4K_');
+  assert.equal(fill('[file_name] - [published_date].[extension]', details), 'Live at Wembley (Official) - 2024 [4K]');
+  assert.equal(fill('[published_date] - [file_name]', details), 'Live at Wembley (Official) - 2024 [4K]');
   assert.equal(fill('[file_name] [audio_bitrate]', {file_name: 'T', audio_bitrate: undefined}), 'T');
   assert.equal(fill('[file_name] [audio_bitrate]', {file_name: 'T', audio_bitrate: null}), 'T');
 });
 
 test('pattern: "$" in a title is kept as it is, brackets cannot become tokens', () => {
   assert.equal(fill('[file_name]', {file_name: '$uicideboy$ $& $1'}), '$uicideboy$ $& $1');
-  assert.equal(fill('[file_name] [author]', {file_name: '[author]', author: 'X'}), '_author_ X');
+  assert.equal(fill('[file_name] [author]', {file_name: '[author]', author: 'X'}), '[author] X'); // kept, never read as a token
 });
 
 // the names download.get gives to the saved files
@@ -45,21 +45,21 @@ const req = (pattern, more) => ({videoId: 'abc123def45', filename: 'shown only',
 
 test('names: video and its audio get the same name, with the video\'s resolution and the audio\'s bitrate', async () => {
   assert.deepEqual(await names(req('[file_name] [video_resolution] [audio_bitrate]', {format: V, dash: 'v'})), [
-    'Live at Wembley _Official_ - 2024 _4K_ 1080p 128 - DASH_V.mp4',
-    'Live at Wembley _Official_ - 2024 _4K_ 1080p 128 - DASH_A.mp4'
+    'Live at Wembley (Official) - 2024 [4K] 1080p 128 - DASH_V.mp4',
+    'Live at Wembley (Official) - 2024 [4K] 1080p 128 - DASH_A.mp4'
   ]);
 });
 
 test('names: audio alone has no resolution, video without merging has no bitrate, no "undefined"', async () => {
   assert.deepEqual(await names(req('[file_name] [video_resolution] [audio_bitrate]', {format: A, dash: 'a'})),
-    ['Live at Wembley _Official_ - 2024 _4K_ 128.mp4']);
+    ['Live at Wembley (Official) - 2024 [4K] 128.mp4']);
   assert.deepEqual(await names(req('[file_name] [video_resolution] [audio_bitrate]', {format: V, dash: 'v'}), {doMerge: false}),
-    ['Live at Wembley _Official_ - 2024 _4K_ 1080p - DASH_V.mp4']);
+    ['Live at Wembley (Official) - 2024 [4K] 1080p - DASH_V.mp4']);
 });
 
 test('names: a part keeps its times after the name, an empty result falls back to the video ID', async () => {
   assert.deepEqual(await names(req('[file_name]', {format: A, dash: 'a', clipLabel: '1m00s-2m00s'})),
-    ['Live at Wembley _Official_ - 2024 _4K_ - 1m00s-2m00s.mp4']);
+    ['Live at Wembley (Official) - 2024 [4K] - 1m00s-2m00s.mp4']);
   assert.deepEqual(await names(req('[published_date]', {format: A, dash: 'a'})), ['abc123def45.mp4']);
 });
 
@@ -99,10 +99,10 @@ test('[format]: the codecs of the saved file, a video and its audio get both', a
   assert.equal(g.filePattern.codecs({mimeType: 'video/webm; codecs="vp09.00.51.08"'}, {mimeType: 'audio/webm; codecs="opus"'}), 'VP9-Opus');
   assert.equal(g.filePattern.codecs({mimeType: 'video/mp4'}, null), '');
   assert.deepEqual(await names(req('[file_name] [format]', {format: V, dash: 'v'})), [
-    'Live at Wembley _Official_ - 2024 _4K_ H.264-AAC - DASH_V.mp4',
-    'Live at Wembley _Official_ - 2024 _4K_ H.264-AAC - DASH_A.mp4'
+    'Live at Wembley (Official) - 2024 [4K] H.264-AAC - DASH_V.mp4',
+    'Live at Wembley (Official) - 2024 [4K] H.264-AAC - DASH_A.mp4'
   ]);
-  assert.deepEqual(await names(req('[file_name] - [format]', {format: A, dash: 'a'})), ['Live at Wembley _Official_ - 2024 _4K_ - AAC.mp4']);
+  assert.deepEqual(await names(req('[file_name] - [format]', {format: A, dash: 'a'})), ['Live at Wembley (Official) - 2024 [4K] - AAC.mp4']);
 });
 
 test('[published_date]: the day only, nothing when YouTube gives none; [duration]; [download_date]', () => {
@@ -122,11 +122,11 @@ test('[published_date]: the day only, nothing when YouTube gives none; [duration
 
 test('[part]: the times go where the token is, at the end without it, and the token goes when there is no part', async () => {
   const part = {format: A, dash: 'a', clipLabel: '1m00s-2m30s'};
-  assert.deepEqual(await names(req('[part] [file_name]', part)), ['1m00s-2m30s Live at Wembley _Official_ - 2024 _4K_.mp4']);
-  assert.deepEqual(await names(req('[file_name]', part)), ['Live at Wembley _Official_ - 2024 _4K_ - 1m00s-2m30s.mp4']);
-  assert.deepEqual(await names(req('[file_name] - [part]', {format: A, dash: 'a'})), ['Live at Wembley _Official_ - 2024 _4K_.mp4']);
+  assert.deepEqual(await names(req('[part] [file_name]', part)), ['1m00s-2m30s Live at Wembley (Official) - 2024 [4K].mp4']);
+  assert.deepEqual(await names(req('[file_name]', part)), ['Live at Wembley (Official) - 2024 [4K] - 1m00s-2m30s.mp4']);
+  assert.deepEqual(await names(req('[file_name] - [part]', {format: A, dash: 'a'})), ['Live at Wembley (Official) - 2024 [4K].mp4']);
   const today = g.filePattern.today();
-  assert.deepEqual(await names(req('[download_date] [file_name]', {format: A, dash: 'a'})), [today + ' Live at Wembley _Official_ - 2024 _4K_.mp4']);
+  assert.deepEqual(await names(req('[download_date] [file_name]', {format: A, dash: 'a'})), [today + ' Live at Wembley (Official) - 2024 [4K].mp4']);
 });
 
 // Fix 2026.12.22.1: at most 200 bytes, the title and the author shortened first, never what follows
@@ -173,4 +173,16 @@ test('pattern: repeated tokens found, Save keeps only the first, with its separa
   assert.equal(dedupe('[author] - [file_name] ([video_id]) [file_name]'), '[author] - [file_name] ([video_id])');
   assert.equal(dedupe('Concerts - [file_name] - live [file_name][file_name]'), 'Concerts - [file_name] - live');
   assert.equal(dedupe('[file_name] - [author]'), '[file_name] - [author]');
+});
+
+// Fix 2026.12.23.1: only the characters that must go
+test('download: safeName replaces only what Windows or Firefox refuse, the rest stays', async () => {
+  const {download} = (await import('./lib.mjs')).downloadContext((await import('./lib.mjs')).tmpdir('safe'));
+  const keep = "Artist - Song (Official Video) [4K] Rock & Roll! Don't stop, #1 + 2 = 3; ~@$^{}`";
+  assert.equal(download.safeName(keep), keep);
+  assert.equal(download.safeName('A\\B/C:D*E?F"G<H>I|J%K'), 'A_B_C_D_E_F_G_H_I_J_K');
+  assert.equal(download.safeName('tab\there\nnew\u0000\u007f\u009f'), 'tab_here_new___');
+  assert.equal(download.safeName('evil\u202Egpj.exe \u200Fmark\u2066x\u2069'), 'evilgpj.exe markx');
+  assert.equal(download.safeName('...hidden'), 'hidden');
+  assert.equal(download.safeName(' .hack//Sign'), 'hack__Sign');
 });

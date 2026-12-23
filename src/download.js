@@ -358,6 +358,19 @@ download.refused = (status, failure) => 'YouTube refused the download link (HTTP
 // the link expires during a long download
 // the audio saved with a video: the usual one (Opus for WebM, AAC for MP4) if it has one; a part of
 // the video needs an audio with an index too, otherwise the first audio that has one (Fix 2026)
+// Fix 2026.12.23.1: only the characters that must go. Windows forbids \ / : * ? " < > | (and "/"
+// is a folder everywhere), Firefox's downloads.download refuses "%" (since Firefox 129) and control
+// characters: those become "_". Invisible direction marks (U+200E, U+200F, U+202A-U+202E,
+// U+2066-U+2069), which can hide a file's real extension, are left out, and so are dots and spaces
+// at the start (Firefox drops them). Everything else stays as in the title: ( ) [ ] ' , ! & + = ; ~
+// @ # $ ^ { } ` are valid on Windows, macOS and Linux, and FFmpeg gets the names without a shell.
+// (Until 2026.12.22.1, as in the original add-on, all of them became "_": "(Official) [4K]" was
+// saved as "_Official_ _4K_".)
+download.safeName = name => String(name)
+  .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+  .replace(/[\\/:*?"<>|%\u0000-\u001f\u007f-\u009f]/g, '_')
+  .replace(/^[\s.]+/, '');
+
 download.audioFor = (request, doMerge, opusmixing) => {
   const guessed = doMerge && request.dash === 'v' ? download.guessAudio(request, opusmixing) : undefined;
   return guessed && request.range && !download.clippable(guessed) ?
@@ -821,9 +834,7 @@ download.get = (request, prefs, progress = () => {}, signal, refresh) => {
   const file = async (format, name, ask) => {
     // Fix 2026.12.22.1: no cut here any more (it was at 240 characters, after " - DASH_V" and the
     // extension, which a long pattern lost); the name is already within 200 bytes (data/pattern.js)
-    const filename = name
-      .replace(/[`~!@#$%^&*()|+=?;:'",<>{}[\]\\/]/gi, '_')
-      .replace(/[\\/:*?"<>|]/g, '_');
+    const filename = download.safeName(name);
     let urls = format.url;
     const length = Number(format.contentLength);
     if (typeof urls === 'string' && /\.googlevideo\.com\//.test(urls) && length > 0) {

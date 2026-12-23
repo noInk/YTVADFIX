@@ -45,7 +45,7 @@ test('naming: a name typed when asked is used as it is, the suffixes still follo
   const ds = await download.get(req({details: {file_name: 'あ'.repeat(100), video_id: 'dQw4w9WgXcQ'}, name: 'My concert [live]'}),
     {...base, diskParts: false, diskPartSize: 1024});
   const names = Array.from(ds, d => path.basename(d.filename));
-  assert.deepEqual(names, ['My concert _live_ - DASH_V.mp4', 'My concert _live_ - DASH_A.mp4']);
+  assert.deepEqual(names, ['My concert [live] - DASH_V.mp4', 'My concert [live] - DASH_A.mp4']);
   assert.ok(intact(ds[0].filename, 3 * MB));
   // still too long: shortened anyway, never without its extension
   const n = download.naming(req({name: 'x'.repeat(400)}), base, a);

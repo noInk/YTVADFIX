@@ -10,53 +10,68 @@ affiliated with or endorsed by Feller or InBasic.
 It uses its own add-on ID `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with
 the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio Downloader (Fix 2026)".
 
+## 2026.12.23.1 — December 2026
+
+- File names keep the title's characters. Only those that cannot be in a file name become "_":
+  \ / : * ? " < > | (forbidden on Windows; "/" makes a folder everywhere), "%" (refused by
+  Firefox's downloads.download since Firefox 129) and control characters; invisible direction marks
+  (U+200E, U+200F, U+202A–U+202E, U+2066–U+2069), which can hide a file's real extension, are
+  left out, and so are dots and spaces at the start (Firefox drops them). Until now, as in the
+  original add-on, ( ) [ ] ' , ! & + = ; ~ @ # $ ^ { } ` became "_" too, so "Song (Official
+  Video) [4K]" was saved as "Song _Official Video_ _4K_": they are valid on Windows, macOS and
+  Linux, Firefox keeps them, and the Helper runs FFmpeg without a shell, with each name as one
+  argument (download.safeName). [ and ] in a title also stay: a title is put into the pattern in
+  one pass and never read again as a token (pattern.js).
+- CHANGES.md: the 2026.12.22.1 entry rewrapped (same text).
+
 ## 2026.12.22.1 — December 2026
 
 - Options › 1: the FFmpeg check, like the Helper's, is made again once, the first time the options
   are opened after an update of the extension, so that an FFmpeg already checked by an earlier
-  version gets the warning about an old FFmpeg (new in 2026.12.21.2, where it came only with
-  "Check again"). A warning about something that still works (an old FFmpeg, a Node.js with a
-  known flaw) is kept like a result that passed: it is not checked again each time the options
-  are opened or their tab is shown again, only with "Check again", "Find FFmpeg", "Check
-  Connection" on the setup page, or after the next update. Problems that stop the Helper or FFmpeg
-  from working are still checked again on every opening.
+  version gets the warning about an old FFmpeg (new in 2026.12.21.2, where it came only with "Check
+  again"). A warning about something that still works (an old FFmpeg, a Node.js with a known flaw)
+  is kept like a result that passed: it is not checked again each time the options are opened or
+  their tab is shown again, only with "Check again", "Find FFmpeg", "Check Connection" on the setup
+  page, or after the next update. Problems that stop the Helper or FFmpeg from working are still
+  checked again on every opening.
 - Fixed: a long file name lost its extension. The name was cut at 240 characters after " - DASH_V",
   " - DASH_A" or " - PART" and the extension had been added, so with a long pattern (e.g. most
   tokens of Insert… and a long channel name) the video and its audio got the same name, without
-  extension, and the merged file a wrong name. Now only the name from the pattern is limited, to
-  200 bytes (UTF-8): Linux allows 255 bytes per file name, and a title of 100 Japanese or Chinese
-  characters is already 300, which Firefox shortened for the downloads but not FFmpeg for the
-  merged or converted file. The title and the author are shortened first, to a common size (just
-  cut, with no "…"), so the other tokens ([video_id], [part], the dates…) stay whole; text typed in the
+  extension, and the merged file a wrong name. Now only the name from the pattern is limited, to 200
+  bytes (UTF-8): Linux allows 255 bytes per file name, and a title of 100 Japanese or Chinese
+  characters is already 300, which Firefox shortened for the downloads but not FFmpeg for the merged
+  or converted file. The title and the author are shortened first, to a common size (just cut, with
+  no "…"), so the other tokens ([video_id], [part], the dates…) stay whole; text typed in the
   pattern is cut at the end only if still needed. " - DASH_V", " - DASH_A", " - PART", the
-  extension, ".chunk001" and "-1.mkv" always follow whole: at most 223 bytes in all. Short names
-  do not change. A token used more than once in the pattern (e.g. "[file_name] - [file_name]") is
+  extension, ".chunk001" and "-1.mkv" always follow whole: at most 223 bytes in all. Short names do
+  not change. A token used more than once in the pattern (e.g. "[file_name] - [file_name]") is
   shortened in each place, never emptied. The name given to "Download with Turbo Download Manager"
   keeps the same limit, shortened directly (no question: that extension saves it in its folder).
-- New: when a name has to be shortened, the panel and the popup show it before the download
-  starts (name-prompt.js): the field holds the name as it would be saved, with a counter of bytes
-  (and on Windows of characters); "Download" uses it as typed (no pattern), "Cancel" stops. The
-  times of a part, " - DASH_V", the extension... still follow it, and a name still too long is
-  shortened anyway. Not with "Always ask for download location", whose dialog lets the user change
-  the name. On Windows the whole path must also stay within 259 characters: in Firefox's download
-  folder, of which only the length is kept ("firefoxDirLength" in storage.local, an integer of
-  characters; never the folder itself, which holds e.g. the account name, and never shown); and
-  in "Save merged and converted files in". The stored length is an estimate for the question
-  before the download: it is corrected after each download from the file Firefox has just saved
-  (written only when it changed; not from a file saved through "Save as", whose folder is the one
-  chosen in the dialog, but with "Always ask" from the audio of a merge, saved in Firefox's folder), and the merged or converted file is checked again with the folder where it really
-  goes, its name shortened there if needed (unless the folder leaves less than 20 characters).
-  Until the first download only the bytes are checked. "Copy diagnostics" shows that length
-  ("Firefox download folder: 27 characters") and, on Windows, how many characters each folder
-  leaves for names ("Save merged…": its length too; the path stays hidden as before). The name is worked out in the background (download.naming, the same code
-  as the download itself), asked by the panel and the popup with "name-check": it reads only this
-  extension's settings, downloads nothing and does not ask the Helper.
+- New: when a name has to be shortened, the panel and the popup show it before the download starts
+  (name-prompt.js): the field holds the name as it would be saved, with a counter of bytes (and on
+  Windows of characters); "Download" uses it as typed (no pattern), "Cancel" stops. The times of a
+  part, " - DASH_V", the extension... still follow it, and a name still too long is shortened
+  anyway. Not with "Always ask for download location", whose dialog lets the user change the name.
+  On Windows the whole path must also stay within 259 characters: in Firefox's download folder, of
+  which only the length is kept ("firefoxDirLength" in storage.local, an integer of characters;
+  never the folder itself, which holds e.g. the account name, and never shown); and in "Save merged
+  and converted files in". The stored length is an estimate for the question before the download: it
+  is corrected after each download from the file Firefox has just saved (written only when it
+  changed; not from a file saved through "Save as", whose folder is the one chosen in the dialog,
+  but with "Always ask" from the audio of a merge, saved in Firefox's folder), and the merged or
+  converted file is checked again with the folder where it really goes, its name shortened there if
+  needed (unless the folder leaves less than 20 characters). Until the first download only the bytes
+  are checked. The name is worked out in the background (download.naming, the same code as the
+  download itself), asked by the panel and the popup with "name-check": it reads only this
+  extension's settings, downloads nothing and does not ask the Helper. "Copy diagnostics" shows that
+  length ("Firefox download folder: 27 characters") and, on Windows, how many characters each folder
+  leaves for names ("Save merged…": its length too; the path stays hidden as before).
 - Options › 3: each token once in the file-name pattern. Insert… marks with "✓" the tokens already
-  in the pattern and does not offer them again (until they are removed); a token typed twice by
-  hand is pointed out under the field, and Save keeps only its first place, the others going with
-  the space or "-" before them (pattern.js, dedupe). A pattern saved earlier with repeated tokens
-  stays as it is until the next Save, and still works (each place is shortened, see above). The
-  help "How are the names and the folder chosen?" says so, with the 200-byte limit.
+  in the pattern and does not offer them again (until they are removed); a token typed twice by hand
+  is pointed out under the field, and Save keeps only its first place, the others going with the
+  space or "-" before them (pattern.js, dedupe). A pattern saved earlier with repeated tokens stays
+  as it is until the next Save, and still works (each place is shortened, see above). The help "How
+  are the names and the folder chosen?" says so, with the 200-byte limit.
 - Windows, folders too long: under "Save merged and converted files in" the options say how many
   characters the folder leaves for the names when less than 60, and that it is too long when less
   than 20 (from its length alone: nothing read, no Helper). Then a shorter name would not help: the
@@ -65,8 +80,8 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
   later write such long paths, older ones cannot; Windows Explorer has trouble with them.
 - Project page: new FAQ "Why was a file name shortened, or why am I asked to change it?"
   (#long-names), linked from the one about names; new options screenshot (Helper 1.0.1).
-- Options › About: "(the old native-client still works)" removed from the line about the Helper
-  (the old client still works, and Options › 1 still says so when it is the one found).
+- Options › About: "(the old native-client still works)" removed from the line about the Helper (the
+  old client still works, and Options › 1 still says so when it is the one found).
 
 ## 2026.12.21.2 — December 2026
 

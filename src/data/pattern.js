@@ -30,7 +30,8 @@
     s = s.replace(/\.?\[extension\]/g, '');
     const text = {};
     for (const [k, v] of Object.entries(values)) {
-      text[k] = v === undefined || v === null ? '' : String(v).trim().replace(/[[\]]/g, '_');
+      // [ and ] stay (Fix 2026.12.23.1): the values are put in one pass and never read again as tokens
+      text[k] = v === undefined || v === null ? '' : String(v).trim();
     }
     // first the tokens with no value, with their separators, while the name holds no values yet
     for (const k of Object.keys(text).filter(k => !text[k])) {
