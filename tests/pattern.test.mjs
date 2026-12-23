@@ -174,15 +174,3 @@ test('pattern: repeated tokens found, Save keeps only the first, with its separa
   assert.equal(dedupe('Concerts - [file_name] - live [file_name][file_name]'), 'Concerts - [file_name] - live');
   assert.equal(dedupe('[file_name] - [author]'), '[file_name] - [author]');
 });
-
-// Fix 2026.12.23.1: only the characters that must go
-test('download: safeName replaces only what Windows or Firefox refuse, the rest stays', async () => {
-  const {download} = (await import('./lib.mjs')).downloadContext((await import('./lib.mjs')).tmpdir('safe'));
-  const keep = "Artist - Song (Official Video) [4K] Rock & Roll! Don't stop, #1 + 2 = 3; ~@$^{}`";
-  assert.equal(download.safeName(keep), keep);
-  assert.equal(download.safeName('A\\B/C:D*E?F"G<H>I|J%K'), 'A_B_C_D_E_F_G_H_I_J_K');
-  assert.equal(download.safeName('tab\there\nnew\u0000\u007f\u009f'), 'tab_here_new___');
-  assert.equal(download.safeName('evil\u202Egpj.exe \u200Fmark\u2066x\u2069'), 'evilgpj.exe markx');
-  assert.equal(download.safeName('...hidden'), 'hidden');
-  assert.equal(download.safeName(' .hack//Sign'), 'hack__Sign');
-});

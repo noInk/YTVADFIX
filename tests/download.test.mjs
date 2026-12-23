@@ -347,3 +347,15 @@ test('download: a long name keeps the suffixes and the extension, within 255 byt
   }
   assert.ok(intact(ds[0].filename, VSIZE) && intact(ds[1].filename, ASIZE));
 });
+
+// Fix 2026.12.23.1: only the characters that must go
+test('download: safeName replaces only what Windows or Firefox refuse, the rest stays', () => {
+  const {download} = downloadContext(tmpdir('safe'));
+  const keep = "Artist - Song (Official Video) [4K] Rock & Roll! Don't stop, #1 + 2 = 3; ~@$^{}`";
+  assert.equal(download.safeName(keep), keep);
+  assert.equal(download.safeName('A\\B/C:D*E?F"G<H>I|J%K'), 'A_B_C_D_E_F_G_H_I_J_K');
+  assert.equal(download.safeName('tab\there\nnew\u0000\u007f\u009f'), 'tab_here_new___');
+  assert.equal(download.safeName('evil\u202Egpj.exe \u200Fmark\u2066x\u2069'), 'evilgpj.exe markx');
+  assert.equal(download.safeName('...hidden'), 'hidden');
+  assert.equal(download.safeName(' .hack//Sign'), 'hack__Sign');
+});
