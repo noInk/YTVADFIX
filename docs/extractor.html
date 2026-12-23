@@ -566,7 +566,7 @@
           <li>Characters that some systems do not allow in names, and a few more (<code>/ \ : * ? " &lt; &gt; | ( ) [ ] { } + = &amp; ! # $ % @ ^ ; ' , ~ `</code>), become <code>_</code>:
             "/" does not make a subfolder.</li>
           <li>A name is at most 200 bytes, and on Windows the whole path at most 259 characters: see <a href="#long-names">Why was a file name shortened?</a></li>
-          <li>Only the characters that cannot be in a file name are changed, everything else stays as in the title: see <a href="#characters">Why are some characters of the title replaced?</a></li>
+          <li>Only the characters that cannot be in a file name are changed, everything else stays as in the title: see <a href="#characters">Why are some characters of the title replaced with underscores or look-alikes?</a></li>
           <li>Each detail goes in once: <i>Insert…</i> marks with ✓ those already in the pattern and does not add them again.
             One typed twice by hand is pointed out under the field, and <i>Save</i> keeps only its first place (with the space or "-" before the others).</li>
           <li><i>Clear</i>, at the end of the <i>Insert…</i> menu, brings the pattern back to <code>[file_name]</code>; an empty pattern means the same.</li>
@@ -599,7 +599,7 @@
         </ul>
       </details>
       <details id="characters">
-        <summary>Why are some characters of the title replaced (or shown as ｜ ： ？)?</summary>
+        <summary>Why are some characters of the title replaced with underscores or look-alikes?</summary>
         <p>A file name cannot hold every character a YouTube title can. If the extension gave Firefox a name with one of them, Firefox would not fix it: the download would fail
           ("filename must not contain illegal characters"). So the extension changes only those, and keeps everything else as it is in the title.</p>
         <table>

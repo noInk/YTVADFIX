@@ -43,8 +43,8 @@ the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio D
   "Insert…" end where the folder field ends. The new option has its own row above the pattern, with
   its checkbox on the right like the others, and its own "Which characters, and what changes?" below it. New options screenshot
   on the project page.
-- Project page: new FAQ "Why are some characters of the title replaced (or shown as ｜ ： ？)?"
-  (#characters), linked from the one about names: which characters change, why, and the
+- Project page: new FAQ "Why are some characters of the title replaced with underscores or
+  look-alikes?" (#characters), linked from the one about names: which characters change, why, and the
   full-width look-alikes.
 - CHANGES.md: the 2026.12.22.1 entry rewrapped (same text).
 
