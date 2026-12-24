@@ -96,3 +96,14 @@ test('naming: full-width look-alikes, measured before the 200-byte limit; off by
   assert.deepEqual(Array.from(ds, d => path.basename(d.filename)),
     ['Q&A ｜ 100_ live？ - dQw4w9WgXcQ - DASH_V.mp4', 'Q&A ｜ 100_ live？ - dQw4w9WgXcQ - DASH_A.mp4']);
 });
+
+test('naming: "Letters, digits and spaces only"; a title with nothing left uses the video ID', () => {
+  const {download} = downloadContext(tmpdir('naming6'));
+  const r = req({pattern: '[author] - [file_name] - [video_id]', details: {author: 'Queen!', file_name: "Don't Stop (Live '86) | 4K", video_id: 'dQw4w9WgXcQ'}});
+  const n = download.naming(r, {...base, nameChars: 'simple'}, a);
+  assert.equal(n.base, 'Queen - Dont Stop Live 86 4K - dQw4w9WgXcQ');
+  assert.equal(n.mode, 'simple');
+  assert.equal(download.naming(req({pattern: '[file_name]', details: {file_name: '🎵🎶'}}), {...base, nameChars: 'simple'}, a).base, 'dQw4w9WgXcQ');
+  // a name typed when asked is the user's: not simplified
+  assert.equal(download.naming({...r, name: 'Mine (live)!'}, {...base, nameChars: 'simple'}, a).base, 'Mine (live)!');
+});

@@ -10,6 +10,42 @@ affiliated with or endorsed by Feller or InBasic.
 It uses its own add-on ID `{0db10920-c0eb-4351-9011-72d858fb35c2}`, so it does not conflict with
 the original. Until version 2026.12.8.1 it was called "YouTube Video and Audio Downloader (Fix 2026)".
 
+## 2026.12.24.1 — December 2026
+
+- Options › 3: "Characters from the title", a menu below the file-name pattern in place of the
+  checkbox "Full-width look-alikes in file names" of 2026.12.23.1, with three choices for the title and the channel name: "As in the
+  title" (default: only the characters that cannot be in a file name become "_"), "Full-width
+  look-alikes" (｜ ： ？…, as the checkbox did) and, new, "Letters, digits and spaces only": letters of
+  any language with their accents, digits and spaces stay, anything else (punctuation, brackets,
+  symbols, emoji) becomes a space, runs of spaces one, and an apostrophe inside a word goes
+  without a space ("Don't" -> "Dont"). The pattern's own text and the other tokens (dates,
+  resolution, codecs, the times of a part) never change; a title left with nothing uses the video
+  ID; a name typed when asked is not simplified. Saved as "nameChars" in storage.local; the
+  checkbox's "fullwidth": true counts as "Full-width look-alikes" until the next Save, which keeps
+  both in step. Also for the Turbo Download Manager name; shown in "Copy diagnostics". Below the
+  menu, "Which characters, and what changes?" explains only the chosen entry in one sentence with
+  the same example on a line of its own ("Example | Live: Part 2? (Test) 🎵"), and follows the menu
+  before Save; a last line, the same for all three, says that the pattern's text and the other
+  details stay.
+- Options › 3: in Firefox an empty line stood between "Save merged and converted files in" and "How
+  are the names and the folder chosen?": the folder's status, even when empty, kept a 10px margin
+  that did not fit after the field and went to a line of its own. An empty status now takes no
+  room; a status ("✓ Folder found", a warning) still shows below the field.
+- Options › 3: the field "Save merged and converted files in" shows where those files really go:
+  empty, a grey "Firefox's download folder", or with "Always ask for download location" "The folder
+  chosen in the "Save as" dialog"; a folder typed there while "Always ask" is on is struck through
+  in grey, with a note that it is not used (the dialog's folder wins, as before). It follows the
+  checkbox and the field before Save.
+- Options › 3: "How are the names and the folder chosen?" is short now (from 1389 to about 600
+  characters), in two parts, names and folder, with a link to the FAQ "How do I choose the names of
+  the saved files?", and lists all the extensions a file can get (.mp4, .webm, .mkv, .m4a, .opus,
+  .mp3) instead of ".mp4, .webm, .mp3…". What it no longer says was already in the FAQ: what [format] and [part] give,
+  that "/" makes no subfolder, that an empty pattern is [file_name], the bytes of Japanese,
+  Chinese and emoji, and in which folder the "Save as" dialog opens; the characters have their
+  own explanation under "Characters from the title".
+- Project page: the FAQ "Why are some characters of the title replaced with underscores or
+  look-alikes?" shows the three choices side by side.
+
 ## 2026.12.23.1 — December 2026
 
 - File names keep the title's characters. Only those that cannot be in a file name become "_":

@@ -183,6 +183,15 @@ td:not(:first-child) {
   margin-top: 4px;
   font-size: 90%;
 }
+/* the example of "Characters from the title" on a line of its own, after the ":" (Fix 2026.12.24.1) */
+#nameChars-hint {
+  white-space: pre-line;
+}
+/* a folder that is not used while "Always ask for download location" is on (Fix 2026.12.24.1) */
+#savein.unused {
+  color: GrayText;
+  text-decoration: line-through;
+}
 .pattern-note[data-state=error] {
   color: #d70022;
 }
@@ -251,6 +260,12 @@ td.nowrap {
 .check {
   margin-left: 10px;
   font-size: 90%;
+}
+/* Fix 2026.12.24.1: an empty status takes no room. After the folder field (100% wide) its 10px
+   margin did not fit, so Firefox gave it a line of its own, empty: the space between "Save merged
+   and converted files in" and "How are the names and the folder chosen?" was one line too big */
+.check:empty {
+  display: none;
 }
 .check[data-state=busy] {
   opacity: 0.7;

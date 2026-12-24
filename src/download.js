@@ -435,8 +435,11 @@ download.naming = (request, prefs, aInfo) => {
   let values = request.details ? {...request.details, ...formatValues} : formatValues;
   let typed = typeof request.name === 'string' ? request.name.trim() : '';
   // full-width look-alikes (Options › 3): before the name is measured, as they take 3 bytes
-  if (prefs.fullwidth) {
-    [pattern, values] = fp.fullwidthAll(pattern || '', values);
+  // Options › 3 "Characters from the title" (Fix 2026.12.24.1): before the name is measured. A name
+  // the user typed when asked gets the look-alikes too, but is never simplified: it is their text
+  const mode = fp.nameMode(prefs);
+  [pattern, values] = fp.applyMode(pattern || '', values, mode);
+  if (mode === 'fullwidth') {
     typed = fp.fullwidth(typed);
   }
   const raw = fp.fill(pattern, values).trim();
@@ -454,7 +457,8 @@ download.naming = (request, prefs, aInfo) => {
     reason: fp.bytes(raw) > room ? 'bytes' : raw.length > free ? (free < fp.MIN_NAME ? 'folder' : 'path') : '',
     folder,
     kind,
-    fullwidth: Boolean(prefs.fullwidth)
+    fullwidth: mode === 'fullwidth',
+    mode
   };
 };
 

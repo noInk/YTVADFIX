@@ -100,7 +100,8 @@ document.addEventListener('click', e => {
 
       chrome.storage.local.get({
         pattern: '[file_name].[extension]',
-        fullwidth: false
+        fullwidth: false,
+        nameChars: ''
       }, prefs => {
         const o = document.getElementById('items').o;
         const {format} = item;
@@ -115,9 +116,8 @@ document.addEventListener('click', e => {
           audio_bitrate: format.audioBitrate,
           format: filePattern.codecs(format)
         };
-        if (prefs.fullwidth) { // full-width look-alikes (Options › 3), before measuring
-          [pattern, values] = filePattern.fullwidthAll(pattern, values);
-        }
+        // Options › 3 "Characters from the title", before measuring
+        [pattern, values] = filePattern.applyMode(pattern, values, filePattern.nameMode(prefs));
         const filename = (filePattern.fit(pattern, values).trim() || o.videoDetails.videoId) + '.' + format.container;
         const job = {
           threads: 3,

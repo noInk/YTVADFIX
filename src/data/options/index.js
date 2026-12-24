@@ -90,6 +90,44 @@ document.addEventListener('input', e => {
   }
 });
 
+// Fix 2026.12.24.1: "Which characters, and what changes?" explains only the entry chosen in
+// "Characters from the title", and follows the menu before Save
+function nameCharsHint() {
+  const mode = document.getElementById('nameChars').value || 'title';
+  document.getElementById('nameChars-hint').textContent = chrome.i18n.getMessage('opt_519_hint_' + mode);
+}
+document.addEventListener('change', e => {
+  if (e.target.id === 'nameChars') {
+    nameCharsHint();
+  }
+});
+
+// Fix 2026.12.24.1: where merged and converted files really go, shown in the folder field itself.
+// Empty: a grey placeholder, "Firefox's download folder", or with "Always ask for download location"
+// "The folder chosen in the "Save as" dialog". A folder typed there while "Always ask" is on is not
+// used (common.js: the dialog's folder wins): its text turns grey, with a note below. It follows
+// the checkbox and the field before Save.
+function saveinMode() {
+  const field = document.getElementById('savein');
+  const ask = document.getElementById('saveAs').checked;
+  const note = document.getElementById('savein-mode');
+  field.placeholder = chrome.i18n.getMessage(ask ? 'opt_312_ph_ask' : 'opt_312_ph_firefox');
+  const unused = ask && field.value.trim() !== '';
+  field.classList.toggle('unused', unused);
+  note.hidden = !unused;
+  note.textContent = unused ? chrome.i18n.getMessage('opt_312_unused') : '';
+}
+document.addEventListener('change', e => {
+  if (e.target.id === 'saveAs') {
+    saveinMode();
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'savein') {
+    saveinMode();
+  }
+});
+
 function insertToken(menu) {
   // already in the pattern (the menu does not offer it; e.g. typed meanwhile): nothing to add
   if (menu.value && menu.value !== 'clear' && document.getElementById('pattern').value.includes(menu.value)) {
@@ -154,9 +192,10 @@ function save() {
   const savein = document.getElementById('savein').value.trim().replace(/^"(.*)"$/, '$1').trim();
   document.getElementById('savein').value = savein;
   saveinLength();
+  saveinMode();
   const saveAs = document.getElementById('saveAs').checked;
   const faqs = document.getElementById('faqs').checked;
-  const fullwidth = document.getElementById('fullwidth').checked;
+  const nameChars = document.getElementById('nameChars').value;
   const notification = document.getElementById('notification').checked;
   const statusInterval = Math.min(10, Math.max(1, Number(document.getElementById('statusInterval').value) || 3));
   document.getElementById('statusInterval').value = statusInterval;
@@ -190,7 +229,8 @@ function save() {
     notification,
     statusInterval,
     faqs,
-    fullwidth,
+    nameChars,
+    fullwidth: nameChars === 'fullwidth', // the setting of 2026.12.23.1, kept in step
     commands
   }, () => {
     const status = document.getElementById('status');
@@ -231,6 +271,7 @@ function restore() {
     statusInterval: 3,
     faqs: false,
     fullwidth: false,
+    nameChars: '',
     commands: {
       toMP3: '-loglevel error -i %input -q:a 0 %output',
       toAAC: '-loglevel error -i %input -map 0:a -c:a aac -b:a 256k %output',
@@ -259,6 +300,7 @@ function restore() {
     document.getElementById('savein').value = prefs.savein;
     saveinLength();
     document.getElementById('saveAs').checked = prefs.saveAs;
+    saveinMode(); // after both the folder and "Always ask" are set
     document.getElementById('toAudio').value = prefs.commands.toAudio;
     document.getElementById('toMP3').value = prefs.commands.toMP3;
     // settings saved before this option existed have no "toAAC" command; the old default (215k,
@@ -274,7 +316,8 @@ function restore() {
     document.getElementById('notification').checked = prefs.notification;
     document.getElementById('statusInterval').value = prefs.statusInterval;
     document.getElementById('faqs').checked = prefs.faqs;
-    document.getElementById('fullwidth').checked = prefs.fullwidth;
+    document.getElementById('nameChars').value = filePattern.nameMode(prefs);
+    nameCharsHint();
   });
 }
 document.addEventListener('DOMContentLoaded', restore);

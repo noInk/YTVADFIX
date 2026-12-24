@@ -171,7 +171,7 @@
   const MIN_NAME = 20;
   // dir: a folder, or only its length in characters (Firefox's download folder: see common.js)
   const winRoom = (dir, tail) => WIN_PATH - (typeof dir === 'number' ? dir : String(dir).replace(/[\\/]+$/, '').length) - 1 - tail;
-  // Fix 2026.12.23.1, Options › 3 "Full-width look-alikes", above the file-name pattern (off by default): the
+  // Fix 2026.12.23.1, Options › 3 "Characters from the title" › "Full-width look-alikes" (off by default): the
   // characters that cannot be in a file name get a full-width look-alike instead of "_", e.g.
   // "Song | Live: Part 2?" -> "Song ｜ Live： Part 2？". Each takes 3 bytes instead of 1, so names
   // are converted before they are measured (download.naming). "%" and control characters stay "_".
@@ -180,6 +180,32 @@
   // the values and the text of a pattern with full-width look-alikes (the tokens' [ ] stay)
   const fullwidthAll = (pattern, values) => [fullwidth(pattern),
     Object.fromEntries(Object.entries(values).map(([k, v]) => [k, typeof v === 'string' ? fullwidth(v) : v]))];
+  // Fix 2026.12.24.1, "Letters, digits and spaces only": letters (any language, with their accents),
+  // digits and spaces; anything else (punctuation, brackets, symbols, emoji) becomes a space, and
+  // runs of spaces one. Only for the title and the channel: the pattern's own text and the other
+  // tokens (dates, resolution, codecs, the times of a part) stay as they are.
+  // an apostrophe inside a word goes without a space ("Don't" -> "Dont", "l'amore" -> "lamore")
+  const simple = s => String(s).normalize('NFC')
+    .replace(/(?<=[\p{L}\p{N}])['’ʼ´`](?=[\p{L}\p{N}])/gu, '')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+  const SIMPLE_KEYS = ['file_name', 'author'];
+  // Options › 3 "Characters from the title": "title" (as in the title; what cannot be in a file
+  // name becomes "_"), "fullwidth" (full-width look-alikes) or "simple". Until 2026.12.23.1 a
+  // checkbox, "fullwidth": true, which still counts when no choice was saved.
+  const MODES = ['title', 'fullwidth', 'simple'];
+  const nameMode = prefs => MODES.includes(prefs && prefs.nameChars) ? prefs.nameChars :
+    prefs && prefs.fullwidth === true ? 'fullwidth' : 'title';
+  // the pattern and the values as the chosen mode wants them, before the name is filled and measured
+  const applyMode = (pattern, values, mode) => {
+    if (mode === 'fullwidth') {
+      return fullwidthAll(pattern, values);
+    }
+    if (mode === 'simple') {
+      return [pattern, Object.fromEntries(Object.entries(values).map(([k, v]) =>
+        [k, SIMPLE_KEYS.includes(k) && typeof v === 'string' ? simple(v) : v]))];
+    }
+    return [pattern, values];
+  };
   self.filePattern = {fill, fit, bytes, cut, MAX, TOKENS, repeated, dedupe, WIN_PATH, TAIL, OUT_TAIL, MIN_NAME, winRoom,
-    fullwidth, fullwidthAll, codecs, date, today, time, duration, details};
+    fullwidth, fullwidthAll, simple, MODES, nameMode, applyMode, codecs, date, today, time, duration, details};
 }

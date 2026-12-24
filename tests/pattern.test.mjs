@@ -174,3 +174,24 @@ test('pattern: repeated tokens found, Save keeps only the first, with its separa
   assert.equal(dedupe('Concerts - [file_name] - live [file_name][file_name]'), 'Concerts - [file_name] - live');
   assert.equal(dedupe('[file_name] - [author]'), '[file_name] - [author]');
 });
+
+// Fix 2026.12.24.1: Options › 3 "Characters from the title"
+test('pattern: "Letters, digits and spaces only" and the choice of mode', () => {
+  const {simple, nameMode, applyMode} = g.filePattern;
+  assert.equal(simple('【公式】米津玄師 - 地球儀 | Spinning Globe (Official Video) [4K] 🎵'), '公式 米津玄師 地球儀 Spinning Globe Official Video 4K');
+  assert.equal(simple("Don't Stop Me Now (Live at Wembley '86)"), 'Dont Stop Me Now Live at Wembley 86');
+  assert.equal(simple('Café – Ñandú, Привет! 1/2'), 'Café Ñandú Привет 1 2');
+  assert.equal(simple('e\u0301te\u0301'), 'été', 'decomposed accents kept, as one letter');
+  assert.equal(simple('🎵🎶'), '');
+  // which mode: the menu, or the checkbox of 2026.12.23.1
+  assert.equal(nameMode({}), 'title');
+  assert.equal(nameMode({fullwidth: true}), 'fullwidth');
+  assert.equal(nameMode({fullwidth: true, nameChars: 'simple'}), 'simple');
+  assert.equal(nameMode({nameChars: 'title', fullwidth: true}), 'title');
+  assert.equal(nameMode({nameChars: 'bogus'}), 'title');
+  // only the title and the channel are simplified; the pattern and the other tokens stay
+  const [p, v] = applyMode('[author] - [file_name] ([video_resolution], [published_date])',
+    {author: 'Queen!', file_name: 'Live (1986)', video_resolution: '2160p60 HDR', published_date: '2024-05-01'}, 'simple');
+  assert.equal(p, '[author] - [file_name] ([video_resolution], [published_date])');
+  assert.deepEqual({...v}, {author: 'Queen', file_name: 'Live 1986', video_resolution: '2160p60 HDR', published_date: '2024-05-01'});
+});

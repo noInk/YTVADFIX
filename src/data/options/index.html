@@ -169,19 +169,6 @@
         <col width="150"></col>
         <col></col>
       </colgroup>
-      <!-- full-width look-alikes for the characters that cannot be in a file name: off by default -->
-      <tr>
-        <td><label data-i18n="opt_519" for="fullwidth"></label></td>
-        <td><input type="checkbox" id="fullwidth"></td>
-      </tr>
-      <tr>
-        <td colspan="2" class="more">
-          <details>
-            <summary data-i18n="opt_519_how"></summary>
-            <span data-i18n="opt_519_hint"></span>
-          </details>
-        </td>
-      </tr>
       <!-- "status-row": the label on the line of the field, not in the middle of the cell -->
       <tr class="status-row">
         <td data-i18n="opt_311"></td>
@@ -213,16 +200,42 @@
           <div id="pattern-note" class="pattern-note" aria-live="polite" hidden></div>
         </td>
       </tr>
+      <!-- the characters of the title in file names: as in the title (default), full-width
+           look-alikes, or letters, digits and spaces only -->
+      <tr>
+        <td><label data-i18n="opt_519" for="nameChars"></label></td>
+        <td>
+          <select id="nameChars">
+            <option value="title" data-i18n="opt_519_title"></option>
+            <option value="fullwidth" data-i18n="opt_519_fullwidth"></option>
+            <option value="simple" data-i18n="opt_519_simple"></option>
+          </select>
+        </td>
+      </tr>
+      <tr>
+        <td colspan="2" class="more">
+          <details>
+            <summary data-i18n="opt_519_how"></summary>
+            <!-- only what the chosen entry of "Characters from the title" does (options/index.js) -->
+            <span id="nameChars-hint" aria-live="polite"></span>
+            <span data-i18n="opt_519_hint_all"></span>
+          </details>
+        </td>
+      </tr>
       <tr class="status-row">
         <td><label data-i18n="opt_312" for="savein"></label></td>
         <td colspan="2"><input type="text" id="savein" aria-describedby="savein-length"> <span id="savein-status" class="check" aria-live="polite"></span>
-          <div id="savein-length" class="pattern-note" aria-live="polite" hidden></div></td>
+          <div id="savein-length" class="pattern-note" aria-live="polite" hidden></div>
+          <div id="savein-mode" class="pattern-note" aria-live="polite" hidden></div></td>
       </tr>
       <tr>
         <td colspan="2" class="more">
           <details>
             <summary data-i18n="opt_31_how"></summary>
-            <span data-i18n="opt_31_hint"></span>
+            <!-- Fix 2026.12.24.1: short, in two parts; the rest is in the project page's FAQ -->
+            <span data-i18n="opt_31_hint_names"></span>
+            <span data-i18n="opt_31_hint_folder"></span>
+            <span><a href="https://noink.github.io/YTVADFIX/extractor.html#names" target="_blank" rel="noopener" data-i18n="opt_31_faq"></a></span>
           </details>
         </td>
       </tr>
